@@ -50,6 +50,25 @@
       <div id="reparto"></div>
     </div>
 
+    <div class="card" id="c-objetivos">
+      <h3>Objetivos</h3>
+      <div id="objetivos"></div>
+    </div>
+
+    <div class="card form" id="c-emerg">
+      <h3>Fondo de emergencia</h3>
+      <div class="fila">
+        <label>Gastos al mes (€)<input type="number" name="gastos" step="50" min="0" inputmode="decimal"></label>
+        <label>Meses objetivo<input type="number" name="meses" min="1" max="24" inputmode="numeric"></label>
+      </div>
+      <div id="emerg"></div>
+    </div>
+
+    <div class="card" id="c-caida">
+      <h3>Caída desde máximos</h3>
+      <div id="caida"></div>
+    </div>
+
     <div class="card" id="c-rebal">
       <h3>Próxima aportación</h3>
       <div id="rebal"></div>
@@ -77,6 +96,10 @@
   <!-- ACTIVOS -->
   <section id="v-activos" class="vista">
     <div id="lista-activos"></div>
+    <div class="card">
+      <h3>Para la declaración de la Renta</h3>
+      <div id="renta"></div>
+    </div>
   </section>
 
   <!-- MOVIMIENTOS -->
@@ -98,6 +121,42 @@
     <div id="lista-movs"></div>
   </section>
 
+  <!-- PISO -->
+  <section id="v-piso" class="vista">
+    <form id="f-piso" class="card form">
+      <h3>Comparador para comprar piso</h3>
+      <p class="muted small">Compara comprar con hipoteca normal, con <b>Mi Primera Vivienda</b> (Comunidad de Madrid) y con el <b>aval ICO</b>: cuánto necesitas ahorrado, cuota y si cumples los requisitos.</p>
+      <div class="fila">
+        <label>Precio (€)<input type="number" name="precio" step="1000" min="0" inputmode="decimal"></label>
+        <label>Vivienda<select name="tipo"><option value="usada">Segunda mano</option><option value="nueva">Obra nueva</option></select></label>
+      </div>
+      <div class="fila">
+        <label>Tu edad al firmar<input type="number" name="edad" min="18" max="80" inputmode="numeric"></label>
+        <label>Compradores<select name="compradores"><option value="1">1 (solo)</option><option value="2">2 (pareja)</option></select></label>
+      </div>
+      <div class="fila">
+        <label>Ingresos brutos/año (todos)<input type="number" name="brutos" step="500" min="0" inputmode="decimal"></label>
+        <label>Neto al mes (todos)<input type="number" name="netos" step="50" min="0" inputmode="decimal"></label>
+      </div>
+      <div class="fila">
+        <label>Interés % (TIN)<input type="number" name="interes" step="0.05" min="0" inputmode="decimal"></label>
+        <label>Plazo (años)<input type="number" name="plazo" min="5" max="40" inputmode="numeric"></label>
+      </div>
+      <div class="fila">
+        <label>Ahorro para el piso (€)<input type="number" name="ahorro" step="500" min="0" inputmode="decimal" placeholder="auto"></label>
+        <label>Ahorras al mes (€)<input type="number" name="ahorroMes" step="50" min="0" inputmode="decimal" placeholder="auto"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="residencia"> Llevo 2 años o más empadronado en la Comunidad de Madrid</label>
+      <label class="check"><input type="checkbox" name="primera"> Sería mi primera vivienda (no tengo ni he tenido otra)</label>
+      <label class="check"><input type="checkbox" name="rebaja2027"> Contar con la rebaja de impuestos anunciada para 2027 (aún sin aprobar)</label>
+    </form>
+    <div id="piso-res"></div>
+    <div class="card">
+      <h3>Todas las ayudas y ventajas</h3>
+      <div id="ayudas"></div>
+    </div>
+  </section>
+
   <!-- AJUSTES -->
   <section id="v-ajustes" class="vista">
     <form id="f-inicial" class="card form">
@@ -110,6 +169,17 @@
       </div>
       <label>A fecha de<input type="date" name="fecha" required></label>
       <button class="btn">Añadir</button>
+    </form>
+
+    <form id="f-objetivo" class="card form">
+      <h3>Objetivos de ahorro</h3>
+      <div id="lista-objetivos"></div>
+      <label>Nombre<input name="nombre" placeholder="Entrada del piso" required></label>
+      <div class="fila">
+        <label>Importe (€)<input type="number" name="importe" step="100" min="0" inputmode="decimal" required></label>
+        <label>Cuenta con<select name="base"><option value="total">Inversiones + liquidez</option><option value="inversiones">Solo inversiones</option><option value="liquidez">Solo liquidez</option></select></label>
+      </div>
+      <button class="btn btn-sec">Añadir objetivo</button>
     </form>
 
     <div class="card form">
@@ -206,6 +276,7 @@
   <button data-ir="resumen" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 7"/></svg>Resumen</button>
   <button data-ir="activos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg>Activos</button>
   <button data-ir="movimientos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Movimientos</button>
+  <button data-ir="piso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Piso</button>
   <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Ajustes</button>
 </nav>
 

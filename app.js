@@ -202,9 +202,10 @@ function serie(ops) {
   const st = {}, out = [];
   let i = 0, f = ops[0].fecha;
   const h = hoy();
+  let neto = 0; // dinero metido menos dinero sacado (para medir rentabilidad sin aportaciones)
   while (f <= h) {
-    while (i < ops.length && ops[i].fecha <= f) aplicar(st, ops[i++]);
-    out.push({ f, ...valorar(st, f) });
+    while (i < ops.length && ops[i].fecha <= f) { const o = ops[i++]; neto += o.tipo === "venta" ? -o.importe : o.importe; aplicar(st, o); }
+    out.push({ f, neto, ...valorar(st, f) });
     f = sumarDias(f, 1);
   }
   return out;
@@ -277,9 +278,15 @@ function proyectar(V0, C, R, anos) {
 function pintar() {
   const c = cartera();
   pintarResumen(c);
+  pintarObjetivos(c);
+  pintarEmergencia();
+  pintarCaida(c);
   pintarActivos(c);
+  pintarRenta(c);
   pintarMovs(c);
+  pintarPiso(c);
   pintarAjustes();
+  pintarListaObjetivos();
 }
 
 function pintarResumen(c) {
@@ -688,6 +695,305 @@ $("#b-borrar").addEventListener("click", () => {
 
 let tRes;
 window.addEventListener("resize", () => { clearTimeout(tRes); tRes = setTimeout(() => pintarGrafico(serie(operaciones())), 150); });
+
+
+// ------------------------------------------------------------ Renta (FIFO)
+
+function informeRenta(ops) {
+  const lotes = {}, ventas = [];
+  for (const o of ops) {
+    if (o.pendiente) continue;
+    const L = lotes[o.activo] || (lotes[o.activo] = []);
+    if (o.tipo !== "venta") { if (o.u > 0) L.push({ u: o.u, cu: o.importe / o.u, fecha: o.fecha }); continue; }
+    let quedan = o.u, adq = 0;
+    while (quedan > 1e-9 && L.length) {
+      const l = L[0], t = Math.min(l.u, quedan);
+      adq += t * l.cu; l.u -= t; quedan -= t;
+      if (l.u <= 1e-9) L.shift();
+    }
+    ventas.push({ fecha: o.fecha, activo: o.activo, u: o.u, transm: o.importe, adq, gan: o.importe - adq });
+  }
+  return ventas;
+}
+
+function pintarRenta(c) {
+  const ventas = informeRenta(c.ops);
+  if (!ventas.length) { $("#renta").innerHTML = `<p class="muted small">No has vendido nada: no hay ganancias que declarar por tus fondos ni por BTC.</p>`; return; }
+  const porAno = {};
+  ventas.forEach((v) => (porAno[v.fecha.slice(0, 4)] ||= []).push(v));
+  $("#renta").innerHTML = Object.keys(porAno).sort().reverse().map((y) => {
+    const vs = porAno[y], tot = vs.reduce((t, v) => t + v.gan, 0);
+    return `<div class="kv fuerte" style="border-top:0;margin-top:0"><span>Renta ${y}</span><span class="${claseSigno(tot)}">${signo(tot)}</span></div>
+      ${vs.map((v) => `<div class="mov"><div class="izq"><div class="t">${esc(corto(v.activo))} · ${fechaCorta(v.fecha)}</div>
+        <div class="muted small">${num.format(v.u)} u. · transmisión ${eur.format(v.transm)} · adquisición ${eur.format(v.adq)}</div></div>
+        <b class="${claseSigno(v.gan)}">${signo(v.gan)}</b></div>`).join("")}`;
+  }).join("") + `<p class="nota">Calculado con FIFO (las primeras participaciones que compraste son las primeras que vendes), como pide Hacienda. Va en la base del ahorro. Si alguna de estas "ventas" fue en realidad un <b>traspaso</b> entre fondos, no tributa: no la declares como venta. Compara siempre con los datos fiscales que te envía tu bróker.</p>`;
+}
+
+// ------------------------------------------------------------ objetivos, emergencia, caída
+
+function baseObjetivo(c, base) {
+  const liq = Number(datos.liquidez) || 0;
+  return base === "inversiones" ? c.valor : base === "liquidez" ? liq : c.valor + liq;
+}
+function mesesHasta(actual, meta, C, R) {
+  if (actual >= meta) return 0;
+  const rm = Math.pow(1 + R, 1 / 12) - 1;
+  let v = actual;
+  for (let m = 1; m <= 600; m++) { v = v * (1 + rm) + C; if (v >= meta) return m; }
+  return null;
+}
+function fechaEnMeses(m) { const d = new Date(); d.setMonth(d.getMonth() + m); return d.toLocaleDateString("es-ES", { month: "long", year: "numeric" }); }
+function aportacionMensual() {
+  const h = hoy();
+  return datos.plan.filter((r) => !r.hasta || r.hasta >= h).reduce((t, r) => t + Number(r.importe), 0);
+}
+
+function pintarObjetivos(c) {
+  const obs = datos.objetivos || [];
+  $("#c-objetivos").classList.toggle("hidden", !obs.length);
+  const R = ((datos.proy && datos.proy.r) ?? 7) / 100, C = aportacionMensual();
+  $("#objetivos").innerHTML = obs.map((o) => {
+    const v = baseObjetivo(c, o.base), p = Math.min(1, v / o.importe);
+    const m = o.base === "liquidez" ? null : mesesHasta(v, o.importe, C, o.base === "liquidez" ? 0 : R);
+    const eta = v >= o.importe ? `<span class="pos">¡Conseguido!</span>`
+      : m != null ? `Al ritmo actual: <b>${fechaEnMeses(m)}</b>` : `Te faltan ${eur0.format(o.importe - v)}`;
+    return `<div class="rep"><div class="rep-cab"><span>${esc(o.nombre)}</span><span>${eur0.format(v)} <span class="muted">/ ${eur0.format(o.importe)}</span></span></div>
+      <div class="barra"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
+      <div class="muted small" style="margin-top:4px">${pct.format(p)} · ${eta}</div></div>`;
+  }).join("") + (obs.length ? `<p class="nota">La fecha estimada usa tu aportación mensual (${eur0.format(C)}) y la rentabilidad de la proyección (${pct.format(R)}).</p>` : "");
+}
+
+function pintarEmergencia() {
+  const f = $("#c-emerg");
+  const g = Number(datos.gastosMes) || 0, mo = Number(datos.mesesEmergencia) || 6, liq = Number(datos.liquidez) || 0;
+  if (document.activeElement !== f.querySelector("[name=gastos]")) f.querySelector("[name=gastos]").value = g || "";
+  if (document.activeElement !== f.querySelector("[name=meses]")) f.querySelector("[name=meses]").value = mo;
+  if (!g) { $("#emerg").innerHTML = `<p class="muted small">Pon tus gastos mensuales y te digo cuántos meses te cubre tu liquidez (${eur0.format(liq)}).</p>`; return; }
+  const meses = liq / g, meta = g * mo, p = Math.min(1, liq / meta);
+  $("#emerg").innerHTML = `<div class="rep"><div class="rep-cab"><span>Cubres <b>${num.format(Math.floor(meses * 10) / 10)} meses</b></span><span class="muted">objetivo ${mo} meses (${eur0.format(meta)})</span></div>
+    <div class="barra"><i style="width:${(p * 100).toFixed(1)}%;background:${p >= 1 ? "var(--verde)" : "var(--oro)"}"></i></div></div>
+    <p class="nota">${p >= 1 ? `Tienes el colchón completo${liq > meta ? `; ${eur0.format(liq - meta)} por encima del objetivo` : ""}.` : `Te faltan ${eur0.format(meta - liq)} para llegar a ${mo} meses.`} Lo habitual es entre 3 y 6 meses de gastos, en algo que puedas sacar en el día.</p>`;
+}
+$("#c-emerg").addEventListener("input", (e) => {
+  const v = leerNum(e.target.value);
+  if (e.target.name === "gastos") datos.gastosMes = v || 0;
+  if (e.target.name === "meses") datos.mesesEmergencia = v || 6;
+  guardar(false); pintarEmergencia();
+});
+
+function pintarCaida(c) {
+  const s = serie(c.ops);
+  if (s.length < 30) { $("#caida").innerHTML = `<p class="muted small">Necesito al menos un mes de historial.</p>`; return; }
+  // índice sin aportaciones: rentabilidad diaria quitando el dinero que entra o sale
+  let idx = 1, max = 1, peor = 0, fPeor = null, fMax = s[0].f;
+  for (let i = 1; i < s.length; i++) {
+    const prev = s[i - 1], cur = s[i];
+    if (prev.valor > 0) idx *= (cur.valor - (cur.neto - prev.neto)) / prev.valor;
+    if (idx > max) { max = idx; fMax = cur.f; }
+    const dd = idx / max - 1;
+    if (dd < peor) { peor = dd; fPeor = cur.f; }
+  }
+  const ahora = idx / max - 1;
+  $("#caida").innerHTML = `<div class="kv"><span>Ahora</span><span class="${ahora < -0.005 ? "neg" : "pos"}"><b>${ahora < -0.0005 ? signo(ahora, pct) : "En máximos"}</b></span></div>
+    <div class="kv"><span>Peor caída en tu historial</span><span class="neg">${signo(peor, pct)}${fPeor ? ` <span class="muted small">(${fechaCorta(fPeor)})</span>` : ""}</span></div>
+    ${ahora < -0.0005 ? `<div class="kv"><span>Último máximo</span><span>${fechaCorta(fMax)}</span></div>` : ""}
+    <p class="nota">Medido sin tus aportaciones, solo lo que se mueve el mercado. Para ponerlo en contexto: en EE. UU. ha habido una caída de al menos el 10 % en 28 de los últimos 50 años, y los mercados bajistas por ciclo económico han bajado de media alrededor del 30 % (<a href="https://www.ocu.org/inversiones/invertir/acciones/articulos/2026/05/como-sobrevivir-crac-bursatil" target="_blank">OCU</a>). El índice mundial MSCI ACWI llegó a caer un 43,6 % en 2008 (<a href="https://www.revistaeyn.com/finanzas/se-evaporan-us-12-billones-de-las-bolsas-mundiales-por-las-tensiones-geopoliticas-MC6532907" target="_blank">Bloomberg vía Cinco Días</a>), y en abril de 2025 cayó casi un 20 % antes de volver a máximos (<a href="https://www.schroders.com/es-es/es/inversores-particulares/visi%C3%B3n-de-mercado/cinco-graficos-que-te-ayudaran-a-mantener-la-calma-ante-el-nerviosismo-de-los-mercados" target="_blank">Schroders</a>). Vender en plena caída convierte una pérdida temporal en definitiva.</p>`;
+}
+
+$("#f-objetivo").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target, importe = leerNum(f.importe.value);
+  if (!importe || !f.nombre.value.trim()) return;
+  (datos.objetivos ||= []).push({ id: uid(), nombre: f.nombre.value.trim(), importe, base: f.base.value });
+  f.nombre.value = ""; f.importe.value = "";
+  guardar();
+});
+function pintarListaObjetivos() {
+  $("#lista-objetivos").innerHTML = (datos.objetivos || []).map((o) => `<div class="mov"><div class="izq"><div class="t">${esc(o.nombre)}</div>
+    <div class="muted small">${eur0.format(o.importe)} · ${o.base === "total" ? "inversiones + liquidez" : o.base === "inversiones" ? "solo inversiones" : "solo liquidez"}</div></div>
+    <button class="x" type="button" data-quitar-obj="${esc(o.id)}">✕</button></div>`).join("");
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-quitar-obj]");
+  if (t && confirm("¿Quitar este objetivo?")) { datos.objetivos = (datos.objetivos || []).filter((o) => o.id !== t.dataset.quitarObj); guardar(); }
+});
+
+// ------------------------------------------------------------ Piso: comparador
+// Datos verificados el 2 de diciembre de 2026 (ver fuentes en "Todas las ayudas").
+const PISO = {
+  mpv: { precioMax: 425000, edadMax: 50 },                      // Mi Primera Vivienda (Orden 27/07/2026)
+  ico: { precioMax: 325000, edadMax: 35, ingresosMadrid: 63000, patrimonioMax: 150000 }, // aval ICO (Madrid)
+  itp: 0.06, itp2027: 0.04, itp2027PrecioMax: 450000, bonif10Max: 250000,
+  ivaNueva: 0.10, ajd2027: 0.004,
+};
+function ajdNueva(precio) { return precio <= 120000 ? 0.004 : precio <= 180000 ? 0.005 : 0.0075; }
+function cuotaHipoteca(P, i, anos) { const r = i / 12, n = anos * 12; return r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n; }
+function prestamoMax(cuota, i, anos) { const r = i / 12, n = anos * 12; return r ? cuota * (1 - Math.pow(1 + r, -n)) / r : cuota * n; }
+function interesesAno1(P, i, anos) { const q = cuotaHipoteca(P, i, anos), r = i / 12; let s = P, t = 0; for (let k = 0; k < 12; k++) { const it = s * r; t += it; s -= q - it; } return t; }
+
+function pisoDef() {
+  return Object.assign({ precio: 250000, tipo: "usada", edad: 30, compradores: 1, brutos: 30000, netos: 1900, interes: 3.0, plazo: 30, ahorro: null, ahorroMes: null, residencia: true, primera: true, rebaja2027: false }, datos.piso || {});
+}
+
+function impuestosCompra(p) {
+  const x = [], precio = p.precio, joven40 = p.rebaja2027 && p.edad < 40;
+  if (p.tipo === "nueva") {
+    x.push(["IVA (10 %)", precio * PISO.ivaNueva]);
+    let ajd = precio * (joven40 ? PISO.ajd2027 : ajdNueva(precio)), nota = joven40 ? "AJD (0,4 %, rebaja 2027)" : `AJD (${String(ajdNueva(precio) * 100).replace(".", ",")} %)`;
+    if (!joven40 && precio <= PISO.bonif10Max) { ajd *= 0.9; nota += " con bonificación del 10 %"; }
+    x.push([nota, ajd]);
+  } else {
+    if (joven40 && precio < PISO.itp2027PrecioMax) x.push(["ITP (4 %, rebaja 2027 para menores de 40)", precio * PISO.itp2027]);
+    else if (precio <= PISO.bonif10Max) x.push(["ITP (6 % con bonificación del 10 % → 5,4 %)", precio * PISO.itp * 0.9]);
+    else x.push(["ITP (6 %)", precio * PISO.itp]);
+  }
+  return x;
+}
+function gastosCompra(precio) {
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  return [["Notaría (compraventa)", cl(precio * 0.003, 600, 1200)], ["Registro de la Propiedad", cl(precio * 0.0018, 300, 700)], ["Gestoría", 350], ["Tasación", 400]];
+}
+
+function escenariosPiso(p) {
+  const fMPV = p.edad < 40 ? 1 : p.edad <= 45 ? 0.95 : p.edad <= 50 ? 0.9 : 0;
+  const patr = (p.ahorro || 0) / p.compradores;
+  const E = [
+    { id: "normal", nombre: "Hipoteca normal", fin: 0.8, motivos: [] },
+    { id: "mpv", nombre: "Mi Primera Vivienda", sub: "Comunidad de Madrid", fin: fMPV, motivos: [] },
+    { id: "ico", nombre: "Aval ICO", sub: "Estado", fin: 1, motivos: [] },
+  ];
+  const m = E[1].motivos;
+  if (p.edad > PISO.mpv.edadMax) m.push(`Edad máxima ${PISO.mpv.edadMax} años (salvo familias con hijos)`);
+  if (p.precio > PISO.mpv.precioMax) m.push(`Precio máximo ${eur0.format(PISO.mpv.precioMax)}`);
+  if (!p.residencia) m.push("Hacen falta 2 años de residencia legal continuada en la Comunidad de Madrid");
+  if (!p.primera) m.push("Tiene que ser tu primera vivienda");
+  const k = E[2].motivos;
+  if (p.edad > PISO.ico.edadMax) k.push(`Hasta ${PISO.ico.edadMax} años al firmar (salvo familias con menores)`);
+  if (p.precio > PISO.ico.precioMax) k.push(`Precio máximo en Madrid ${eur0.format(PISO.ico.precioMax)}`);
+  if (p.brutos > PISO.ico.ingresosMadrid * p.compradores) k.push(`Ingresos brutos máximos ${eur0.format(PISO.ico.ingresosMadrid * p.compradores)}/año`);
+  if (patr > PISO.ico.patrimonioMax) k.push(`Patrimonio máximo ${eur0.format(PISO.ico.patrimonioMax)} por comprador`);
+  if (!p.primera) k.push("Tiene que ser tu primera vivienda");
+  const imp = impuestosCompra(p), gas = gastosCompra(p.precio);
+  const tImp = imp.reduce((t, x) => t + x[1], 0), tGas = gas.reduce((t, x) => t + x[1], 0);
+  const i = p.interes / 100;
+  for (const e of E) {
+    e.ok = !e.motivos.length && e.fin > 0;
+    e.prestamo = p.precio * e.fin;
+    e.entrada = p.precio - e.prestamo;
+    e.impuestos = tImp; e.gastos = tGas;
+    e.aportar = e.entrada + tImp + tGas;
+    e.cuota = cuotaHipoteca(e.prestamo, i, p.plazo);
+    e.ratio = p.netos ? e.cuota / p.netos : null;
+    e.intereses = e.cuota * p.plazo * 12 - e.prestamo;
+    e.deduccion = p.edad < 30 ? Math.min(1031, 0.25 * interesesAno1(e.prestamo, i, p.plazo)) : 0;
+    // precio máximo con cuota ≤ 35 % del neto
+    const pm = p.netos ? prestamoMax(p.netos * 0.35, i, p.plazo) / e.fin : 0;
+    e.precioMax = e.id === "mpv" ? Math.min(pm, PISO.mpv.precioMax) : e.id === "ico" ? Math.min(pm, PISO.ico.precioMax) : pm;
+  }
+  return { E, imp, gas };
+}
+
+function pintarPiso(c) {
+  const p = pisoDef(), f = $("#f-piso");
+  const ahorroAuto = Math.round(c.valor + (Number(datos.liquidez) || 0)), mesAuto = aportacionMensual();
+  for (const k of ["precio", "edad", "brutos", "netos", "interes", "plazo"]) if (document.activeElement !== f[k]) f[k].value = p[k];
+  f.tipo.value = p.tipo; f.compradores.value = String(p.compradores);
+  if (document.activeElement !== f.ahorro) { f.ahorro.value = p.ahorro ?? ""; f.ahorro.placeholder = `${ahorroAuto} (Panoja)`; }
+  if (document.activeElement !== f.ahorroMes) { f.ahorroMes.value = p.ahorroMes ?? ""; f.ahorroMes.placeholder = `${mesAuto} (plan)`; }
+  f.residencia.checked = !!p.residencia; f.primera.checked = !!p.primera; f.rebaja2027.checked = !!p.rebaja2027;
+  const pp = { ...p, ahorro: p.ahorro ?? ahorroAuto, ahorroMes: p.ahorroMes ?? mesAuto };
+  const { E, imp, gas } = escenariosPiso(pp);
+  const viable = (e) => e.ok && (e.ratio == null || e.ratio <= 0.35);
+  const mejor = E.filter(viable).sort((a, b) => a.aportar - b.aportar)[0];
+  $("#piso-res").innerHTML = E.map((e) => {
+    const falta = Math.max(0, e.aportar - pp.ahorro);
+    const meses = falta && pp.ahorroMes ? Math.ceil(falta / pp.ahorroMes) : null;
+    const ratioTxt = e.ratio == null ? "" : `<span class="${e.ratio > 0.35 ? "neg" : e.ratio > 0.3 ? "" : "pos"}">${pct.format(e.ratio)} de tu sueldo neto</span>`;
+    return `<div class="card esc">
+      <div class="cab"><div><h3>${e.nombre}${e === mejor ? ' <span class="estado-tag vigor">menos ahorro</span>' : ""}</h3>${e.sub ? `<div class="muted small">${e.sub}</div>` : ""}</div>
+        <span class="badge ${viable(e) ? "ok" : "no"}">${!e.ok ? "No cumples" : viable(e) ? "Cumples" : "Cuota alta"}</span></div>
+      ${e.motivos.length ? `<ul class="motivos">${e.motivos.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${e.ok && !viable(e) ? `<ul class="motivos"><li>Cumples los requisitos, pero la cuota supera el 35 % de tu sueldo neto: lo normal es que el banco no la apruebe. Baja el precio (máx. ${eur0.format(e.precioMax)}), alarga el plazo o compra en pareja.</li></ul>` : ""}
+      <div class="kv"><span>Financiación</span><span>${pct.format(e.fin)} · ${eur0.format(e.prestamo)}</span></div>
+      <div class="kv"><span>Entrada</span><span>${eur0.format(e.entrada)}</span></div>
+      <div class="kv"><span>Impuestos + gastos</span><span>${eur0.format(e.impuestos + e.gastos)}</span></div>
+      <div class="kv fuerte"><span>Necesitas ahorrado</span><span>${eur0.format(e.aportar)}</span></div>
+      <div class="kv"><span>${falta ? "Te faltan" : "Te sobran"}</span><span class="${falta ? "neg" : "pos"}">${eur0.format(falta || pp.ahorro - e.aportar)}${meses ? ` <span class="muted small">≈ ${meses} meses (${fechaEnMeses(meses)})</span>` : ""}</span></div>
+      <div class="kv"><span>Cuota (${p.plazo} años al ${String(p.interes).replace(".", ",")} %)</span><span><b>${eur.format(e.cuota)}/mes</b></span></div>
+      ${ratioTxt ? `<div class="kv"><span>Esfuerzo</span><span>${ratioTxt}</span></div>` : ""}
+      <div class="kv"><span>Intereses totales</span><span>${eur0.format(e.intereses)}</span></div>
+      ${e.deduccion ? `<div class="kv"><span>Deducción IRPF &lt;30 años (1.er año)</span><span class="pos">−${eur0.format(e.deduccion)}</span></div>` : ""}
+      ${p.netos ? `<div class="kv"><span>Precio máx. con tu sueldo</span><span>${eur0.format(e.precioMax)}</span></div>` : ""}
+      <button class="btn btn-sec" type="button" data-obj-piso="${e.id}" style="margin-top:10px">Usar como objetivo de ahorro</button>
+    </div>`;
+  }).join("") + `<div class="card"><h3>Desglose de impuestos y gastos</h3>
+      ${imp.concat(gas).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><span>${eur0.format(v)}</span></div>`).join("")}
+      <p class="nota">Notaría, registro, gestoría y tasación son aproximados. Los gastos de la <b>hipoteca</b> (su notaría, registro, gestoría y el AJD del préstamo) los paga el banco por ley. Los bancos suelen pedir que la cuota no pase del 30–35 % de tus ingresos netos. Los dos avales públicos cubren el mismo tramo de la entrada: normalmente se usa uno u otro, pregunta en el banco. Esto es una simulación, no una oferta: cada banco decide.</p></div>`;
+  pintarAyudas();
+}
+
+$("#f-piso").addEventListener("input", (e) => {
+  const f = e.currentTarget, p = pisoDef();
+  for (const k of ["precio", "edad", "brutos", "netos", "interes", "plazo"]) { const v = leerNum(f[k].value); if (v != null) p[k] = v; }
+  p.ahorro = f.ahorro.value === "" ? null : leerNum(f.ahorro.value);
+  p.ahorroMes = f.ahorroMes.value === "" ? null : leerNum(f.ahorroMes.value);
+  p.tipo = f.tipo.value; p.compradores = Number(f.compradores.value) || 1;
+  p.residencia = f.residencia.checked; p.primera = f.primera.checked; p.rebaja2027 = f.rebaja2027.checked;
+  datos.piso = p; guardar(false); pintarPiso(cartera());
+});
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-obj-piso]");
+  if (!t) return;
+  const c = cartera(), p = pisoDef();
+  const pp = { ...p, ahorro: p.ahorro ?? Math.round(c.valor + (Number(datos.liquidez) || 0)) };
+  const esc1 = escenariosPiso(pp).E.find((x) => x.id === t.dataset.objPiso);
+  const nombre = `Piso · ${esc1.nombre}`;
+  datos.objetivos = (datos.objetivos || []).filter((o) => !o.nombre.startsWith("Piso · "));
+  datos.objetivos.push({ id: uid(), nombre, importe: Math.round(esc1.aportar), base: "total" });
+  guardar(); alert(`Objetivo "${nombre}" de ${eur0.format(esc1.aportar)} añadido. Lo verás en Resumen.`);
+});
+
+const AYUDAS = [
+  { t: "Mi Primera Vivienda (Comunidad de Madrid)", e: "vigor", p: [
+    "La Comunidad avala la parte que el banco no suele financiar: hipoteca de hasta el <b>100 %</b> si tienes menos de 40 años, el 95 % hasta 45 y el 90 % hasta 50 (sobre el menor entre tasación y precio).",
+    "Requisitos: hasta 50 años (sin límite con hijos), vivienda de como máximo <b>425.000 €</b> sin gastos, 2 años de residencia legal continuada en la Comunidad, que sea tu primera vivienda y vivir en ella al menos 5 años (si vendes antes, precio máximo = el de compra + IPC). No hay límite de ingresos: el banco valora tu solvencia.",
+    "Se pide en el banco. Entidades adheridas: Abanca, Sabadell, Santander, Bankinter, CaixaBank, Cajamar, Eurocaja Rural, Ibercaja, ING, Kutxabank, Unicaja y UCI.",
+  ], f: [["comunidad.madrid", "https://www.comunidad.madrid/servicios/vivienda/mi-primera-vivienda"]] },
+  { t: "Aval ICO para jóvenes", e: "vigor", p: [
+    "El Estado avala el 20 % del préstamo (25 % si la vivienda tiene certificado energético D o mejor), así que el banco puede financiar hasta el <b>100 %</b>. Se puede firmar hasta el <b>31 de diciembre de 2027</b>.",
+    "Requisitos en Madrid: hasta 35 años al firmar, ingresos de hasta <b>63.000 € brutos/año</b> por comprador (en pareja se suman), patrimonio de hasta 150.000 €, vivienda de como máximo <b>325.000 €</b> y que sea tu primera vivienda.",
+  ], f: [["BOE (prórroga 2027)", "https://www.boe.es/boe/dias/2026/07/02/pdfs/BOE-A-2026-14404.pdf"], ["Límites por provincia", "https://roams.es/actualidad/finanzas/gobierno-sube-limite-renta-avales-ico-jovenes-63000-euros-madrid-barcelona-malaga/"], ["Precio máximo", "https://www.rastreator.com/noticias/hipotecas/precio-vivienda-aval-ico"]] },
+  { t: "Impuestos al comprar en Madrid", e: "vigor", p: [
+    "Segunda mano: ITP del <b>6 %</b>. Si es tu vivienda habitual y vale hasta 250.000 €, tienes una <b>bonificación del 10 %</b> de la cuota (te queda en un 5,4 %), sin límite de edad ni de renta. En municipios de menos de 2.500 habitantes, los menores de 35 no pagan ITP (bonificación del 100 %).",
+    "Obra nueva: IVA del 10 % + AJD del 0,4 % (hasta 120.000 €), 0,5 % (hasta 180.000 €) o 0,75 % (más), con la misma bonificación del 10 % hasta 250.000 €.",
+  ], f: [["TaxDown (ITP Madrid)", "https://taxdown.es/informacion-impuestos/itp-madrid"]] },
+  { t: "Rebaja anunciada para 2027 (menores de 40)", e: "prox", p: [
+    "La Comunidad ha anunciado que desde el <b>1 de enero de 2027</b> el ITP de la vivienda habitual de segunda mano bajará al <b>4 %</b> para menores de 40 años, y el AJD de obra nueva al <b>0,4 %</b>. El borrador de presupuestos limita el ITP reducido a viviendas de menos de 450.000 €.",
+    "Va en los presupuestos de 2027, que aún tienen que aprobarse: compruébalo antes de firmar.",
+  ], f: [["Anuncio", "https://vivirediciones.es/?p=1130800"], ["Presupuestos 2027", "https://www.que.es/2026/10/28/presupuestos-madrid-2027-record/"]] },
+  { t: "Deducción en la Renta por la hipoteca (menores de 30)", e: "vigor", p: [
+    "En Madrid, si tienes menos de 30 años te deduces el <b>25 % de los intereses</b> de la hipoteca de tu vivienda habitual, con un máximo de <b>1.031 € al año</b>, hasta el mes antes de cumplir los 30.",
+  ], f: [["Agencia Tributaria", "https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025-deducciones-autonomicas/comunidad-madrid/pago-intereses-prestamos-adquisicion-vivienda-jovenes.html"]] },
+  { t: "Si tus padres te ayudan con la entrada", e: "vigor", p: [
+    "En Madrid, las donaciones de padres a hijos tienen una <b>bonificación del 99 %</b> en el impuesto de donaciones: se paga en torno al 1 % de la cuota. Si el dinero es para tu primera vivienda habitual hay además una reducción de hasta 250.000 €.",
+    "Hay que hacerlo ante notario, diciendo en la escritura que el dinero es para la vivienda, y comprarla en el plazo de un año.",
+  ], f: [["TaxDown (donaciones Madrid)", "https://taxdown.es/informacion-impuestos/impuesto-donaciones-madrid"], ["Consulta DG Tributos", "https://www.comunidad.madrid/sites/default/files/cte_09-24-r_0.pdf"]] },
+  { t: "Pueblos pequeños de la Comunidad", e: "vigor", p: [
+    "Si compras tu vivienda habitual en un municipio madrileño en riesgo de despoblación, puedes deducirte el <b>10 % del precio</b> en el IRPF, con un límite anual de 1.546 € durante diez años, además del ITP/AJD al 0 % si tienes menos de 35.",
+    "El Plan Estatal de Vivienda 2026-2030 añade hasta <b>15.000 €</b> para jóvenes que compren en municipios de hasta 10.000 habitantes (depende de la convocatoria de la Comunidad).",
+  ], f: [["Agencia Tributaria", "https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025-deducciones-autonomicas/comunidad-madrid/adquisicion-vivienda-habitual-municipios-riesgo-despoblacion.html"], ["Comunidad de Madrid", "https://www.comunidad.madrid/file/414896/download"], ["Plan Estatal", "https://roams.es/actualidad/finanzas/aval-ico-hipoteca-joven-2026-10453-operaciones-prorroga-2027-pausa-conviene-entender/"]] },
+  { t: "Quién paga qué y tipos de interés", e: "vigor", p: [
+    "El banco paga la notaría, el registro, la gestoría y el impuesto de la hipoteca. Tú pagas los impuestos de la compra, la notaría y el registro de la compraventa, la gestoría si la usas y la tasación (unos 250–600 €).",
+    "Referencia de noviembre de 2026: el Euríbor estaba en torno al 3,2–3,3 %, y las hipotecas fijas bonificadas de los grandes bancos rondaban el 2,75–2,85 % TIN. Compara siempre la TAE y lo que te piden vincular.",
+  ], f: [["Comunidad de Madrid (gastos)", "https://www.comunidad.madrid/node/91483"], ["Rankia (Euríbor y fijas)", "https://www.rankia.com/blog/mejores-hipotecas/7540804-euribor-hoy-6-noviembre-2026"]] },
+];
+function pintarAyudas() {
+  $("#ayudas").innerHTML = AYUDAS.map((a) => `<div class="ayuda"><h4>${a.t}<span class="estado-tag ${a.e}">${a.e === "vigor" ? "en vigor" : "anunciada"}</span></h4>
+    ${a.p.map((x) => `<p>${x}</p>`).join("")}
+    <p class="small">Fuentes: ${a.f.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</p></div>`).join("")
+    + `<p class="nota">Revisado el 2 de diciembre de 2026. Las condiciones cambian: antes de firmar, confírmalas en el banco o en la web oficial. No es asesoramiento financiero ni fiscal.</p>`;
+}
 
 // ------------------------------------------------------------ arranque
 
