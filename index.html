@@ -149,6 +149,32 @@
       </div>
     </form>
 
+    <div class="card form" id="c-nube">
+      <h3>Sincronizar en la nube</h3>
+      <p class="muted small">Guarda tus datos en tu Supabase (el de 9B) para que el widget se actualice solo y puedas usar Panoja en varios dispositivos.</p>
+      <div id="nube-off">
+        <ol class="pasos small">
+          <li>Toca <b>Copiar SQL</b>.</li>
+          <li>En supabase.com, abre tu proyecto → <b>SQL Editor</b> → <b>New query</b>, pega y dale a <b>Run</b>. Solo una vez.</li>
+          <li>Vuelve aquí y toca <b>Activar</b>.</li>
+        </ol>
+        <div class="fila">
+          <button id="b-sql" class="btn btn-sec" type="button">Copiar SQL</button>
+          <button id="b-nube-on" class="btn" type="button">Activar</button>
+        </div>
+        <label style="margin-top:12px">¿Ya la activaste en otro dispositivo? Pega su clave<input id="i-clave" autocomplete="off" placeholder="clave de 32 caracteres"></label>
+        <button id="b-clave" class="btn btn-sec" type="button">Usar esa clave</button>
+      </div>
+      <div id="nube-on" class="hidden">
+        <div id="estado-nube" class="small" style="margin-bottom:10px"></div>
+        <div class="fila">
+          <button id="b-copiar-clave" class="btn btn-sec" type="button">Copiar clave</button>
+          <button id="b-nube-off" class="btn btn-sec" type="button">Desactivar</button>
+        </div>
+        <p class="nota">La clave da acceso a tus datos: no la compartas. Sirve para conectar otro dispositivo.</p>
+      </div>
+    </div>
+
     <div class="card form">
       <h3>Widget en la pantalla de inicio</h3>
       <p class="muted small">Tu patrimonio total (inversiones + liquidez + cartas de 9B), el cambio del último cierre y la gráfica del último mes. Se actualiza solo.</p>
@@ -161,7 +187,7 @@
       </ol>
       <button id="b-widget" class="btn" type="button">Copiar el código</button>
       <textarea id="t-widget" class="hidden" readonly rows="4"></textarea>
-      <p class="nota">El código lleva tus movimientos y tu plan (se quedan en tu móvil). Las aportaciones del plan se suman solas; si añades o cambias algo a mano, vuelve a copiarlo y pégalo encima en Scriptable.</p>
+      <p class="nota" id="nota-widget"></p>
     </div>
 
     <div class="card form">

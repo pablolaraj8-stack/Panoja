@@ -12,6 +12,25 @@ const sumarDias = (f, n) => { const d = new Date(f + "T12:00:00Z"); d.setUTCDate
 
 async function J(url) { const r = new Request(url); r.timeoutInterval = 20; return await r.loadJSON(); }
 
+// Datos: de la nube (si está activada en Panoja) o la copia incluida en el código.
+// Si la nube falla, se usa la última copia buena guardada en Scriptable.
+const fm = FileManager.local(), CACHE = fm.joinPath(fm.documentsDirectory(), "panoja-datos.json");
+if (D.nube) {
+  try {
+    const r = new Request(`${D.nube.url}/rest/v1/rpc/panoja_get`);
+    r.method = "POST"; r.timeoutInterval = 20;
+    r.headers = { apikey: D.nube.key, "Content-Type": "application/json" };
+    r.body = JSON.stringify({ p_token: D.nube.token });
+    const d = await r.loadJSON();
+    if (!d || !Array.isArray(d.movimientos)) throw new Error("sin datos");
+    D.datos = d;
+    fm.writeString(CACHE, JSON.stringify(d));
+  } catch (e) {
+    if (fm.fileExists(CACHE)) D.datos = JSON.parse(fm.readString(CACHE));
+  }
+}
+if (!D.datos) D.datos = { movimientos: [], plan: [], liquidez: 0 };
+
 // ---- precios
 const P = {};
 function idxHasta(p, f) { let lo = 0, hi = p.f.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (p.f[m] <= f) { r = m; lo = m + 1; } else hi = m - 1; } return r; }

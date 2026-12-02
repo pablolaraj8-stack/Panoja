@@ -45,11 +45,66 @@ function cargar() {
   } catch (e) { /* sin almacenamiento */ }
   return { movimientos: [], plan: [], liquidez: 0 };
 }
-function guardar() {
+function guardar(repintar = true) {
+  datos.actualizado = Date.now();
   try { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
   catch (e) { alert("No se han podido guardar los datos en este dispositivo."); }
-  pintar();
+  subirPronto();
+  if (repintar) pintar();
 }
+
+// ------------------------------------------------------------ nube (Supabase, con clave secreta)
+
+let NUBE = null, nubeEstado = "", tSubir = null;
+async function rpc(fn, body) {
+  const r = await fetch(`${NUBE.url}/rest/v1/rpc/${fn}`, {
+    method: "POST", headers: { apikey: NUBE.key, "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const t = await r.text();
+  if (!r.ok) {
+    if (r.status === 404 || /panoja_(get|set)/.test(t)) throw new Error("falta el SQL");
+    throw new Error(`${r.status} ${t.slice(0, 120)}`);
+  }
+  return t ? JSON.parse(t) : null;
+}
+function sinClave(d) { const c = { ...d }; delete c.nube; return c; }
+function ponEstado(t) { nubeEstado = t; const el = $("#estado-nube"); if (el) el.innerHTML = t; }
+function subirPronto() {
+  if (!NUBE || !datos.nube) return;
+  clearTimeout(tSubir);
+  tSubir = setTimeout(subir, 800);
+}
+async function subir() {
+  if (!NUBE || !datos.nube) return false;
+  try {
+    await rpc("panoja_set", { p_token: datos.nube.token, p_data: sinClave(datos) });
+    ponEstado(`<span class="pos">● Sincronizado</span> <span class="muted">${new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</span>`);
+    return true;
+  } catch (e) {
+    ponEstado(e.message === "falta el SQL"
+      ? `<span class="neg">Falta ejecutar el SQL en Supabase.</span>`
+      : `<span class="neg">Sin conexión con la nube.</span> <span class="muted">Se reintentará al guardar.</span>`);
+    return false;
+  }
+}
+async function bajar() {
+  if (!NUBE || !datos.nube) return;
+  try {
+    const d = await rpc("panoja_get", { p_token: datos.nube.token });
+    if (d && (d.actualizado || 0) > (datos.actualizado || 0)) {
+      datos = { movimientos: [], plan: [], liquidez: 0, ...d, nube: datos.nube };
+      try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {}
+      await cargar9b();
+      pintar();
+    } else if (!d || (d.actualizado || 0) < (datos.actualizado || 0)) {
+      await subir(); return;
+    }
+    ponEstado(`<span class="pos">● Sincronizado</span>`);
+  } catch (e) {
+    ponEstado(e.message === "falta el SQL" ? `<span class="neg">Falta ejecutar el SQL en Supabase.</span>` : `<span class="neg">Sin conexión con la nube.</span>`);
+  }
+}
+function nuevaClave() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""); }
 
 // ------------------------------------------------------------ precios
 
@@ -399,6 +454,13 @@ function pintarAjustes() {
     <div class="mov"><div class="izq"><div class="t">${eur.format(r.importe)}/mes · ${esc(corto(r.activo))}</div>
     <div class="muted small">Día ${r.dia} · desde ${fechaCorta(r.desde)}${r.hasta ? " hasta " + fechaCorta(r.hasta) : ""}${(r.omitidas || []).length ? ` · ${r.omitidas.length} omitido(s)` : ""}</div></div>
     <button class="x" data-quitar-plan="${esc(r.id)}" title="Quitar">✕</button></div>`).join("");
+  const on = !!(NUBE && datos.nube);
+  $("#nube-on").classList.toggle("hidden", !on);
+  $("#nube-off").classList.toggle("hidden", on);
+  if (on && !nubeEstado) ponEstado(`<span class="muted">Conectando…</span>`); else ponEstado(nubeEstado);
+  $("#nota-widget").textContent = on
+    ? "Con la nube activada, el widget lee tus datos cada vez que se actualiza: no hace falta volver a copiar el código."
+    : "Sin la nube, el código lleva una copia de tus datos: las aportaciones del plan se suman solas, pero si cambias algo a mano tendrás que volver a copiarlo. Activa la nube para que se actualice todo solo.";
   const f = $("#f-liquidez").liquidez;
   if (document.activeElement !== f) f.value = datos.liquidez || "";
 }
@@ -502,10 +564,43 @@ $("#c-proy").addEventListener("input", (e) => {
   datos.proy = Object.assign({ r: 7, anos: 20, aport: null, infl: 2 }, datos.proy || {});
   const v = leerNum(e.target.value);
   if (k === "aport") datos.proy.aport = v; else if (v != null) datos.proy[k] = v;
-  try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (err) {}
+  guardar(false);
   const h = hoy();
   pintarProy(cartera(), datos.plan.filter((r) => !r.hasta || r.hasta >= h));
 });
+
+// ---- botones de la nube
+let SQL_SRC = null;
+fetch("nube.sql", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((t) => { SQL_SRC = t; }).catch(() => {});
+function copiar(texto, ok) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(() => alert(ok), () => prompt("Cópialo:", texto));
+  else prompt("Cópialo:", texto);
+}
+$("#b-sql").addEventListener("click", () => { if (SQL_SRC) copiar(SQL_SRC, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
+$("#b-nube-on").addEventListener("click", async () => {
+  if (!NUBE) { alert("No se ha podido leer la configuración de la nube."); return; }
+  datos.nube = { token: nuevaClave() };
+  if (await subir()) { guardar(); } else { delete datos.nube; alert("No se ha podido guardar en Supabase. ¿Has ejecutado el SQL? Si sí, inténtalo de nuevo en un momento."); }
+});
+$("#b-clave").addEventListener("click", async () => {
+  const k = ($("#i-clave").value || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(k)) { alert("La clave tiene 32 caracteres (números y letras a–f)."); return; }
+  try {
+    const d = await rpc("panoja_get", { p_token: k });
+    if (!d) { alert("No hay datos con esa clave."); return; }
+    if (!confirm("Se cargarán los datos de la nube y sustituirán los de este dispositivo. ¿Seguir?")) return;
+    datos = { movimientos: [], plan: [], liquidez: 0, ...d, nube: { token: k } };
+    $("#i-clave").value = "";
+    try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {}
+    await cargar9b(); pintar(); ponEstado(`<span class="pos">● Sincronizado</span>`);
+  } catch (e) { alert(e.message === "falta el SQL" ? "Falta ejecutar el SQL en Supabase." : "No se ha podido conectar con la nube."); }
+});
+$("#b-copiar-clave").addEventListener("click", () => { if (datos.nube) copiar(datos.nube.token, "Clave copiada."); });
+$("#b-nube-off").addEventListener("click", () => {
+  if (!confirm("Este dispositivo dejará de sincronizar (tus datos siguen aquí y en la nube). El widget dejará de actualizarse hasta que vuelvas a copiar su código. ¿Seguir?")) return;
+  delete datos.nube; guardar();
+});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") bajar(); });
 
 // ---- widget de Scriptable
 let WIDGET_SRC = null;
@@ -513,7 +608,10 @@ fetch("widget.js", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).
 function codigoWidget() {
   const base = location.origin + location.pathname.replace(/[^/]*$/, "");
   const { movimientos, plan, liquidez, nueveb } = datos;
-  return `// Panoja — generado ${hoy()}\nconst D = ${JSON.stringify({ base, datos: { movimientos, plan, liquidez, nueveb: nueveb || null } })};\n\n${WIDGET_SRC}`;
+  const D = NUBE && datos.nube
+    ? { base, nube: { url: NUBE.url, key: NUBE.key, token: datos.nube.token } }
+    : { base, datos: { movimientos, plan, liquidez, nueveb: nueveb || null } };
+  return `// Panoja — generado ${hoy()}\nconst D = ${JSON.stringify(D)};\n\n${WIDGET_SRC}`;
 }
 $("#b-widget").addEventListener("click", () => {
   if (!WIDGET_SRC) { alert("Aún no se ha descargado el widget. Comprueba la conexión y vuelve a intentarlo."); return; }
@@ -565,7 +663,7 @@ $("#f-liquidez").addEventListener("submit", (e) => {
 });
 
 $("#b-exportar").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(sinClave(datos), null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = `panoja-${hoy()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
@@ -578,13 +676,13 @@ $("#i-importar").addEventListener("change", async (e) => {
   try {
     const d = JSON.parse(await file.text());
     if (!Array.isArray(d.movimientos) || !Array.isArray(d.plan)) throw new Error("formato");
-    if (confirm("Esto sustituye los datos actuales por los de la copia. ¿Seguir?")) { datos = { liquidez: 0, ...d }; guardar(); }
+    if (confirm("Esto sustituye los datos actuales por los de la copia. ¿Seguir?")) { datos = { liquidez: 0, ...d, nube: datos.nube }; guardar(); cargar9b().then(pintar); }
   } catch (err) { alert("Ese archivo no es una copia válida de Panoja."); }
 });
 
 $("#b-borrar").addEventListener("click", () => {
   if (confirm("¿Borrar todos tus movimientos, plan y liquidez de este dispositivo?") && confirm("Seguro? No se puede deshacer (salvo que tengas una copia).")) {
-    datos = { movimientos: [], plan: [], liquidez: 0 }; guardar();
+    datos = { movimientos: [], plan: [], liquidez: 0, nube: datos.nube }; guardar();
   }
 });
 
@@ -622,8 +720,10 @@ async function iniciar() {
     const fallos = Object.entries(ESTADO.activos).filter(([, v]) => !v.ok).map(([k]) => corto(k));
     $("#estado-precios").textContent = `Precios ${d.toLocaleDateString("es-ES", { day: "numeric", month: "short" })}${fallos.length ? " · fallo: " + fallos.join(", ") : ""}`;
   } catch (e) { /* opcional */ }
+  try { NUBE = await getJSON("config/nube.json"); } catch (e) { NUBE = null; }
   await cargar9b();
   pintar();
+  bajar();
 }
 
 iniciar();
