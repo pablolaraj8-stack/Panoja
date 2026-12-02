@@ -1,0 +1,31 @@
+{
+  "_comentario": "Lista de activos a seguir. 'fuentes' se prueban en orden hasta que una funcione. 'yahoo_symbol' es opcional: si se deja vacío se busca por ISIN.",
+  "activos": [
+    {
+      "id": "msci-world",
+      "nombre": "iShares Developed World Index Fund (clase S)",
+      "tipo": "fondo",
+      "isin": "IE000ZYRH0Q7",
+      "moneda": "EUR",
+      "fuentes": ["yahoo", "ft"],
+      "yahoo_symbol": ""
+    },
+    {
+      "id": "emergentes",
+      "nombre": "Fondo indexado mercados emergentes",
+      "tipo": "fondo",
+      "isin": "IE000QAZP7L2",
+      "moneda": "EUR",
+      "fuentes": ["yahoo", "ft"],
+      "yahoo_symbol": ""
+    },
+    {
+      "id": "btc",
+      "nombre": "Bitcoin",
+      "tipo": "cripto",
+      "kraken_pair": "XBTEUR",
+      "moneda": "EUR",
+      "fuentes": ["kraken"]
+    }
+  ]
+}
