@@ -150,6 +150,21 @@
     </form>
 
     <div class="card form">
+      <h3>Widget en la pantalla de inicio</h3>
+      <p class="muted small">Tu patrimonio total (inversiones + liquidez + cartas de 9B), el cambio del último cierre y la gráfica del último mes. Se actualiza solo.</p>
+      <ol class="pasos small">
+        <li>Instala <b>Scriptable</b> (App Store, gratis).</li>
+        <li>Toca <b>Copiar el código</b>.</li>
+        <li>En Scriptable: <b>＋</b>, pega el código y llámalo «Panoja».</li>
+        <li>Mantén pulsada la pantalla de inicio → <b>Editar → Añadir widget</b> → Scriptable → tamaño mediano.</li>
+        <li>Mantén pulsado el widget → <b>Editar widget</b> → Script: <b>Panoja</b>.</li>
+      </ol>
+      <button id="b-widget" class="btn" type="button">Copiar el código</button>
+      <textarea id="t-widget" class="hidden" readonly rows="4"></textarea>
+      <p class="nota">El código lleva tus movimientos y tu plan (se quedan en tu móvil). Las aportaciones del plan se suman solas; si añades o cambias algo a mano, vuelve a copiarlo y pégalo encima en Scriptable.</p>
+    </div>
+
+    <div class="card form">
       <h3>Tus datos</h3>
       <p class="muted small">Tus cantidades se guardan solo en este dispositivo, no en GitHub. Haz una copia de vez en cuando.</p>
       <div class="fila">

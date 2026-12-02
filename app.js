@@ -507,6 +507,23 @@ $("#c-proy").addEventListener("input", (e) => {
   pintarProy(cartera(), datos.plan.filter((r) => !r.hasta || r.hasta >= h));
 });
 
+// ---- widget de Scriptable
+let WIDGET_SRC = null;
+fetch("widget.js", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((t) => { WIDGET_SRC = t; }).catch(() => {});
+function codigoWidget() {
+  const base = location.origin + location.pathname.replace(/[^/]*$/, "");
+  const { movimientos, plan, liquidez, nueveb } = datos;
+  return `// Panoja — generado ${hoy()}\nconst D = ${JSON.stringify({ base, datos: { movimientos, plan, liquidez, nueveb: nueveb || null } })};\n\n${WIDGET_SRC}`;
+}
+$("#b-widget").addEventListener("click", () => {
+  if (!WIDGET_SRC) { alert("Aún no se ha descargado el widget. Comprueba la conexión y vuelve a intentarlo."); return; }
+  const code = codigoWidget(), ta = $("#t-widget");
+  const mostrar = () => { ta.value = code; ta.classList.remove("hidden"); ta.focus(); ta.select(); alert("No se ha podido copiar solo: el código está seleccionado en el recuadro, cópialo a mano."); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(() => { ta.classList.add("hidden"); alert("Código copiado. Pégalo en Scriptable."); }, mostrar);
+  } else mostrar();
+});
+
 function leerNum(v) { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
 
 $("#f-mov").addEventListener("submit", (e) => {
