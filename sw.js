@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión con los últimos precios descargados.
-const CACHE = "panoja-v1";
+const CACHE = "panoja-v2";
 const APP = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

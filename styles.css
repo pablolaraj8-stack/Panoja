@@ -85,3 +85,12 @@ h3 { font-size: 15px; }
 .grid em { font-style: normal; }
 .grid small { font-size: 11.5px; margin-left: 3px; }
 .tabs button svg { display: block; margin: 0 auto 3px; width: 22px; height: 22px; }
+dialog { background: var(--card); color: var(--texto); border: 1px solid var(--linea); border-radius: 18px; padding: 16px; width: min(92vw, 420px); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+.pill { background: var(--linea); color: var(--texto); border: 0; border-radius: 8px; font: inherit; font-size: 12px; padding: 4px 8px; margin-left: 6px; }
+.kv { display: flex; justify-content: space-between; padding: 5px 0; font-size: 14px; }
+.kv span:first-child { color: var(--muted); }
+.kv.fuerte { font-weight: 700; font-size: 16px; border-top: 1px solid var(--linea); margin-top: 4px; padding-top: 9px; }
+.nota { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.mini { height: 90px; margin: 6px 0 4px; }
+.mini svg { width: 100%; height: 100%; display: block; }

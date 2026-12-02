@@ -14,6 +14,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 let ACTIVOS = [];        // de config/activos.json
 let PRECIOS = {};        // id -> { f: [fechas], v: [valores] }
 let ESTADO = null;       // data/estado.json
+let NB9 = null;          // valor de la colección de 9Bolsillos (widget)
 let datos = cargar();
 let rango = 0;
 
@@ -76,7 +77,12 @@ function opsPlan() {
       const f = `${y}-${String(m).padStart(2, "0")}-${String(r.dia).padStart(2, "0")}`;
       if (f > h || (r.hasta && f > r.hasta)) break;
       if (f >= r.desde && !(r.omitidas || []).includes(f)) {
-        out.push({ id: `plan:${r.id}:${f}`, plan: r.id, fecha: f, activo: r.activo, tipo: "compra", importe: r.importe, unidades: null });
+        const aj = (r.ajustes || {})[f];
+        out.push({
+          id: `plan:${r.id}:${f}`, plan: r.id, fechaPlan: f, ajustado: !!aj,
+          fecha: aj ? aj.fecha : f, activo: r.activo, tipo: "compra",
+          importe: aj ? aj.importe : r.importe, unidades: aj ? aj.unidades : null,
+        });
       }
       if (++m > 12) { m = 1; y++; }
     }
@@ -149,6 +155,68 @@ function serie(ops) {
   return out;
 }
 
+// ------------------------------------------------------------ cálculos
+
+// TIR anual (XIRR): compras = salidas de dinero, ventas y valor actual = entradas.
+function tir(ops, valorFinal, fFinal) {
+  const flujos = ops.map((o) => ({ f: o.fecha, v: o.tipo === "venta" ? o.importe : -o.importe }));
+  if (!flujos.length || valorFinal <= 0) return null;
+  flujos.push({ f: fFinal, v: valorFinal });
+  const t0 = Date.parse(flujos[0].f);
+  const ts = flujos.map((x) => (Date.parse(x.f) - t0) / (365.25 * 864e5));
+  if (ts[ts.length - 1] < 0.08) return null; // menos de ~1 mes: no tiene sentido
+  const vpn = (r) => flujos.reduce((s, x, i) => s + x.v / Math.pow(1 + r, ts[i]), 0);
+  let lo = -0.99, hi = 10, flo = vpn(lo), fhi = vpn(hi);
+  if (flo * fhi > 0) return null;
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2, fm = vpn(mid);
+    if (Math.abs(fm) < 1e-7) return mid;
+    if (flo * fm < 0) { hi = mid; fhi = fm; } else { lo = mid; flo = fm; }
+  }
+  return (lo + hi) / 2;
+}
+function anosDesde(ops) { return ops.length ? (Date.now() - Date.parse(ops[0].fecha)) / (365.25 * 864e5) : 0; }
+
+// Escala estatal del ahorro (IRPF 2026, uniforme en territorio común)
+const TRAMOS_AHORRO = [[6000, 0.19], [50000, 0.21], [200000, 0.23], [300000, 0.27], [Infinity, 0.30]];
+function impuestoAhorro(base) {
+  let imp = 0, prev = 0;
+  for (const [hasta, tipo] of TRAMOS_AHORRO) {
+    if (base <= prev) break;
+    imp += (Math.min(base, hasta) - prev) * tipo; prev = hasta;
+  }
+  return imp;
+}
+
+// Reparte la aportación mensual para acercarse al objetivo sin vender nada.
+function rebalanceo(c, vig) {
+  const T = vig.reduce((t, r) => t + Number(r.importe), 0);
+  if (!T) return null;
+  const obj = {};
+  vig.forEach((r) => { obj[r.activo] = (obj[r.activo] || 0) + Number(r.importe) / T; });
+  const ids = Object.keys(obj);
+  const V = Object.fromEntries(ids.map((id) => [id, (c.filas.find((x) => x.id === id) || {}).valor || 0]));
+  const total = ids.reduce((t, id) => t + V[id], 0) + T;
+  const falta = Object.fromEntries(ids.map((id) => [id, Math.max(0, obj[id] * total - V[id])]));
+  const sumF = ids.reduce((t, id) => t + falta[id], 0);
+  const sug = {};
+  ids.forEach((id) => { sug[id] = sumF > 0 ? T * falta[id] / sumF : T * obj[id]; });
+  // redondeo a euros manteniendo el total
+  const r = {}; let acc = 0;
+  ids.forEach((id, i) => { r[id] = i < ids.length - 1 ? Math.round(sug[id]) : 0; acc += r[id]; });
+  r[ids[ids.length - 1]] = Math.round(T - acc);
+  const plan = {};
+  vig.forEach((x) => { plan[x.activo] = (plan[x.activo] || 0) + Number(x.importe); });
+  return { T, ids, sug: r, plan, obj };
+}
+
+function proyectar(V0, C, R, anos) {
+  const rm = Math.pow(1 + R, 1 / 12) - 1, pts = [{ m: 0, v: V0, a: V0 }];
+  let v = V0, a = V0;
+  for (let m = 1; m <= anos * 12; m++) { v = v * (1 + rm) + C; a += C; if (m % 3 === 0 || m === anos * 12) pts.push({ m, v, a }); }
+  return pts;
+}
+
 // ------------------------------------------------------------ pintar
 
 function pintar() {
@@ -163,7 +231,8 @@ function pintarResumen(c) {
   const vacio = !datos.movimientos.length && !datos.plan.length;
   $("#vacio").classList.toggle("hidden", !vacio);
   const liq = Number(datos.liquidez) || 0;
-  $("#total").textContent = eur.format(c.valor + liq);
+  const cartas = NB9 ? NB9.valor : 0;
+  $("#total").textContent = eur.format(c.valor + liq + cartas);
   const g = c.valor - c.coste;
   $("#ganancia").className = "ganancia " + claseSigno(g);
   $("#ganancia").innerHTML = c.coste ? `${signo(g)} (${signo(g / c.coste, pct)}) <span class="muted" style="font-weight:400">· invertido ${eur0.format(c.coste)}</span>` : "";
@@ -171,12 +240,20 @@ function pintarResumen(c) {
   const partes = [];
   if (c.coste) partes.push(`Último cierre: <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
   if (liq) partes.push(`Liquidez ${eur0.format(liq)}`);
+  if (NB9) partes.push(`Cartas ${eur0.format(cartas)}`);
   $("#dia").innerHTML = partes.join(" · ");
+  const t = tir(c.ops, c.valor, c.h), anos = anosDesde(c.ops);
+  $("#tir").innerHTML = t != null && anos >= 0.25
+    ? `Rentabilidad anualizada (TIR): <span class="${claseSigno(t)}">${signo(t, pct)}</span>${anos < 1 ? " · menos de 1 año, orientativa" : ""}`
+    : "";
   pintarGrafico(serie(c.ops));
 
   // Reparto actual vs objetivo (sale del plan vigente)
   const h = hoy();
   const vig = datos.plan.filter((r) => !r.hasta || r.hasta >= h);
+  pintarRebal(c, vig);
+  pintarIrpf(c);
+  pintarProy(c, vig);
   const totPlan = vig.reduce((t, r) => t + Number(r.importe), 0);
   const obj = {};
   vig.forEach((r) => { obj[r.activo] = (obj[r.activo] || 0) + Number(r.importe) / totPlan; });
@@ -188,6 +265,59 @@ function pintarResumen(c) {
     </div>`;
   }).join("") + (totPlan ? `<p class="muted small">La rayita blanca es el objetivo según tu aportación mensual.</p>` : "")
     : `<p class="muted small">Sin datos todavía.</p>`;
+}
+
+function pintarRebal(c, vig) {
+  const rb = rebalanceo(c, vig);
+  $("#c-rebal").classList.toggle("hidden", !rb || !c.valor);
+  if (!rb || !c.valor) return;
+  const cambia = rb.ids.some((id) => Math.abs(rb.sug[id] - rb.plan[id]) >= 5);
+  $("#rebal").innerHTML = rb.ids.map((id) => {
+    const d = rb.sug[id] - rb.plan[id];
+    return `<div class="kv"><span>${esc(corto(id))}</span><span><b>${eur0.format(rb.sug[id])}</b>${Math.abs(d) >= 5 ? ` <span class="${d > 0 ? "pos" : "neg"} small">(${d > 0 ? "+" : "−"}${eur0.format(Math.abs(d))})</span>` : ""}</span></div>`;
+  }).join("") + `<p class="nota">${cambia
+    ? `Reparto sugerido de tus ${eur0.format(rb.T)} del mes para acercarte al objetivo sin vender. Entre paréntesis, la diferencia con tu plan.`
+    : `Vas bien: aporta según tu plan (${eur0.format(rb.T)}).`}</p>`;
+}
+
+function pintarIrpf(c) {
+  const conPrecio = c.filas.filter((x) => x.coste > 0);
+  if (!conPrecio.length) { $("#irpf").innerHTML = `<p class="muted small">Sin datos todavía.</p>`; return; }
+  const G = conPrecio.reduce((t, x) => t + x.gan, 0);
+  const imp = G > 0 ? impuestoAhorro(G) : 0;
+  $("#irpf").innerHTML = conPrecio.map((x) => `<div class="kv"><span>${esc(x.corto || x.nombre)}</span><span class="${claseSigno(x.gan)}">${signo(x.gan)}</span></div>`).join("")
+    + `<div class="kv fuerte"><span>Ganancia total</span><span class="${claseSigno(G)}">${signo(G)}</span></div>`
+    + (G > 0
+      ? `<div class="kv"><span>IRPF aprox.</span><span>${eur.format(imp)} <span class="muted small">(${pct.format(imp / G)})</span></span></div>
+         <div class="kv"><span>Te quedaría</span><span><b>${eur.format(c.valor - imp)}</b></span></div>`
+      : `<div class="kv"><span>IRPF</span><span>0 €</span></div><p class="nota">Las pérdidas se pueden compensar con ganancias de los 4 años siguientes.</p>`)
+    + `<p class="nota">Escala del ahorro 2026 (19–30 %). No incluye otras ganancias o intereses que tengas ese año. Entre fondos puedes traspasar sin pagar: solo se tributa al vender. Hacienda usa FIFO; si vendes solo una parte, la cifra real puede variar. Es una estimación, no asesoramiento fiscal.</p>`;
+}
+
+function pintarProy(c, vig) {
+  const f = $("#c-proy");
+  const p = Object.assign({ r: 7, anos: 20, aport: null, infl: 2 }, datos.proy || {});
+  const plan = vig.reduce((t, r) => t + Number(r.importe), 0);
+  const C = p.aport != null ? p.aport : plan;
+  for (const k of ["r", "anos", "infl"]) if (document.activeElement !== f.querySelector(`[name=${k}]`)) f.querySelector(`[name=${k}]`).value = p[k];
+  const ia = f.querySelector("[name=aport]");
+  if (document.activeElement !== ia) { ia.value = p.aport != null ? p.aport : ""; ia.placeholder = plan ? `${plan} (plan)` : "0"; }
+  const anos = Math.max(1, Math.min(50, p.anos | 0));
+  const pts = proyectar(c.valor, C, p.r / 100, anos);
+  const fin = pts[pts.length - 1];
+  const real = fin.v / Math.pow(1 + p.infl / 100, anos);
+  const W = 340, H = 90, mx = fin.v || 1;
+  const X = (m) => (m / (anos * 12)) * W, Y = (v) => H - 2 - (v / mx) * (H - 6);
+  const pv = pts.map((q, i) => `${i ? "L" : "M"}${X(q.m).toFixed(1)},${Y(q.v).toFixed(1)}`).join("");
+  const pa = pts.map((q, i) => `${i ? "L" : "M"}${X(q.m).toFixed(1)},${Y(q.a).toFixed(1)}`).join("");
+  $("#proy").innerHTML = `<div class="mini"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <path d="${pv}L${W},${H}L0,${H}Z" fill="#E9C46A" opacity=".12"/><path d="${pa}" fill="none" stroke="#6E8379" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <path d="${pv}" fill="none" stroke="#E9C46A" stroke-width="2"/></svg></div>
+    <div class="kv fuerte"><span>En ${anos} años</span><span>${eur0.format(fin.v)}</span></div>
+    <div class="kv"><span>En euros de hoy</span><span>${eur0.format(real)}</span></div>
+    <div class="kv"><span>Habrás aportado</span><span>${eur0.format(fin.a)}</span></div>
+    <div class="kv"><span>Intereses generados</span><span class="pos">${signo(fin.v - fin.a, eur0)}</span></div>
+    <p class="nota">Supone una rentabilidad constante; la real sube y baja cada año. Antes de impuestos.</p>`;
 }
 
 function pintarGrafico(s) {
@@ -242,9 +372,14 @@ function pintarActivos(c) {
         <div><span>Precio</span>${pr}</div>
         <div><span>Invertido</span>${eur.format(x.coste)}</div>
         <div><span>Ganancia</span><em class="${claseSigno(x.gan)}">${signo(x.gan)}${gp}</em></div>
+        ${(() => { const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h); return t != null && anosDesde(ops) >= 0.25 ? `<div><span>TIR anual</span><em class="${claseSigno(t)}">${signo(t, pct)}</em></div>` : ""; })()}
         ${x.pend ? `<div><span>Pendiente de precio</span>${eur.format(x.pend)}</div>` : ""}
       </div></div>`;
-  }).join("");
+  }).join("") + (NB9 ? `<div class="card activo">
+      <div class="cab"><div><div class="nombre">Cartas Pokémon</div><div class="muted small">9Bolsillos · ${esc(NB9.fecha_txt || "")}</div></div>
+      <div class="valor">${eur.format(NB9.valor)}</div></div>
+      <div class="grid"><div><span>Último cambio</span><em class="${claseSigno(NB9.cambio)}">${signo(NB9.cambio || 0)}</em></div>
+      <div><span>Último mes</span><em class="${claseSigno(NB9.mes)}">${signo(NB9.mes || 0)}</em></div></div></div>` : "");
 }
 
 function pintarMovs(c) {
@@ -252,10 +387,10 @@ function pintarMovs(c) {
   $("#lista-movs").innerHTML = ops.length ? `<div class="card">${ops.map((o) => `
     <div class="mov">
       <div class="izq">
-        <div class="t">${o.tipo === "venta" ? "Venta" : "Compra"} · ${esc(corto(o.activo))}${o.plan ? '<span class="tag">plan</span>' : ""}${o.pendiente ? '<span class="tag">sin precio aún</span>' : ""}</div>
+        <div class="t">${o.tipo === "venta" ? "Venta" : "Compra"} · ${esc(corto(o.activo))}${o.plan ? `<span class="tag">${o.ajustado ? "plan · ajustado" : "plan"}</span>` : ""}${o.pendiente ? '<span class="tag">sin precio aún</span>' : ""}</div>
         <div class="muted small">${fechaCorta(o.fecha)} · ${o.pendiente ? "—" : num.format(o.u) + " u."}${o.precio ? " a " + eur.format(o.precio) : ""}</div>
       </div>
-      <div style="display:flex;align-items:center"><b>${eur.format(o.importe)}</b><button class="x" data-borrar="${esc(o.id)}" title="${o.plan ? "Omitir este mes" : "Borrar"}">✕</button></div>
+      <div style="display:flex;align-items:center"><b>${eur.format(o.importe)}</b>${o.plan ? `<button class="pill" data-ajustar="${esc(o.id)}">Ajustar</button>` : ""}<button class="x" data-borrar="${esc(o.id)}" title="${o.plan ? "Omitir este mes" : "Borrar"}">✕</button></div>
     </div>`).join("")}</div>` : `<p class="muted small" style="text-align:center">Aún no hay movimientos.</p>`;
 }
 
@@ -278,9 +413,10 @@ function ir(v) {
 }
 
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-ir],[data-r],[data-borrar],[data-quitar-plan]");
+  const t = e.target.closest("[data-ir],[data-r],[data-borrar],[data-quitar-plan],[data-ajustar]");
   if (!t) return;
-  if (t.dataset.ir) ir(t.dataset.ir);
+  if (t.dataset.ajustar) abrirAjuste(t.dataset.ajustar);
+  else if (t.dataset.ir) ir(t.dataset.ir);
   else if (t.dataset.r != null) {
     rango = Number(t.dataset.r);
     $$("#rangos button").forEach((b) => b.classList.toggle("on", b === t));
@@ -301,6 +437,74 @@ document.addEventListener("click", (e) => {
       datos.plan = datos.plan.filter((r) => r.id !== t.dataset.quitarPlan); guardar();
     }
   }
+});
+
+// ---- ajustar una compra del plan con los datos reales de la orden
+let AJ = null;
+function abrirAjuste(id) {
+  const [, rid, fPlan] = id.split(":");
+  const r = datos.plan.find((x) => x.id === rid);
+  if (!r) return;
+  const aj = (r.ajustes || {})[fPlan];
+  AJ = { r, fPlan };
+  const f = $("#f-ajustar");
+  $("#aj-info").textContent = `${corto(r.activo)} · aportación del plan del ${fechaCorta(fPlan)}`;
+  f.fecha.value = aj ? aj.fecha : fPlan;
+  f.importe.value = aj ? aj.importe : r.importe;
+  f.unidades.value = aj && aj.unidades != null ? aj.unidades : "";
+  $("#d-ajustar").showModal();
+}
+$("#d-ajustar").addEventListener("close", () => {
+  const d = $("#d-ajustar"), f = $("#f-ajustar");
+  if (!AJ) return;
+  const { r, fPlan } = AJ; AJ = null;
+  if (d.returnValue === "ok") {
+    const importe = leerNum(f.importe.value);
+    if (!importe || !f.fecha.value) return;
+    (r.ajustes = r.ajustes || {})[fPlan] = { fecha: f.fecha.value, importe, unidades: leerNum(f.unidades.value) };
+    guardar();
+  } else if (d.returnValue === "reset") {
+    if (r.ajustes) { delete r.ajustes[fPlan]; guardar(); }
+  }
+});
+
+// ---- 9Bolsillos (widget JSON en la misma web de GitHub Pages)
+function urlDe9b(txt) {
+  const m = String(txt || "").match(/https?:\/\/[^\s"'`]+\/w\/[0-9a-f]{32}\.json/);
+  return m ? m[0] : null;
+}
+async function cargar9b() {
+  NB9 = null;
+  const est = $("#estado-9b");
+  if (!datos.nueveb) { est.textContent = ""; return; }
+  try {
+    const d = await getJSON(datos.nueveb);
+    if (typeof d.valor !== "number") throw new Error("formato");
+    const serie = Array.isArray(d.serie) ? d.serie : [];
+    NB9 = { ...d, mes: serie.length > 1 ? serie[serie.length - 1] - serie[0] : 0 };
+    est.textContent = `Conectado · ${eur.format(d.valor)} · ${d.fecha_txt || ""}`;
+  } catch (e) {
+    est.textContent = "No se ha podido leer. Si acabas de activar el widget en 9B, los datos aparecen tras su próxima actualización diaria.";
+  }
+}
+$("#f-9b").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const u = urlDe9b(e.target.url.value);
+  if (!u) { alert("No encuentro la dirección del widget en lo que has pegado."); return; }
+  datos.nueveb = u; e.target.url.value = ""; e.target.url.blur();
+  guardar(); await cargar9b(); pintar();
+});
+$("#b-quitar-9b").addEventListener("click", () => { delete datos.nueveb; NB9 = null; $("#estado-9b").textContent = ""; guardar(); });
+
+// ---- proyección
+$("#c-proy").addEventListener("input", (e) => {
+  const k = e.target.name; if (!k) return;
+  datos.proy = Object.assign({ r: 7, anos: 20, aport: null, infl: 2 }, datos.proy || {});
+  const v = leerNum(e.target.value);
+  if (k === "aport") datos.proy.aport = v; else if (v != null) datos.proy[k] = v;
+  try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (err) {}
+  const h = hoy();
+  pintarProy(cartera(), datos.plan.filter((r) => !r.hasta || r.hasta >= h));
 });
 
 function leerNum(v) { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
@@ -401,6 +605,7 @@ async function iniciar() {
     const fallos = Object.entries(ESTADO.activos).filter(([, v]) => !v.ok).map(([k]) => corto(k));
     $("#estado-precios").textContent = `Precios ${d.toLocaleDateString("es-ES", { day: "numeric", month: "short" })}${fallos.length ? " · fallo: " + fallos.join(", ") : ""}`;
   } catch (e) { /* opcional */ }
+  await cargar9b();
   pintar();
 }
 

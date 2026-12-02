@@ -34,6 +34,7 @@
       <div id="total" class="total">—</div>
       <div id="ganancia" class="ganancia"></div>
       <div id="dia" class="muted small"></div>
+      <div id="tir" class="muted small"></div>
     </div>
 
     <div class="card">
@@ -47,6 +48,29 @@
     <div class="card">
       <h3>Reparto</h3>
       <div id="reparto"></div>
+    </div>
+
+    <div class="card" id="c-rebal">
+      <h3>Próxima aportación</h3>
+      <div id="rebal"></div>
+    </div>
+
+    <div class="card">
+      <h3>Si lo vendieras todo hoy</h3>
+      <div id="irpf"></div>
+    </div>
+
+    <div class="card form" id="c-proy">
+      <h3>Proyección</h3>
+      <div class="fila">
+        <label>Rentab. anual %<input type="number" name="r" step="0.5" inputmode="decimal"></label>
+        <label>Años<input type="number" name="anos" min="1" max="50" inputmode="numeric"></label>
+      </div>
+      <div class="fila">
+        <label>€/mes<input type="number" name="aport" step="10" min="0" inputmode="decimal"></label>
+        <label>Inflación %<input type="number" name="infl" step="0.5" inputmode="decimal"></label>
+      </div>
+      <div id="proy"></div>
     </div>
   </section>
 
@@ -114,6 +138,17 @@
       </div>
     </form>
 
+    <form id="f-9b" class="card form">
+      <h3>Cartas de 9Bolsillos</h3>
+      <p class="muted small">Suma el valor de tu colección al patrimonio. En 9B ve a Ajustes → Widget → <b>Copiar el código</b> y pégalo aquí (vale el código entero o solo la dirección).</p>
+      <label>Código o dirección del widget<input name="url" autocomplete="off" placeholder="https://…/w/….json"></label>
+      <div id="estado-9b" class="muted small" style="margin:-4px 0 10px"></div>
+      <div class="fila">
+        <button class="btn btn-sec">Guardar</button>
+        <button class="btn btn-sec" type="button" id="b-quitar-9b">Quitar</button>
+      </div>
+    </form>
+
     <div class="card form">
       <h3>Tus datos</h3>
       <p class="muted small">Tus cantidades se guardan solo en este dispositivo, no en GitHub. Haz una copia de vez en cuando.</p>
@@ -132,6 +167,24 @@
   <button data-ir="movimientos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Movimientos</button>
   <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Ajustes</button>
 </nav>
+
+<dialog id="d-ajustar">
+  <form method="dialog" class="form" id="f-ajustar">
+    <h3>Ajustar compra del plan</h3>
+    <p class="muted small" id="aj-info"></p>
+    <label>Fecha real de ejecución<input type="date" name="fecha" required></label>
+    <div class="fila">
+      <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
+      <label>Unidades<input type="number" name="unidades" step="any" min="0" inputmode="decimal" placeholder="auto"></label>
+    </div>
+    <p class="muted small">Copia los datos de la confirmación de la orden. Si dejas las unidades vacías se calculan con el precio de esa fecha.</p>
+    <div class="fila">
+      <button class="btn btn-sec" value="cancelar" formnovalidate>Cancelar</button>
+      <button class="btn" value="ok">Guardar</button>
+    </div>
+    <button class="btn btn-peligro" value="reset" formnovalidate type="submit">Quitar ajuste</button>
+  </form>
+</dialog>
 
 <script src="app.js"></script>
 </body>
