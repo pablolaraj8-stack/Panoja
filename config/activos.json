@@ -7,17 +7,25 @@
       "tipo": "fondo",
       "isin": "IE000ZYRH0Q7",
       "moneda": "EUR",
-      "fuentes": ["yahoo", "ft"],
-      "yahoo_symbol": ""
+      "fuentes": [
+        "yahoo",
+        "ft"
+      ],
+      "yahoo_symbol": "",
+      "corto": "MSCI World"
     },
     {
       "id": "emergentes",
-      "nombre": "Fondo indexado mercados emergentes",
+      "nombre": "iShares Emerging Markets Index Fund (clase S)",
       "tipo": "fondo",
       "isin": "IE000QAZP7L2",
       "moneda": "EUR",
-      "fuentes": ["yahoo", "ft"],
-      "yahoo_symbol": ""
+      "fuentes": [
+        "yahoo",
+        "ft"
+      ],
+      "yahoo_symbol": "",
+      "corto": "Emergentes"
     },
     {
       "id": "btc",
@@ -25,7 +33,10 @@
       "tipo": "cripto",
       "kraken_pair": "XBTEUR",
       "moneda": "EUR",
-      "fuentes": ["kraken"]
+      "fuentes": [
+        "kraken"
+      ],
+      "corto": "Bitcoin"
     }
   ]
 }

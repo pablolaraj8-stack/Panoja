@@ -1,0 +1,411 @@
+"use strict";
+/* Panoja — seguimiento personal del portfolio.
+   Precios: data/precios/<id>.json (los descarga la Action cada día).
+   Tus datos (movimientos, plan, liquidez): solo en este dispositivo (localStorage). */
+
+const CLAVE = "panoja:v1";
+const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", useGrouping: "always" });
+const eur0 = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" });
+const pct = new Intl.NumberFormat("es-ES", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const num = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 6, useGrouping: "always" });
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+let ACTIVOS = [];        // de config/activos.json
+let PRECIOS = {};        // id -> { f: [fechas], v: [valores] }
+let ESTADO = null;       // data/estado.json
+let datos = cargar();
+let rango = 0;
+
+// ------------------------------------------------------------ utilidades
+
+function hoy() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function sumarDias(f, n) {
+  const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function fechaCorta(f) {
+  const [y, m, d] = f.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: y === new Date().getFullYear() ? undefined : "2-digit" });
+}
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function signo(n, fmt = eur) { return (n > 0 ? "+" : n < 0 ? "−" : "") + fmt.format(Math.abs(n)); }
+function claseSigno(n) { return n > 0.005 ? "pos" : n < -0.005 ? "neg" : ""; }
+function corto(id) { const a = ACTIVOS.find((x) => x.id === id); return a ? (a.corto || a.nombre) : id; }
+
+function cargar() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE));
+    if (d && typeof d === "object") return { movimientos: [], plan: [], liquidez: 0, ...d };
+  } catch (e) { /* sin almacenamiento */ }
+  return { movimientos: [], plan: [], liquidez: 0 };
+}
+function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
+  catch (e) { alert("No se han podido guardar los datos en este dispositivo."); }
+  pintar();
+}
+
+// ------------------------------------------------------------ precios
+
+function idxHasta(p, f) { // último índice con fecha <= f
+  let lo = 0, hi = p.f.length - 1, r = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (p.f[m] <= f) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+function precioEn(id, f) { const p = PRECIOS[id]; if (!p) return null; const i = idxHasta(p, f); return i < 0 ? null : p.v[i]; }
+function precioDesde(id, f) { // primer precio con fecha >= f (fecha de ejecución)
+  const p = PRECIOS[id]; if (!p) return null;
+  const i = idxHasta(p, sumarDias(f, -1)) + 1;
+  return i < p.f.length ? { fecha: p.f[i], precio: p.v[i] } : null;
+}
+function ultimo(id) { const p = PRECIOS[id]; if (!p || !p.f.length) return null; const n = p.f.length; return { fecha: p.f[n - 1], precio: p.v[n - 1], previo: n > 1 ? p.v[n - 2] : null }; }
+
+// ------------------------------------------------------------ operaciones
+
+function opsPlan() {
+  const out = [], h = hoy();
+  for (const r of datos.plan) {
+    if (!r.desde) continue;
+    let [y, m] = r.desde.split("-").map(Number);
+    for (let k = 0; k < 600; k++) {
+      const f = `${y}-${String(m).padStart(2, "0")}-${String(r.dia).padStart(2, "0")}`;
+      if (f > h || (r.hasta && f > r.hasta)) break;
+      if (f >= r.desde && !(r.omitidas || []).includes(f)) {
+        out.push({ id: `plan:${r.id}:${f}`, plan: r.id, fecha: f, activo: r.activo, tipo: "compra", importe: r.importe, unidades: null });
+      }
+      if (++m > 12) { m = 1; y++; }
+    }
+  }
+  return out;
+}
+
+function operaciones() {
+  const ops = [...datos.movimientos, ...opsPlan()].map((o) => {
+    let u = o.unidades, precio = null, pendiente = false;
+    if (u == null || u === "") {
+      const p = precioDesde(o.activo, o.fecha);
+      if (p) { precio = p.precio; u = o.importe / p.precio; } else { pendiente = true; u = 0; }
+    } else { u = Number(u); precio = u ? o.importe / u : null; }
+    return { ...o, u, precio, pendiente };
+  });
+  ops.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+  return ops;
+}
+
+// Estado de cartera aplicando operaciones hasta una fecha (coste medio).
+function aplicar(st, o) {
+  const s = st[o.activo] || (st[o.activo] = { u: 0, coste: 0, pend: 0 });
+  if (o.tipo === "venta") {
+    const medio = s.u > 0 ? s.coste / s.u : 0;
+    const uv = Math.min(o.u, s.u);
+    s.u -= uv; s.coste -= medio * uv;
+  } else if (o.pendiente) {
+    s.pend += o.importe; s.coste += o.importe;
+  } else {
+    s.u += o.u; s.coste += o.importe;
+  }
+}
+function valorar(st, f) {
+  let valor = 0, coste = 0;
+  for (const [id, s] of Object.entries(st)) {
+    const p = precioEn(id, f);
+    valor += (p != null ? s.u * p : (s.coste - s.pend)) + s.pend;
+    coste += s.coste;
+  }
+  return { valor, coste };
+}
+
+function cartera() {
+  const ops = operaciones(), st = {};
+  for (const o of ops) aplicar(st, o);
+  const h = hoy();
+  const filas = ACTIVOS.map((a) => {
+    const s = st[a.id] || { u: 0, coste: 0, pend: 0 };
+    const ul = ultimo(a.id);
+    const valor = (ul ? s.u * ul.precio : 0) + s.pend;
+    const cambio = ul && ul.previo != null ? s.u * (ul.precio - ul.previo) : 0;
+    return { ...a, ...s, valor, ul, cambio, gan: valor - s.coste };
+  });
+  const valor = filas.reduce((t, x) => t + x.valor, 0);
+  const coste = filas.reduce((t, x) => t + x.coste, 0);
+  return { ops, filas, valor, coste, h };
+}
+
+function serie(ops) {
+  if (!ops.length) return [];
+  const st = {}, out = [];
+  let i = 0, f = ops[0].fecha;
+  const h = hoy();
+  while (f <= h) {
+    while (i < ops.length && ops[i].fecha <= f) aplicar(st, ops[i++]);
+    out.push({ f, ...valorar(st, f) });
+    f = sumarDias(f, 1);
+  }
+  return out;
+}
+
+// ------------------------------------------------------------ pintar
+
+function pintar() {
+  const c = cartera();
+  pintarResumen(c);
+  pintarActivos(c);
+  pintarMovs(c);
+  pintarAjustes();
+}
+
+function pintarResumen(c) {
+  const vacio = !datos.movimientos.length && !datos.plan.length;
+  $("#vacio").classList.toggle("hidden", !vacio);
+  const liq = Number(datos.liquidez) || 0;
+  $("#total").textContent = eur.format(c.valor + liq);
+  const g = c.valor - c.coste;
+  $("#ganancia").className = "ganancia " + claseSigno(g);
+  $("#ganancia").innerHTML = c.coste ? `${signo(g)} (${signo(g / c.coste, pct)}) <span class="muted" style="font-weight:400">· invertido ${eur0.format(c.coste)}</span>` : "";
+  const cambio = c.filas.reduce((t, x) => t + x.cambio, 0);
+  const partes = [];
+  if (c.coste) partes.push(`Último cierre: <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
+  if (liq) partes.push(`Liquidez ${eur0.format(liq)}`);
+  $("#dia").innerHTML = partes.join(" · ");
+  pintarGrafico(serie(c.ops));
+
+  // Reparto actual vs objetivo (sale del plan vigente)
+  const h = hoy();
+  const vig = datos.plan.filter((r) => !r.hasta || r.hasta >= h);
+  const totPlan = vig.reduce((t, r) => t + Number(r.importe), 0);
+  const obj = {};
+  vig.forEach((r) => { obj[r.activo] = (obj[r.activo] || 0) + Number(r.importe) / totPlan; });
+  $("#reparto").innerHTML = c.valor ? c.filas.filter((x) => x.valor || obj[x.id]).map((x) => {
+    const actual = x.valor / c.valor, o = obj[x.id];
+    return `<div class="rep">
+      <div class="rep-cab"><span>${esc(x.corto || x.nombre)}</span><span>${pct.format(actual)}${o != null ? ` <span class="muted">/ obj. ${pct.format(o)}</span>` : ""}</span></div>
+      <div class="barra"><i style="width:${(actual * 100).toFixed(1)}%"></i>${o != null ? `<b style="left:calc(${(o * 100).toFixed(1)}% - 1px)"></b>` : ""}</div>
+    </div>`;
+  }).join("") + (totPlan ? `<p class="muted small">La rayita blanca es el objetivo según tu aportación mensual.</p>` : "")
+    : `<p class="muted small">Sin datos todavía.</p>`;
+}
+
+function pintarGrafico(s) {
+  const el = $("#grafico");
+  if (rango) { const desde = sumarDias(hoy(), -rango); s = s.filter((p) => p.f >= desde); }
+  if (s.length < 2) { el.innerHTML = `<p class="muted small" style="padding-top:70px;text-align:center">El gráfico aparecerá cuando haya movimientos.</p>`; return; }
+  const W = el.clientWidth || 340, H = el.clientHeight || 190, pad = 6;
+  let mn = Infinity, mx = -Infinity;
+  for (const p of s) { mn = Math.min(mn, p.valor, p.coste); mx = Math.max(mx, p.valor, p.coste); }
+  if (mx === mn) { mx += 1; mn -= 1; }
+  const m = (mx - mn) * 0.08; mn -= m; mx += m;
+  const X = (i) => (i / (s.length - 1)) * W;
+  const Y = (v) => pad + (1 - (v - mn) / (mx - mn)) * (H - 2 * pad);
+  const linea = (k) => s.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("");
+  const area = linea("valor") + `L${W},${H}L0,${H}Z`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9C46A" stop-opacity=".22"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></linearGradient></defs>
+    <path d="${area}" fill="url(#gv)"/>
+    <path d="${linea("coste")}" fill="none" stroke="#6E8379" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <path d="${linea("valor")}" fill="none" stroke="#E9C46A" stroke-width="2" stroke-linejoin="round"/>
+    <line id="cursor" y1="0" y2="${H}" stroke="#8FA399" stroke-width="1" visibility="hidden"/>
+    <circle id="punto" r="4" fill="#E9C46A" visibility="hidden"/>
+  </svg><div class="tip hidden"></div>`;
+  const svg = $("svg", el), tip = $(".tip", el), cur = $("#cursor", el), pt = $("#punto", el);
+  const mover = (ev) => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(s.length - 1, Math.round(((ev.clientX - r.left) / r.width) * (s.length - 1))));
+    const p = s[i], x = X(i);
+    cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("visibility", "visible");
+    pt.setAttribute("cx", x); pt.setAttribute("cy", Y(p.valor)); pt.setAttribute("visibility", "visible");
+    tip.classList.remove("hidden");
+    tip.innerHTML = `${fechaCorta(p.f)} · <b>${eur0.format(p.valor)}</b> <span class="muted">/ ${eur0.format(p.coste)}</span>`;
+    const px = (x / W) * r.width;
+    tip.style.left = Math.max(tip.offsetWidth / 2, Math.min(r.width - tip.offsetWidth / 2, px)) + "px";
+  };
+  const salir = () => { cur.setAttribute("visibility", "hidden"); pt.setAttribute("visibility", "hidden"); tip.classList.add("hidden"); };
+  svg.addEventListener("pointerdown", mover);
+  svg.addEventListener("pointermove", mover);
+  svg.addEventListener("pointerleave", salir);
+  svg.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") setTimeout(salir, 1500); });
+}
+
+function pintarActivos(c) {
+  $("#lista-activos").innerHTML = c.filas.map((x) => {
+    const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
+    const gp = x.coste ? ` (${signo(x.gan / x.coste, pct)})` : "";
+    return `<div class="card activo">
+      <div class="cab"><div><div class="nombre">${esc(x.corto || x.nombre)}</div><div class="muted small">${esc(x.isin || (x.tipo === "cripto" ? "Kraken" : ""))}</div></div>
+      <div class="valor">${eur.format(x.valor)}</div></div>
+      <div class="grid">
+        <div><span>Unidades</span>${num.format(x.u)}</div>
+        <div><span>Precio</span>${pr}</div>
+        <div><span>Invertido</span>${eur.format(x.coste)}</div>
+        <div><span>Ganancia</span><em class="${claseSigno(x.gan)}">${signo(x.gan)}${gp}</em></div>
+        ${x.pend ? `<div><span>Pendiente de precio</span>${eur.format(x.pend)}</div>` : ""}
+      </div></div>`;
+  }).join("");
+}
+
+function pintarMovs(c) {
+  const ops = [...c.ops].reverse();
+  $("#lista-movs").innerHTML = ops.length ? `<div class="card">${ops.map((o) => `
+    <div class="mov">
+      <div class="izq">
+        <div class="t">${o.tipo === "venta" ? "Venta" : "Compra"} · ${esc(corto(o.activo))}${o.plan ? '<span class="tag">plan</span>' : ""}${o.pendiente ? '<span class="tag">sin precio aún</span>' : ""}</div>
+        <div class="muted small">${fechaCorta(o.fecha)} · ${o.pendiente ? "—" : num.format(o.u) + " u."}${o.precio ? " a " + eur.format(o.precio) : ""}</div>
+      </div>
+      <div style="display:flex;align-items:center"><b>${eur.format(o.importe)}</b><button class="x" data-borrar="${esc(o.id)}" title="${o.plan ? "Omitir este mes" : "Borrar"}">✕</button></div>
+    </div>`).join("")}</div>` : `<p class="muted small" style="text-align:center">Aún no hay movimientos.</p>`;
+}
+
+function pintarAjustes() {
+  $("#lista-plan").innerHTML = datos.plan.map((r) => `
+    <div class="mov"><div class="izq"><div class="t">${eur.format(r.importe)}/mes · ${esc(corto(r.activo))}</div>
+    <div class="muted small">Día ${r.dia} · desde ${fechaCorta(r.desde)}${r.hasta ? " hasta " + fechaCorta(r.hasta) : ""}${(r.omitidas || []).length ? ` · ${r.omitidas.length} omitido(s)` : ""}</div></div>
+    <button class="x" data-quitar-plan="${esc(r.id)}" title="Quitar">✕</button></div>`).join("");
+  const f = $("#f-liquidez").liquidez;
+  if (document.activeElement !== f) f.value = datos.liquidez || "";
+}
+
+// ------------------------------------------------------------ eventos
+
+function ir(v) {
+  $$(".vista").forEach((s) => s.classList.toggle("activa", s.id === "v-" + v));
+  $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.ir === v));
+  window.scrollTo(0, 0);
+  if (v === "resumen") pintar(); // el gráfico necesita el ancho visible
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-ir],[data-r],[data-borrar],[data-quitar-plan]");
+  if (!t) return;
+  if (t.dataset.ir) ir(t.dataset.ir);
+  else if (t.dataset.r != null) {
+    rango = Number(t.dataset.r);
+    $$("#rangos button").forEach((b) => b.classList.toggle("on", b === t));
+    pintarGrafico(serie(operaciones()));
+  } else if (t.dataset.borrar) {
+    const id = t.dataset.borrar;
+    if (id.startsWith("plan:")) {
+      const [, rid, f] = id.split(":");
+      const r = datos.plan.find((x) => x.id === rid);
+      if (r && confirm(`¿Omitir la aportación del ${fechaCorta(f)}? (por ejemplo, si ese mes no se hizo)`)) {
+        (r.omitidas = r.omitidas || []).push(f); guardar();
+      }
+    } else if (confirm("¿Borrar este movimiento?")) {
+      datos.movimientos = datos.movimientos.filter((m) => m.id !== id); guardar();
+    }
+  } else if (t.dataset.quitarPlan) {
+    if (confirm("¿Quitar esta aportación del plan? Se borrarán también las compras automáticas que generó. Si solo ha cambiado el importe, mejor pon fecha 'hasta' y añade otra.")) {
+      datos.plan = datos.plan.filter((r) => r.id !== t.dataset.quitarPlan); guardar();
+    }
+  }
+});
+
+function leerNum(v) { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
+
+$("#f-mov").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const importe = leerNum(f.importe.value), unidades = leerNum(f.unidades.value);
+  if (!importe) return;
+  datos.movimientos.push({ id: uid(), fecha: f.fecha.value, activo: f.activo.value, tipo: f.tipo.value, importe, unidades });
+  f.importe.value = ""; f.unidades.value = "";
+  guardar();
+});
+
+$("#f-inicial").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const importe = leerNum(f.importe.value), unidades = leerNum(f.unidades.value);
+  if (importe == null || !unidades) return;
+  datos.movimientos.push({ id: uid(), fecha: f.fecha.value, activo: f.activo.value, tipo: "compra", importe, unidades, inicial: true });
+  f.importe.value = ""; f.unidades.value = "";
+  guardar();
+  alert(`Añadido: ${num.format(unidades)} u. de ${corto(f.activo.value)}.`);
+});
+
+$("#f-plan").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const importe = leerNum(f.importe.value);
+  if (!importe) return;
+  datos.plan.push({ id: uid(), activo: f.activo.value, importe, dia: Math.min(28, Math.max(1, parseInt(f.dia.value, 10) || 1)), desde: f.desde.value, hasta: f.hasta.value || null, omitidas: [] });
+  f.importe.value = ""; f.hasta.value = "";
+  guardar();
+});
+
+$("#f-liquidez").addEventListener("submit", (e) => {
+  e.preventDefault();
+  datos.liquidez = leerNum(e.target.liquidez.value) || 0;
+  e.target.liquidez.blur();
+  guardar();
+});
+
+$("#b-exportar").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `panoja-${hoy()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+$("#i-importar").addEventListener("change", async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!Array.isArray(d.movimientos) || !Array.isArray(d.plan)) throw new Error("formato");
+    if (confirm("Esto sustituye los datos actuales por los de la copia. ¿Seguir?")) { datos = { liquidez: 0, ...d }; guardar(); }
+  } catch (err) { alert("Ese archivo no es una copia válida de Panoja."); }
+});
+
+$("#b-borrar").addEventListener("click", () => {
+  if (confirm("¿Borrar todos tus movimientos, plan y liquidez de este dispositivo?") && confirm("Seguro? No se puede deshacer (salvo que tengas una copia).")) {
+    datos = { movimientos: [], plan: [], liquidez: 0 }; guardar();
+  }
+});
+
+let tRes;
+window.addEventListener("resize", () => { clearTimeout(tRes); tRes = setTimeout(() => pintarGrafico(serie(operaciones())), 150); });
+
+// ------------------------------------------------------------ arranque
+
+async function getJSON(url) {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(url + " " + r.status);
+  return r.json();
+}
+
+async function iniciar() {
+  $$('input[type="date"]').forEach((i) => { if (i.name !== "hasta") i.value = hoy(); });
+  try {
+    ACTIVOS = (await getJSON("config/activos.json")).activos;
+  } catch (e) {
+    $("#estado-precios").textContent = "Sin conexión";
+    return;
+  }
+  const opts = ACTIVOS.map((a) => `<option value="${esc(a.id)}">${esc(a.corto || a.nombre)}</option>`).join("");
+  $$(".sel-activo").forEach((s) => (s.innerHTML = opts));
+  await Promise.all(ACTIVOS.map(async (a) => {
+    try {
+      const d = await getJSON(`data/precios/${a.id}.json`);
+      const f = Object.keys(d.historial).sort();
+      PRECIOS[a.id] = { f, v: f.map((k) => d.historial[k]) };
+    } catch (e) { /* sin precios para este activo */ }
+  }));
+  try {
+    ESTADO = await getJSON("data/estado.json");
+    const d = new Date(ESTADO.ejecutado);
+    const fallos = Object.entries(ESTADO.activos).filter(([, v]) => !v.ok).map(([k]) => corto(k));
+    $("#estado-precios").textContent = `Precios ${d.toLocaleDateString("es-ES", { day: "numeric", month: "short" })}${fallos.length ? " · fallo: " + fallos.join(", ") : ""}`;
+  } catch (e) { /* opcional */ }
+  pintar();
+}
+
+iniciar();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
