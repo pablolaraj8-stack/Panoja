@@ -116,3 +116,6 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .estado-tag.vigor { background: rgba(76,195,138,.15); color: var(--verde); }
 .estado-tag.prox { background: rgba(233,196,106,.15); color: var(--oro); }
 .tabs button { font-size: 10.5px; }
+.leyenda .l-cartas::before { border-top: 8px solid rgba(127,209,168,.45); height: 0; }
+.leyenda .l-cartas { cursor: pointer; }
+.leyenda .l-cartas.off { opacity: .45; text-decoration: line-through; }

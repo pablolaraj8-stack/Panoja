@@ -382,22 +382,35 @@ function pintarProy(c, vig) {
     <p class="nota">Supone una rentabilidad constante; la real sube y baja cada año. Antes de impuestos.</p>`;
 }
 
+// Valor de las cartas en cada fecha (historial que Panoja va guardando a partir del widget de 9B)
+function cartasEn() {
+  const h = datos.cartas || {}, fs = Object.keys(h).sort();
+  return (f) => { if (!fs.length || f < fs[0]) return 0; let lo = 0, hi = fs.length - 1, r = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (fs[m] <= f) { r = m; lo = m + 1; } else hi = m - 1; } return h[fs[r]]; };
+}
 function pintarGrafico(s) {
   const el = $("#grafico");
   if (rango) { const desde = sumarDias(hoy(), -rango); s = s.filter((p) => p.f >= desde); }
+  const conCartas = datos.graficoCartas !== false && Object.keys(datos.cartas || {}).length > 0;
+  const cEn = cartasEn();
+  s = s.map((p) => { const ca = conCartas ? cEn(p.f) : 0; return { ...p, cartas: ca, total: p.valor + ca }; });
+  const hayCartas = s.some((p) => p.cartas > 0);
+  $("#l-cartas").classList.toggle("hidden", !Object.keys(datos.cartas || {}).length);
+  $("#l-cartas").classList.toggle("off", !conCartas);
   if (s.length < 2) { el.innerHTML = `<p class="muted small" style="padding-top:70px;text-align:center">El gráfico aparecerá cuando haya movimientos.</p>`; return; }
   const W = el.clientWidth || 340, H = el.clientHeight || 190, pad = 6;
   let mn = Infinity, mx = -Infinity;
-  for (const p of s) { mn = Math.min(mn, p.valor, p.coste); mx = Math.max(mx, p.valor, p.coste); }
+  for (const p of s) { mn = Math.min(mn, p.valor, p.coste); mx = Math.max(mx, p.total, p.coste); }
   if (mx === mn) { mx += 1; mn -= 1; }
   const m = (mx - mn) * 0.08; mn -= m; mx += m;
   const X = (i) => (i / (s.length - 1)) * W;
   const Y = (v) => pad + (1 - (v - mn) / (mx - mn)) * (H - 2 * pad);
   const linea = (k) => s.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("");
   const area = linea("valor") + `L${W},${H}L0,${H}Z`;
+  const banda = hayCartas ? linea("total") + s.map((p, i) => `L${X(s.length - 1 - i).toFixed(1)},${Y(s[s.length - 1 - i].valor).toFixed(1)}`).join("") + "Z" : "";
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9C46A" stop-opacity=".22"/><stop offset="1" stop-color="#E9C46A" stop-opacity="0"/></linearGradient></defs>
     <path d="${area}" fill="url(#gv)"/>
+    ${hayCartas ? `<path d="${banda}" fill="#7FD1A8" opacity=".22"/><path d="${linea("total")}" fill="none" stroke="#7FD1A8" stroke-width="1.6" stroke-linejoin="round"/>` : ""}
     <path d="${linea("coste")}" fill="none" stroke="#6E8379" stroke-width="1.5" stroke-dasharray="4 4"/>
     <path d="${linea("valor")}" fill="none" stroke="#E9C46A" stroke-width="2" stroke-linejoin="round"/>
     <line id="cursor" y1="0" y2="${H}" stroke="#8FA399" stroke-width="1" visibility="hidden"/>
@@ -409,9 +422,9 @@ function pintarGrafico(s) {
     const i = Math.max(0, Math.min(s.length - 1, Math.round(((ev.clientX - r.left) / r.width) * (s.length - 1))));
     const p = s[i], x = X(i);
     cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("visibility", "visible");
-    pt.setAttribute("cx", x); pt.setAttribute("cy", Y(p.valor)); pt.setAttribute("visibility", "visible");
+    pt.setAttribute("cx", x); pt.setAttribute("cy", Y(p.total)); pt.setAttribute("visibility", "visible");
     tip.classList.remove("hidden");
-    tip.innerHTML = `${fechaCorta(p.f)} · <b>${eur0.format(p.valor)}</b> <span class="muted">/ ${eur0.format(p.coste)}</span>`;
+    tip.innerHTML = `${fechaCorta(p.f)} · <b>${eur0.format(p.total)}</b>` + (p.cartas ? `<br><span class="muted">inversiones ${eur0.format(p.valor)} · cartas ${eur0.format(p.cartas)}</span>` : ` <span class="muted">/ ${eur0.format(p.coste)}</span>`);
     const px = (x / W) * r.width;
     tip.style.left = Math.max(tip.offsetWidth / 2, Math.min(r.width - tip.offsetWidth / 2, px)) + "px";
   };
@@ -482,6 +495,7 @@ function ir(v) {
 }
 
 document.addEventListener("click", (e) => {
+  if (e.target.closest("#l-cartas")) { datos.graficoCartas = datos.graficoCartas === false; guardar(false); pintarGrafico(serie(operaciones())); return; }
   const t = e.target.closest("[data-ir],[data-r],[data-borrar],[data-quitar-plan],[data-ajustar]");
   if (!t) return;
   if (t.dataset.ajustar) abrirAjuste(t.dataset.ajustar);
@@ -538,6 +552,26 @@ $("#d-ajustar").addEventListener("close", () => {
 });
 
 // ---- 9Bolsillos (widget JSON en la misma web de GitHub Pages)
+// El widget de 9B trae el valor del último mes, día a día, hasta la fecha de sus precios.
+// Panoja lo va guardando para tener el historial de las cartas en el gráfico.
+function guardarHistCartas(d) {
+  const m = /(\d{1,2})\/(\d{1,2})/.exec(d.fecha_txt || "");
+  const serie = Array.isArray(d.serie) ? d.serie : [];
+  if (!serie.length) return;
+  let fin;
+  if (m) {
+    const ahora = new Date(); let y = ahora.getFullYear();
+    fin = `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    if (fin > hoy()) fin = `${y - 1}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  } else fin = hoy();
+  const h = { ...(datos.cartas || {}) };
+  let cambia = false;
+  serie.forEach((v, i) => {
+    const f = sumarDias(fin, i - (serie.length - 1));
+    if (typeof v === "number" && h[f] !== v) { h[f] = Math.round(v * 100) / 100; cambia = true; }
+  });
+  if (cambia) { datos.cartas = h; guardar(false); }
+}
 function urlDe9b(txt) {
   const m = String(txt || "").match(/https?:\/\/[^\s"'`]+\/w\/[0-9a-f]{32}\.json/);
   return m ? m[0] : null;
@@ -551,6 +585,7 @@ async function cargar9b() {
     if (typeof d.valor !== "number") throw new Error("formato");
     const serie = Array.isArray(d.serie) ? d.serie : [];
     NB9 = { ...d, mes: serie.length > 1 ? serie[serie.length - 1] - serie[0] : 0 };
+    guardarHistCartas(d);
     est.textContent = `Conectado · ${eur.format(d.valor)} · ${d.fecha_txt || ""}`;
   } catch (e) {
     est.textContent = "No se ha podido leer. Si acabas de activar el widget en 9B, los datos aparecen tras su próxima actualización diaria.";
