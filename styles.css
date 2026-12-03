@@ -179,3 +179,5 @@ dialog.hoja { margin: auto auto 0; width: 100%; max-width: 560px; border-radius:
 .pasos-banco { margin: 10px 0; }
 .pasos-banco > summary { color: var(--oro); cursor: pointer; margin-bottom: 6px; }
 .nota.neg { color: var(--rojo); }
+.fila-nomina { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; margin-top: 14px; }
+.fila-nomina input { width: 56px; padding: 6px 8px; font: inherit; font-size: 16px; color: var(--texto); background: var(--bg); border: 1px solid var(--linea); border-radius: 8px; text-align: center; }

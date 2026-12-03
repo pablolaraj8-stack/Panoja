@@ -1189,7 +1189,21 @@ function externos() {
     return { ...x, ext: true, auto: true, revisado: !!c, cat: c || adivinarCat(x.comercio, x.tipo) || "Otros", nota: x.comercio || "" };
   });
 }
+// La nómina que llega a final de mes (a partir del día que elijas) cuenta para el mes siguiente
+function diaNomina() { const d = datos.diaNomina; return d === 0 ? 0 : Number(d) || 25; }
+function mesEfectivo(x) {
+  const dn = diaNomina();
+  if (dn && x.tipo === "ingreso" && x.cat === "Nómina" && Number(x.fecha.slice(8, 10)) >= dn) return mesMas(x.fecha.slice(0, 7), 1);
+  return x.fecha.slice(0, 7);
+}
 function apuntesMes(ym) {
+  const previo = mesMas(ym, -1);
+  return apuntesDelCalendario(ym).concat(apuntesDelCalendario(previo))
+    .filter((x) => mesEfectivo(x) === ym)
+    .map((x) => (x.fecha.startsWith(ym) ? x : { ...x, adelantada: true }))
+    .sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+}
+function apuntesDelCalendario(ym) {
   const h = hoy(), out = (datos.dinero || []).filter((x) => x.fecha.startsWith(ym)).concat(externos().filter((x) => x.fecha.startsWith(ym)));
   for (const r of datos.recurrentes || []) {
     const [y, m] = ym.split("-").map(Number);
@@ -1198,7 +1212,7 @@ function apuntesMes(ym) {
     if (f < r.desde || (r.hasta && f > r.hasta) || f > h || (r.omitidas || []).includes(f)) continue;
     out.push({ id: `rec:${r.id}:${f}`, rec: r.id, fecha: f, tipo: r.tipo, importe: r.importe, cat: r.cat, nota: r.nota });
   }
-  return out.sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+  return out;
 }
 function totalesMes(ym) {
   const a = apuntesMes(ym);
@@ -1334,11 +1348,19 @@ document.addEventListener("click", (e) => {
   const r = e.target.closest("[data-ver-rec-fin]");
   if (r) { verRecFin = !verRecFin; pintarGastos(cartera()); return; }
 });
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "i-dia-nomina") return;
+  const v = parseInt(e.target.value, 10);
+  datos.diaNomina = v >= 1 && v <= 31 ? v : 0;
+  guardar();
+});
 function pintarCategorias() {
   const el = $("#g-cats-lista"); if (!el) return;
   el.innerHTML = ["gasto", "ingreso"].map((tipo) => `<p class="muted small" style="margin:6px 0">${tipo === "gasto" ? "Gastos" : "Ingresos"}</p>
     <div class="chips">${CATS[tipo].map((k) => `<span class="chip-cat"><i style="background:${colorCat(k)}"></i>${esc(k)}${k === "Otros" ? "" : `<button type="button" data-quitar-cat="${tipo}|${esc(k)}" aria-label="Quitar">✕</button>`}</span>`).join("")}
     <button type="button" class="chip-nueva" data-nueva-cat="${tipo}">＋ Nueva</button></div>`).join("")
+    + `<div class="fila-nomina"><span>La nómina cobrada a partir del día</span><input type="number" min="0" max="31" inputmode="numeric" id="i-dia-nomina" value="${diaNomina() || ""}" placeholder="—"><span>cuenta para el mes siguiente</span></div>
+       <p class="nota" style="margin-top:4px">Déjalo vacío o en 0 para contarla en el mes en que llega. Se aplica a los ingresos de la categoría Nómina.</p>`
     + `<p class="nota">Si quitas una categoría, sus apuntes pasan a "Otros". Las de serie que quites se pueden recuperar creando otra con el mismo nombre.</p>`;
   sumTxt("sum-cats", `${CATS.gasto.length + CATS.ingreso.length}`);
 }
@@ -1360,7 +1382,7 @@ function pintarGastos(c) {
     </div>
     ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
     ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
-  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}><div class="izq"><div class="t">${esc(x.cat)}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
+  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}><div class="izq"><div class="t">${esc(x.cat)}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
       <div class="muted small">${fechaCorta(x.fecha)}${x.nota ? " · " + esc(x.nota) : ""}</div></div>
       <div style="display:flex;align-items:center"><b class="${x.tipo === "ingreso" ? "pos" : ""}">${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</b>
       <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`).join("") : `<p class="muted small">Nada apuntado.</p>`;
