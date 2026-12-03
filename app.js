@@ -319,13 +319,25 @@ function pintarResumen(c) {
   const totPlan = vig.reduce((t, r) => t + Number(r.importe), 0);
   const obj = {};
   vig.forEach((r) => { obj[r.activo] = (obj[r.activo] || 0) + Number(r.importe) / totPlan; });
-  $("#reparto").innerHTML = c.valor ? c.filas.filter((x) => x.valor || obj[x.id]).map((x) => {
-    const actual = x.valor / c.valor, o = obj[x.id];
+  // Reparto de todo el patrimonio: cada parte en € y en % del total.
+  // El objetivo (del plan) es sobre las inversiones: la rayita se coloca en su sitio equivalente del total.
+  const liqR = Number(datos.liquidez) || 0, cartasR = NB9 ? NB9.valor : 0;
+  const totalR = c.valor + liqR + cartasR;
+  const filasR = c.filas.filter((x) => x.valor || obj[x.id]).map((x) => ({ nombre: x.corto || x.nombre, v: x.valor, o: obj[x.id], inv: true }));
+  if (cartasR) filasR.push({ nombre: "Cartas Pokémon", v: cartasR, color: "#7FD1A8" });
+  if (liqR) filasR.push({ nombre: "Liquidez", v: liqR, color: "#8FA399" });
+  $("#reparto").innerHTML = totalR ? filasR.map((x) => {
+    const parte = x.v / totalR, enInv = c.valor ? x.v / c.valor : 0;
+    const marca = x.o != null ? x.o * (c.valor / totalR) : null;
+    const sub = x.inv && (cartasR || liqR)
+      ? `${pct.format(enInv)} de las inversiones${x.o != null ? ` · obj. ${pct.format(x.o)}` : ""}`
+      : x.o != null ? `obj. ${pct.format(x.o)}` : "";
     return `<div class="rep">
-      <div class="rep-cab"><span>${esc(x.corto || x.nombre)}</span><span>${pct.format(actual)}${o != null ? ` <span class="muted">/ obj. ${pct.format(o)}</span>` : ""}</span></div>
-      <div class="barra"><i style="width:${(actual * 100).toFixed(1)}%"></i>${o != null ? `<b style="left:calc(${(o * 100).toFixed(1)}% - 1px)"></b>` : ""}</div>
+      <div class="rep-cab"><span>${esc(x.nombre)}</span><span><b>${eur0.format(x.v)}</b> <span class="muted">· ${pct.format(parte)}</span></span></div>
+      <div class="barra"><i style="width:${(parte * 100).toFixed(1)}%${x.color ? `;background:${x.color}` : ""}"></i>${marca != null ? `<b style="left:calc(${(marca * 100).toFixed(1)}% - 1px)"></b>` : ""}</div>
+      ${sub ? `<div class="muted small" style="margin-top:3px">${sub}</div>` : ""}
     </div>`;
-  }).join("") + (totPlan ? `<p class="muted small">La rayita blanca es el objetivo según tu aportación mensual.</p>` : "")
+  }).join("") + (totPlan ? `<p class="muted small">Los % son sobre todo tu patrimonio. La rayita blanca marca dónde debería estar cada fondo según tu aportación mensual.</p>` : "")
     : `<p class="muted small">Sin datos todavía.</p>`;
 }
 
