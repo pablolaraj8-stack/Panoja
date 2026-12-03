@@ -682,6 +682,14 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-ver-movs]")) { verTodosMovs = !verTodosMovs; pintarMovs(cartera()); }
 });
 
+// ---- Apple Pay
+let SQL_AP = null;
+fetch("gastos-auto.sql", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((t) => { SQL_AP = t; }).catch(() => {});
+$("#b-sql-ap").addEventListener("click", () => { if (SQL_AP) copiar(SQL_AP, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
+$("#b-url-ap").addEventListener("click", () => { if (NUBE) copiar(`${NUBE.url}/rest/v1/rpc/panoja_add_gasto`, "URL copiada."); });
+$("#b-key-ap").addEventListener("click", () => { if (NUBE) copiar(NUBE.key, "apikey copiada."); });
+$("#b-clave-ap").addEventListener("click", () => { if (datos.nube) copiar(datos.nube.token, "Clave copiada."); else alert("Primero activa la sincronización en la nube."); });
+
 // ---- widget de Scriptable
 let WIDGET_SRC = null;
 fetch("widget.js", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((t) => { WIDGET_SRC = t; }).catch(() => {});
@@ -1145,7 +1153,65 @@ function invertidoMes(ops, ym) {
   return ops.filter((o) => o.fecha.startsWith(ym)).reduce((t, o) => t + (o.tipo === "venta" ? -o.importe : o.importe), 0);
 }
 
+// ---- categorías automáticas para los pagos con Apple Pay
+const PALABRAS = {
+  Comida: ["mercadona", "carrefour", "lidl", "aldi", "alcampo", "eroski", "hipercor", "supercor", "ahorramas", "ahorramás", "dia ", "dia%", "consum", "bm ", "glovo", "just eat", "uber eats", "mcdonald", "burger king", "kfc", "telepizza", "domino", "starbucks", "foster", "goiko", "100 montaditos", "vips", "restaurante", "cafeter", "panader", "bar ", "taberna"],
+  Transporte: ["renfe", "metro de madrid", "metro ", "emt", "crtm", "cabify", "uber", "bolt", "freenow", "free now", "repsol", "cepsa", "galp", "shell", "bp ", "parking", "aparcamiento", "iryo", "ouigo", "blablacar", "alsa", "taxi"],
+  Suscripciones: ["netflix", "spotify", "apple.com", "icloud", "hbo", "disney", "prime video", "amazon prime", "youtube", "chatgpt", "openai", "anthropic", "claude", "playstation", "xbox", "nintendo", "dazn", "movistar plus"],
+  Compras: ["amazon", "zara", "primark", "decathlon", "ikea", "mediamarkt", "media markt", "fnac", "aliexpress", "shein", "el corte ingl", "pull&bear", "bershka", "h&m", "leroy merlin", "action ", "tiger"],
+  Cartas: ["cardmarket", "pokemon", "pokémon", "tcg", "game ", "juegos de mesa", "tcgplayer"],
+  Salud: ["farmacia", "dentist", "clinica", "clínica", "fisio", "gimnasio", "basic fit", "basic-fit", "altafit", "mcfit", "sanitas", "adeslas"],
+  Ocio: ["cine", "yelmo", "cinesa", "kinepolis", "ticketmaster", "entradas", "steam", "teatro", "museo", "bowling", "escape"],
+  Viajes: ["ryanair", "iberia", "vueling", "air europa", "easyjet", "booking", "airbnb", "hotel", "hostal"],
+  Formación: ["uoc", "udemy", "coursera", "domestika", "libreria", "librería", "casa del libro"],
+  Vivienda: ["endesa", "iberdrola", "naturgy", "totalenergies", "movistar", "vodafone", "orange", "digi", "yoigo", "pepephone", "canal de isabel", "lowi", "o2 "],
+};
+const normCom = (c) => String(c || "").toLowerCase().replace(/\s+/g, " ").trim();
+function adivinarCat(comercio) {
+  const n = normCom(comercio);
+  if (!n) return null;
+  const r = (datos.reglasCat || {})[n];
+  if (r) return r;
+  const t = n + " ";
+  for (const [cat, ps] of Object.entries(PALABRAS)) if (ps.some((p) => t.includes(p))) return cat;
+  return null;
+}
+function categorizarAuto() {
+  let cambio = false;
+  for (const x of datos.dinero || []) {
+    if (!x.auto || x.revisado) continue;
+    const c = adivinarCat(x.comercio);
+    if (c && c !== x.cat) { x.cat = c; cambio = true; }
+  }
+  if (cambio) guardar(false);
+}
+let catEdit = null;
+function abrirCat(id) {
+  const x = (datos.dinero || []).find((a) => a.id === id);
+  if (!x) return;
+  catEdit = x;
+  $("#cat-tit").textContent = `${eur.format(x.importe)}${x.comercio ? " · " + x.comercio : ""}`;
+  $("#cat-info").textContent = `${fechaCorta(x.fecha)} · ahora en ${x.cat}`;
+  $("#cat-chips").innerHTML = CATS[x.tipo].map((k) => `<button type="button" data-setcat="${k}" class="${k === x.cat ? "on" : ""}">${k}</button>`).join("");
+  $("#d-cat").showModal();
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-setcat]");
+  if (t && catEdit) {
+    const cat = t.dataset.setcat, n = normCom(catEdit.comercio);
+    catEdit.cat = cat; catEdit.revisado = true;
+    if (n) {
+      datos.reglasCat = { ...(datos.reglasCat || {}), [n]: cat };
+      (datos.dinero || []).forEach((x) => { if (x.auto && !x.revisado && normCom(x.comercio) === n) x.cat = cat; });
+    }
+    $("#d-cat").close(); catEdit = null; guardar(); return;
+  }
+  const r = e.target.closest("[data-editar-ap]");
+  if (r && !e.target.closest("[data-borrar-ap]")) abrirCat(r.dataset.editarAp);
+});
+
 function pintarGastos(c) {
+  categorizarAuto();
   const mt = mesTexto(gMes); $("#g-mes").textContent = mt[0].toUpperCase() + mt.slice(1);
   const t = totalesMes(gMes), inv = invertidoMes(c.ops, gMes);
   const porCat = {};
@@ -1159,7 +1225,7 @@ function pintarGastos(c) {
     ${cats.length ? `<div style="margin-top:12px">${cats.map(([k, v]) => `<div class="rep"><div class="rep-cab"><span>${esc(k)}</span><span>${eur0.format(v)} <span class="muted">· ${pct.format(t.gas ? v / t.gas : 0)}</span></span></div>
       <div class="barra"><i style="width:${(v / maxC * 100).toFixed(1)}%;background:${k === "Cartas" ? "#7FD1A8" : "var(--rojo)"}"></i></div></div>`).join("")}</div>` : `<p class="muted small" style="margin-top:8px">Aún no hay gastos este mes.</p>`}
     ${t.tasa != null ? `<p class="nota">Tasa de ahorro: lo que te queda de lo que ingresas. Por encima del 20 % va bien; lo que inviertes sale de ahí.</p>` : ""}`;
-  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"><div class="izq"><div class="t">${esc(x.cat)}${x.rec ? '<span class="tag">fijo</span>' : ""}</div>
+  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer"`}><div class="izq"><div class="t">${esc(x.cat)}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
       <div class="muted small">${fechaCorta(x.fecha)}${x.nota ? " · " + esc(x.nota) : ""}</div></div>
       <div style="display:flex;align-items:center"><b class="${x.tipo === "ingreso" ? "pos" : ""}">${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</b>
       <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`).join("") : `<p class="muted small">Nada apuntado.</p>`;
@@ -1261,7 +1327,12 @@ function pintarMes(c) {
 
 function b64aUint8(s) { const p = "=".repeat((4 - (s.length % 4)) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (ch) => ch.charCodeAt(0)); }
 const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function pintarApplePay() {
+  const n = (datos.dinero || []).filter((x) => x.auto).length;
+  sumTxt("sum-applepay", n ? `<span class="pos">● ${n} pagos apuntados</span>` : "");
+}
 function pintarAvisos() {
+  pintarApplePay();
   const est = $("#avisos-estado"), b = $("#b-avisos"), pr = $("#b-aviso-prueba");
   const prefs = datos.avisos || {};
   $$("[data-aviso]").forEach((x) => { x.checked = prefs[x.dataset.aviso] !== false; });

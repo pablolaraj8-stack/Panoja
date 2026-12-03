@@ -296,6 +296,24 @@
       </div>
     </details>
 
+    <details class="card plegable" id="c-applepay">
+      <summary><h3>Gastos automáticos con Apple Pay</h3><span class="sum" id="sum-applepay"></span></summary>
+      <div class="form">
+        <p class="muted small">Cada vez que pagues con Apple Pay, un Atajo del iPhone apunta el gasto en Panoja con el importe y el comercio, sin abrir la app. La categoría se pone sola para los comercios conocidos; si no, la eliges una vez y Panoja la recuerda.</p>
+        <ol class="pasos small">
+          <li>Necesitas la nube activada. Toca <b>Copiar SQL</b> y ejecútalo en Supabase (SQL Editor → Run), como la primera vez. Solo una vez.</li>
+          <li>En <b>Atajos</b> → <b>Automatización</b> → <b>＋</b> → <b>Transacción</b>. Elige tu tarjeta de Revolut, marca <b>Ejecutar inmediatamente</b> → Siguiente → <b>Nuevo atajo en blanco</b>.</li>
+          <li>Añade la acción <b>Obtener contenido de URL</b>. En URL pega la dirección (botón <b>Copiar URL</b>).</li>
+          <li>Toca la flecha de la acción: <b>Método: POST</b>. En <b>Cabeceras</b> añade <code>apikey</code> con el valor de <b>Copiar apikey</b>.</li>
+          <li>En <b>Cuerpo de la solicitud: JSON</b> añade tres campos de texto:<br><code>p_token</code> = <b>Copiar clave</b><br><code>p_importe</code> = variable <b>Importe</b> (de la Entrada del atajo)<br><code>p_comercio</code> = variable <b>Comercio</b></li>
+          <li>Paga algo con Apple Pay y mira Gastos: aparece con la etiqueta <b>Apple Pay</b>.</li>
+        </ol>
+        <div class="fila"><button class="btn btn-sec" type="button" id="b-sql-ap">Copiar SQL</button><button class="btn btn-sec" type="button" id="b-url-ap">Copiar URL</button></div>
+        <div class="fila" style="margin-top:8px"><button class="btn btn-sec" type="button" id="b-key-ap">Copiar apikey</button><button class="btn btn-sec" type="button" id="b-clave-ap">Copiar clave</button></div>
+        <p class="nota">Solo salta con pagos de Apple Pay en el iPhone; las compras online con la tarjeta no. Las transferencias y Bizum tampoco: esos apúntalos con el ＋.</p>
+      </div>
+    </details>
+
     <details class="card plegable">
       <summary><h3>Widget en la pantalla de inicio</h3></summary>
       <div class="form">
@@ -365,6 +383,13 @@
       <label class="check"><input type="checkbox" name="repetir"> Se repite cada mes (alquiler, nómina, suscripciones…)</label>
       <button class="btn">Añadir</button>
     </form>
+</dialog>
+
+<dialog id="d-cat" class="hoja">
+  <div class="hoja-cab"><h3 id="cat-tit">Categoría</h3><button type="button" class="x" data-cerrar>✕</button></div>
+  <p class="muted small" id="cat-info"></p>
+  <div class="chips" id="cat-chips"></div>
+  <p class="nota">Panoja recordará esta categoría para los próximos pagos en este comercio.</p>
 </dialog>
 
 <dialog id="d-ajustar">
