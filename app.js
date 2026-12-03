@@ -1114,11 +1114,31 @@ document.addEventListener("click", (e) => {
 
 // ------------------------------------------------------------ gastos e ingresos
 
-const CATS = {
+const CATS_BASE = {
   gasto: ["Vivienda", "Comida", "Transporte", "Ocio", "Suscripciones", "Compras", "Cartas", "Salud", "Formación", "Viajes", "Regalos", "Otros"],
   ingreso: ["Nómina", "Ventas", "Extra", "Otros"],
 };
-let gMes = hoy().slice(0, 7), gTipo = "gasto", gCat = null;
+// Categorías = las de serie (menos las que ocultes) + las tuyas. "Otros" siempre queda, al final.
+function catsDe(tipo) {
+  const ocultas = (datos.catsOcultas || {})[tipo] || [], propias = (datos.catsPropias || {})[tipo] || [];
+  const l = CATS_BASE[tipo].filter((k) => k !== "Otros" && !ocultas.includes(k)).concat(propias.filter((k) => k !== "Otros"));
+  return [...new Set(l), "Otros"];
+}
+const CATS = { get gasto() { return catsDe("gasto"); }, get ingreso() { return catsDe("ingreso"); } };
+const PALETA = ["#E07A5F", "#3D9970", "#C9A227", "#6C8EBF", "#D16BA5", "#8E7DBE", "#5BC0BE", "#E4A672", "#9BC53D", "#FF8C61"];
+function colorCat(k) { if (COLOR_CAT[k]) return COLOR_CAT[k]; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETA[h % PALETA.length]; }
+function nuevaCategoria(tipo) {
+  const n = (prompt(`Nombre de la nueva categoría de ${tipo === "gasto" ? "gasto" : "ingreso"}:`) || "").trim();
+  if (!n) return null;
+  const nombre = n[0].toUpperCase() + n.slice(1);
+  if (CATS[tipo].some((k) => k.toLowerCase() === nombre.toLowerCase())) return CATS[tipo].find((k) => k.toLowerCase() === nombre.toLowerCase());
+  datos.catsPropias = datos.catsPropias || {};
+  (datos.catsPropias[tipo] ||= []).push(nombre);
+  // si era una de serie que habías ocultado, vuelve a aparecer
+  if (datos.catsOcultas && datos.catsOcultas[tipo]) datos.catsOcultas[tipo] = datos.catsOcultas[tipo].filter((k) => k !== nombre);
+  return nombre;
+}
+let gMes = hoy().slice(0, 7), gTipo = "gasto", gCat = null, verRecFin = false;
 
 function mesTexto(ym) { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("es-ES", { month: "long", year: "numeric" }); }
 function mesMas(ym, n) { let [y, m] = ym.split("-").map(Number); m += n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return `${y}-${String(m).padStart(2, "0")}`; }
@@ -1181,7 +1201,7 @@ function categorizarAuto() {
   for (const x of datos.dinero || []) {
     if (!x.auto || x.revisado) continue;
     const c = adivinarCat(x.comercio);
-    if (c && c !== x.cat) { x.cat = c; cambio = true; }
+    if (c && c !== x.cat && CATS[x.tipo].includes(c)) { x.cat = c; cambio = true; }
   }
   if (cambio) guardar(false);
 }
@@ -1192,7 +1212,7 @@ function abrirCat(id) {
   catEdit = x;
   $("#cat-tit").textContent = `${eur.format(x.importe)}${x.comercio ? " · " + x.comercio : ""}`;
   $("#cat-info").textContent = `${fechaCorta(x.fecha)} · ahora en ${x.cat}`;
-  $("#cat-chips").innerHTML = CATS[x.tipo].map((k) => `<button type="button" data-setcat="${k}" class="${k === x.cat ? "on" : ""}">${k}</button>`).join("");
+  $("#cat-chips").innerHTML = CATS[x.tipo].map((k) => `<button type="button" data-setcat="${esc(k)}" class="${k === x.cat ? "on" : ""}">${esc(k)}</button>`).join("") + `<button type="button" class="chip-nueva" data-nueva-cat-edit="${x.tipo}">＋ Nueva</button>`;
   $("#d-cat").showModal();
 }
 document.addEventListener("click", (e) => {
@@ -1232,18 +1252,44 @@ function graficoMeses() {
 }
 // Dona de gastos por categoría con el total en el centro
 function donaCategorias(cats, total) {
-  const R = 52, r = 34, C = 64; let ang = -Math.PI / 2;
+  const R = 46, L = 2 * Math.PI * R; let off = 0;
   const arcos = cats.map(([k, v]) => {
-    const a = (v / total) * Math.PI * 2, a2 = ang + Math.min(a, Math.PI * 2 - 1e-4), big = a > Math.PI ? 1 : 0;
-    const p = (rad, ra) => `${(C + ra * Math.cos(rad)).toFixed(2)},${(C + ra * Math.sin(rad)).toFixed(2)}`;
-    const d = `M${p(ang, R)}A${R},${R} 0 ${big} 1 ${p(a2, R)}L${p(a2, r)}A${r},${r} 0 ${big} 0 ${p(ang, r)}Z`;
-    ang += a;
-    return `<path d="${d}" fill="${COLOR_CAT[k] || "#8FA399"}"/>`;
+    const len = (v / total) * L, hueco = cats.length > 1 ? Math.min(1.5, len / 3) : 0;
+    const c = `<circle cx="64" cy="64" r="${R}" fill="none" stroke="${colorCat(k)}" stroke-width="18" stroke-dasharray="${Math.max(len - hueco, 0.01).toFixed(2)} ${L.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 64 64)"/>`;
+    off += len; return c;
   }).join("");
   return `<div class="dona">
-    <svg viewBox="0 0 128 128">${arcos}<text x="64" y="61" text-anchor="middle" font-size="10" fill="#8FA399">gastos</text><text x="64" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#EEF2EF">${eur0.format(total)}</text></svg>
-    <div class="dona-ley">${cats.map(([k, v]) => `<div><i style="background:${COLOR_CAT[k] || "#8FA399"}"></i><span>${esc(k)}</span><b>${eur0.format(v)}</b><em>${pct.format(v / total)}</em></div>`).join("")}</div>
+    <svg viewBox="0 0 128 128">${arcos}<text x="64" y="60" text-anchor="middle" font-size="10" fill="#8FA399">gastos</text><text x="64" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#EEF2EF">${eur0.format(total)}</text></svg>
+    <div class="dona-ley">${cats.map(([k, v]) => `<div><i style="background:${colorCat(k)}"></i><span>${esc(k)}</span><b>${eur0.format(v)}</b><em>${pct.format(v / total)}</em></div>`).join("")}</div>
   </div>`;
+}
+document.addEventListener("click", (e) => {
+  const n = e.target.closest("[data-nueva-cat]");
+  if (n) { const k = nuevaCategoria(n.dataset.nuevaCat); if (k) { gCat = k; guardar(false); pintarChips(); pintarCategorias(); } return; }
+  const m = e.target.closest("[data-nueva-cat-edit]");
+  if (m && catEdit) { const k = nuevaCategoria(m.dataset.nuevaCatEdit); if (k) { guardar(false); const id = catEdit.id; abrirCat(id); } return; }
+  const q = e.target.closest("[data-quitar-cat]");
+  if (q) {
+    const [tipo, k] = q.dataset.quitarCat.split("|");
+    const usos = (datos.dinero || []).filter((x) => x.tipo === tipo && x.cat === k).length + (datos.recurrentes || []).filter((x) => x.tipo === tipo && x.cat === k).length;
+    if (!confirm(`¿Quitar "${k}"?${usos ? ` Sus ${usos} apuntes pasarán a "Otros".` : ""}`)) return;
+    datos.dinero.forEach((x) => { if (x.tipo === tipo && x.cat === k) x.cat = "Otros"; });
+    datos.recurrentes.forEach((x) => { if (x.tipo === tipo && x.cat === k) x.cat = "Otros"; });
+    Object.keys(datos.reglasCat || {}).forEach((c) => { if (datos.reglasCat[c] === k) delete datos.reglasCat[c]; });
+    if (((datos.catsPropias || {})[tipo] || []).includes(k)) datos.catsPropias[tipo] = datos.catsPropias[tipo].filter((x) => x !== k);
+    else { datos.catsOcultas = datos.catsOcultas || {}; (datos.catsOcultas[tipo] ||= []).push(k); }
+    guardar(); return;
+  }
+  const r = e.target.closest("[data-ver-rec-fin]");
+  if (r) { verRecFin = !verRecFin; pintarGastos(cartera()); return; }
+});
+function pintarCategorias() {
+  const el = $("#g-cats-lista"); if (!el) return;
+  el.innerHTML = ["gasto", "ingreso"].map((tipo) => `<p class="muted small" style="margin:6px 0">${tipo === "gasto" ? "Gastos" : "Ingresos"}</p>
+    <div class="chips">${CATS[tipo].map((k) => `<span class="chip-cat"><i style="background:${colorCat(k)}"></i>${esc(k)}${k === "Otros" ? "" : `<button type="button" data-quitar-cat="${tipo}|${esc(k)}" aria-label="Quitar">✕</button>`}</span>`).join("")}
+    <button type="button" class="chip-nueva" data-nueva-cat="${tipo}">＋ Nueva</button></div>`).join("")
+    + `<p class="nota">Si quitas una categoría, sus apuntes pasan a "Otros". Las de serie que quites se pueden recuperar creando otra con el mismo nombre.</p>`;
+  sumTxt("sum-cats", `${CATS.gasto.length + CATS.ingreso.length}`);
 }
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-ir-mes]"); if (g) { gMes = g.dataset.irMes; pintarGastos(cartera()); } });
 
@@ -1268,16 +1314,20 @@ function pintarGastos(c) {
       <div style="display:flex;align-items:center"><b class="${x.tipo === "ingreso" ? "pos" : ""}">${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</b>
       <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`).join("") : `<p class="muted small">Nada apuntado.</p>`;
   { const rs = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()); sumTxt("sum-rec", rs.length ? `${rs.length} · ${signo(rs.reduce((t, r) => t + (r.tipo === "ingreso" ? r.importe : -r.importe), 0), eur0)}/mes` : ""); }
-  $("#g-rec").innerHTML = (datos.recurrentes || []).length ? datos.recurrentes.map((r) => `<div class="mov"><div class="izq"><div class="t">${esc(r.cat)}${r.nota ? " · " + esc(r.nota) : ""}</div>
+  const recAct = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()), recFin = (datos.recurrentes || []).filter((r) => r.hasta && r.hasta < hoy());
+  const recVer = verRecFin ? recAct.concat(recFin) : recAct;
+  $("#g-rec").innerHTML = (recVer.length ? recVer.map((r) => `<div class="mov"${r.hasta && r.hasta < hoy() ? ' style="opacity:.5"' : ""}><div class="izq"><div class="t">${esc(r.cat)}${r.nota ? " · " + esc(r.nota) : ""}</div>
       <div class="muted small">Día ${r.dia} · desde ${fechaCorta(r.desde)}${r.hasta ? " hasta " + fechaCorta(r.hasta) : ""}</div></div>
       <div style="display:flex;align-items:center"><b class="${r.tipo === "ingreso" ? "pos" : ""}">${r.tipo === "ingreso" ? "+" : "−"}${eur.format(r.importe)}</b>
-      <button class="x" type="button" data-fin-rec="${esc(r.id)}" title="Dejar de repetir">✕</button></div></div>`).join("")
-    : `<p class="muted small">Marca "Se repite cada mes" al apuntar la nómina, el alquiler o una suscripción y se apuntará sola.</p>`;
+      ${r.hasta && r.hasta < hoy() ? "" : `<button class="x" type="button" data-fin-rec="${esc(r.id)}" title="Dejar de repetir">✕</button>`}</div></div>`).join("")
+    : `<p class="muted small">Marca "Se repite cada mes" al apuntar la nómina, el alquiler o una suscripción y se apuntará sola.</p>`)
+    + (recFin.length ? `<button class="ver-mas" type="button" data-ver-rec-fin>${verRecFin ? "Ocultar los que ya terminaron" : `Ver los que ya terminaron (${recFin.length})`}</button>` : "");
   pintarChips();
+  pintarCategorias();
 }
 function pintarChips() {
   if (!CATS[gTipo].includes(gCat)) gCat = CATS[gTipo][0];
-  $("#g-cats").innerHTML = CATS[gTipo].map((k) => `<button type="button" data-gcat="${k}" class="${k === gCat ? "on" : ""}">${k}</button>`).join("");
+  $("#g-cats").innerHTML = CATS[gTipo].map((k) => `<button type="button" data-gcat="${esc(k)}" class="${k === gCat ? "on" : ""}">${esc(k)}</button>`).join("") + `<button type="button" class="chip-nueva" data-nueva-cat="${gTipo}">＋ Nueva</button>`;
   $$("[data-gtipo]").forEach((b) => b.classList.toggle("on", b.dataset.gtipo === gTipo));
 }
 document.addEventListener("click", (e) => {

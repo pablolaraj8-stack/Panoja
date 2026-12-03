@@ -170,3 +170,7 @@ dialog.hoja { margin: auto auto 0; width: 100%; max-width: 560px; border-radius:
 .dona-ley i { width: 10px; height: 10px; border-radius: 3px; }
 .dona-ley span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dona-ley em { font-style: normal; color: var(--muted); font-size: 11.5px; min-width: 38px; text-align: right; }
+.chip-nueva { background: none !important; border: 1px dashed var(--muted) !important; color: var(--muted) !important; }
+.chip-cat { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--linea); border-radius: 999px; padding: 5px 6px 5px 10px; font-size: 13px; }
+.chip-cat i { width: 9px; height: 9px; border-radius: 3px; }
+.chip-cat button { background: none; border: 0; color: var(--muted); font-size: 13px; padding: 0 4px; }
