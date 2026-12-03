@@ -119,3 +119,14 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .leyenda .l-cartas::before { border-top: 8px solid rgba(127,209,168,.45); height: 0; }
 .leyenda .l-cartas { cursor: pointer; }
 .leyenda .l-cartas.off { opacity: .45; text-decoration: line-through; }
+.seccion { font-size: 17px; margin: 22px 4px 10px; }
+.mes-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.mes-nav h3 { margin: 0; }
+.mes-nav button { background: var(--linea); color: var(--texto); border: 0; border-radius: 10px; width: 38px; height: 34px; font-size: 20px; }
+.seg { display: flex; background: var(--bg); border: 1px solid var(--linea); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+.seg button { flex: 1; background: none; border: 0; color: var(--muted); font: inherit; font-weight: 600; padding: 8px; border-radius: 9px; }
+.seg button.on { background: var(--linea); color: var(--texto); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.chips button { background: var(--bg); border: 1px solid var(--linea); color: var(--texto); border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; }
+.chips button.on { background: var(--oro); color: #1A1406; border-color: var(--oro); font-weight: 600; }
+.cuenta-saldo { width: 110px !important; display: inline-block !important; margin: 0 !important; padding: 6px 8px !important; min-height: 34px !important; text-align: right; }

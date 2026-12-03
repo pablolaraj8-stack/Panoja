@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión con los últimos precios descargados.
-const CACHE = "panoja-v9";
+const CACHE = "panoja-v11";
 const APP = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
@@ -26,4 +26,21 @@ self.addEventListener("fetch", (e) => {
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
+});
+
+// Avisos que manda la Action diaria
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Panoja", {
+    body: d.body || "", icon: "icons/icon-192.png?v=2", badge: "icons/icon-192.png?v=2", tag: d.tag, data: { url: d.url || "./" },
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
+    for (const w of ws) if (w.url.startsWith(self.registration.scope)) { w.focus(); if ("navigate" in w) w.navigate(url); return; }
+    return clients.openWindow(url);
+  }));
 });

@@ -70,14 +70,35 @@ def fuente_yahoo(activo: dict) -> dict[str, float]:
         raise RuntimeError(f"Yahoo sin datos para {simbolo}")
     r = result[0]
     moneda = (r.get("meta") or {}).get("currency")
-    if moneda and moneda != activo.get("moneda", "EUR"):
-        raise RuntimeError(f"Yahoo devuelve {simbolo} en {moneda}, se esperaba {activo.get('moneda')}")
+    esperada = activo.get("moneda_origen") or activo.get("moneda", "EUR")
+    if moneda and moneda != esperada:
+        raise RuntimeError(f"Yahoo devuelve {simbolo} en {moneda}, se esperaba {esperada}")
     ts = r.get("timestamp") or []
     cierres = ((r.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
     hist = {fecha_utc(t): round(float(c), 4) for t, c in zip(ts, cierres) if c is not None}
     if not hist:
         raise RuntimeError(f"Yahoo sin cierres para {simbolo}")
+    if activo.get("fx_symbol"):  # p. ej. acciones en CHF: se pasan a EUR con el cambio de cada día
+        fx = serie_yahoo(activo["fx_symbol"])
+        fechas_fx = sorted(fx)
+        conv = {}
+        for f, v in hist.items():
+            prev = [x for x in fechas_fx if x <= f]
+            if prev:
+                conv[f] = round(v / fx[prev[-1]], 4)
+        if not conv:
+            raise RuntimeError("sin tipo de cambio")
+        hist = conv
     return hist
+
+
+def serie_yahoo(simbolo: str) -> dict[str, float]:
+    s = urllib.parse.quote(simbolo)
+    data = http_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}?range=5y&interval=1d")
+    r = data["chart"]["result"][0]
+    ts = r.get("timestamp") or []
+    cierres = r["indicators"]["quote"][0].get("close") or []
+    return {fecha_utc(t): float(c) for t, c in zip(ts, cierres) if c is not None}
 
 
 MESES_EN = {m: i for i, m in enumerate(

@@ -3,7 +3,12 @@ name: Descargar precios
 on:
   schedule:
     - cron: "37 6 * * *"   # todos los días ~07:37 en Madrid (invierno)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: "Mandar también un aviso de prueba al móvil"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -15,6 +20,7 @@ concurrency:
 jobs:
   precios:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -22,7 +28,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Guardar los precios de ayer (para saber qué es nuevo)
+        run: cp -r data/precios /tmp/precios_prev || mkdir -p /tmp/precios_prev
+
       - name: Descargar precios
+        timeout-minutes: 10
         run: python scripts/descargar_precios.py
 
       - name: Guardar en el repo
@@ -36,3 +46,13 @@ jobs:
             git commit -m "Precios $(date -u +%Y-%m-%d)"
             git push
           fi
+
+      - name: Avisos al móvil
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          PANOJA_CLAVE: ${{ secrets.PANOJA_CLAVE }}
+          AVISO_PRUEBA: ${{ inputs.prueba && '1' || '0' }}
+        run: |
+          pip install --quiet pywebpush py-vapid
+          python scripts/avisos.py --prev /tmp/precios_prev

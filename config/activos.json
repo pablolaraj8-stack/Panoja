@@ -37,6 +37,20 @@
         "kraken"
       ],
       "corto": "Bitcoin"
+    },
+    {
+      "id": "swatch",
+      "nombre": "Swatch Group (acción al portador)",
+      "corto": "Swatch Group",
+      "tipo": "accion",
+      "isin": "CH0012255151",
+      "moneda": "EUR",
+      "moneda_origen": "CHF",
+      "fx_symbol": "EURCHF=X",
+      "fuentes": [
+        "yahoo"
+      ],
+      "yahoo_symbol": "UHR.SW"
     }
   ]
 }

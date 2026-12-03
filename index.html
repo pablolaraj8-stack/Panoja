@@ -45,6 +45,11 @@
       <div class="leyenda small"><span class="l-valor">Inversiones</span><span class="l-aport">Aportado</span><span id="l-cartas" class="l-cartas hidden" role="button">Cartas</span></div>
     </div>
 
+    <div class="card" id="c-mes">
+      <h3 id="mes-tit">Resumen del mes</h3>
+      <div id="mes-res"></div>
+    </div>
+
     <div class="card">
       <h3>Reparto</h3>
       <div id="reparto"></div>
@@ -67,6 +72,11 @@
     <div class="card" id="c-caida">
       <h3>Caída desde máximos</h3>
       <div id="caida"></div>
+    </div>
+
+    <div class="card" id="c-bench">
+      <h3>Tú frente al MSCI World</h3>
+      <div id="bench"></div>
     </div>
 
     <div class="card" id="c-rebal">
@@ -96,14 +106,7 @@
   <!-- ACTIVOS -->
   <section id="v-activos" class="vista">
     <div id="lista-activos"></div>
-    <div class="card">
-      <h3>Para la declaración de la Renta</h3>
-      <div id="renta"></div>
-    </div>
-  </section>
-
-  <!-- MOVIMIENTOS -->
-  <section id="v-movimientos" class="vista">
+    <h2 class="seccion">Movimientos</h2>
     <form id="f-mov" class="card form">
       <h3>Nuevo movimiento</h3>
       <div class="fila">
@@ -119,6 +122,32 @@
       <button class="btn">Guardar</button>
     </form>
     <div id="lista-movs"></div>
+    <div class="card">
+      <h3>Para la declaración de la Renta</h3>
+      <div id="renta"></div>
+    </div>
+  </section>
+
+
+  <!-- GASTOS -->
+  <section id="v-gastos" class="vista">
+    <div class="card">
+      <div class="mes-nav"><button type="button" data-mes="-1">‹</button><h3 id="g-mes"></h3><button type="button" data-mes="1">›</button></div>
+      <div id="g-resumen"></div>
+    </div>
+    <form id="f-gasto" class="card form">
+      <div class="seg"><button type="button" data-gtipo="gasto" class="on">Gasto</button><button type="button" data-gtipo="ingreso">Ingreso</button></div>
+      <div class="fila">
+        <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
+        <label>Fecha<input type="date" name="fecha" required></label>
+      </div>
+      <div class="chips" id="g-cats"></div>
+      <label>Nota <span class="muted">(opcional)</span><input name="nota" autocomplete="off" placeholder="Mercadona, nómina…"></label>
+      <label class="check"><input type="checkbox" name="repetir"> Se repite cada mes (alquiler, nómina, suscripciones…)</label>
+      <button class="btn">Añadir</button>
+    </form>
+    <div class="card"><h3>Apuntes del mes</h3><div id="g-lista"></div></div>
+    <div class="card"><h3>Fijos de cada mes</h3><div id="g-rec"></div></div>
   </section>
 
   <!-- PISO -->
@@ -200,12 +229,19 @@
       </form>
     </div>
 
-    <form id="f-liquidez" class="card form">
-      <h3>Liquidez / fondo de emergencia</h3>
+    <form id="f-cuenta" class="card form">
+      <h3>Cuentas y liquidez</h3>
+      <p class="muted small">Tu dinero disponible: cuenta nómina, cuenta remunerada, fondo de emergencia… Actualiza el saldo cuando cambie.</p>
+      <div id="lista-cuentas"></div>
       <div class="fila">
-        <label>Saldo (€)<input type="number" name="liquidez" step="0.01" min="0" inputmode="decimal"></label>
-        <button class="btn btn-sec alinear">Guardar</button>
+        <label>Nombre<input name="nombre" placeholder="Trade Republic" required></label>
+        <label>Saldo (€)<input type="number" name="saldo" step="0.01" min="0" inputmode="decimal" required></label>
       </div>
+      <div class="fila">
+        <label>Interés anual % <span class="muted">(TAE)</span><input type="number" name="tae" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
+        <button class="btn btn-sec alinear">Añadir cuenta</button>
+      </div>
+      <div id="intereses" class="nota"></div>
     </form>
 
     <form id="f-9b" class="card form">
@@ -245,6 +281,20 @@
       </div>
     </div>
 
+    <div class="card form" id="c-avisos">
+      <h3>Avisos en el móvil</h3>
+      <p class="muted small">Llegan aunque no abras la app. En iPhone solo funcionan con Panoja añadida a la pantalla de inicio.</p>
+      <div id="avisos-estado" class="small" style="margin-bottom:10px"></div>
+      <label class="check"><input type="checkbox" data-aviso="aportacion" checked> El día de tu aportación mensual</label>
+      <label class="check"><input type="checkbox" data-aviso="ejecutada" checked> Cuando ya hay precio de tu aportación (para Ajustar)</label>
+      <label class="check"><input type="checkbox" data-aviso="caida" checked> Si tu cartera cae un 10 % o más desde máximos</label>
+      <label class="check"><input type="checkbox" data-aviso="resumen" checked> Resumen el día 1 (y recordatorio de revisar tus saldos)</label>
+      <div class="fila" style="margin-top:6px">
+        <button id="b-avisos" class="btn" type="button">Activar avisos</button>
+        <button id="b-aviso-prueba" class="btn btn-sec hidden" type="button">Probar</button>
+      </div>
+    </div>
+
     <div class="card form">
       <h3>Widget en la pantalla de inicio</h3>
       <p class="muted small">Tu patrimonio total (inversiones + liquidez + cartas de 9B), el cambio del último cierre y la gráfica del último mes. Se actualiza solo.</p>
@@ -274,8 +324,8 @@
 
 <nav class="tabs">
   <button data-ir="resumen" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 7"/></svg>Resumen</button>
-  <button data-ir="activos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg>Activos</button>
-  <button data-ir="movimientos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Movimientos</button>
+  <button data-ir="activos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg>Inversiones</button>
+  <button data-ir="gastos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Gastos</button>
   <button data-ir="piso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Piso</button>
   <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Ajustes</button>
 </nav>
