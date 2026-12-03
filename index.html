@@ -137,7 +137,7 @@
       </div>
       <div id="emerg"></div>
     </details>
-    <button class="fab" type="button" data-abrir="d-gasto" aria-label="Añadir gasto o ingreso">＋</button>
+    <button class="fab" type="button" data-abrir="d-gasto" aria-label="Añadir gasto, ingreso o ahorro">＋</button>
   </section>
 
   <!-- PISO -->
@@ -315,7 +315,7 @@
         </ol></details>
         <div class="fila"><button class="btn btn-sec" type="button" id="b-sql-banco">Copiar SQL</button><button class="btn btn-sec" type="button" id="b-redirect">Copiar dirección de vuelta</button></div>
         <button class="btn btn-sec" type="button" id="b-comprobar-banco" style="margin-top:8px">Comprobar estado</button>
-        <p class="nota">El permiso del banco caduca cada 90–180 días: Panoja te avisará para renovarlo (mismo paso 5). Lo que sea mover dinero entre tus cuentas o a tus inversiones se marca como <b>Traspasos</b> y no cuenta como gasto.</p>
+        <p class="nota">El permiso del banco caduca cada 90–180 días: Panoja te avisará para renovarlo (mismo paso 5). Lo que mandes a tus inversiones o a tu hucha se marca como <b>Ahorro</b>, y lo que muevas entre tus cuentas, como <b>Traspasos</b>. Ninguno de los dos cuenta como gasto. Si no acierta, toca el movimiento y cámbialo.</p>
       </div>
     </details>
 
@@ -396,7 +396,7 @@
 <dialog id="d-gasto" class="hoja">
     <form id="f-gasto" class="form">
       <div class="hoja-cab"><h3>Apuntar</h3><button type="button" class="x" data-cerrar>✕</button></div>
-      <div class="seg"><button type="button" data-gtipo="gasto" class="on">Gasto</button><button type="button" data-gtipo="ingreso">Ingreso</button></div>
+      <div class="seg"><button type="button" data-gtipo="gasto" class="on">Gasto</button><button type="button" data-gtipo="ingreso">Ingreso</button><button type="button" data-gtipo="ahorro">Ahorro</button></div>
       <div class="fila">
         <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
         <label>Fecha<input type="date" name="fecha" required></label>
@@ -412,7 +412,7 @@
   <div class="hoja-cab"><h3 id="cat-tit">Categoría</h3><button type="button" class="x" data-cerrar>✕</button></div>
   <p class="muted small" id="cat-info"></p>
   <div class="chips" id="cat-chips"></div>
-  <p class="nota">Panoja recordará esta categoría para los próximos pagos en este comercio.</p>
+  <p class="nota">Panoja recordará la categoría (y si es gasto o ahorro) para los próximos movimientos de este comercio.</p>
 </dialog>
 
 <dialog id="d-ajustar">

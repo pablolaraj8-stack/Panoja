@@ -1151,8 +1151,11 @@ document.addEventListener("click", (e) => {
 const CATS_BASE = {
   gasto: ["Vivienda", "Comida", "Transporte", "Ocio", "Suscripciones", "Compras", "Cartas", "Salud", "Formación", "Viajes", "Regalos", "Traspasos", "Otros"],
   ingreso: ["Nómina", "Ventas", "Extra", "Traspasos", "Otros"],
+  ahorro: ["Inversión", "Hucha", "Fondo de emergencia", "Piso", "Otros"],
 };
-// "Traspasos": dinero que mueves entre tus cuentas o a tus inversiones; no cuenta como gasto ni como ingreso
+const NOMBRE_TIPO = { gasto: "Gastos", ingreso: "Ingresos", ahorro: "Ahorro" };
+// "Traspasos": dinero que mueves entre tus propias cuentas; no cuenta como gasto, ingreso ni ahorro.
+// "Ahorro": lo que apartas (inversiones, hucha, fondo de emergencia). Si vuelve a tu cuenta, es una retirada y resta.
 const NO_CUENTA = "Traspasos";
 // Categorías = las de serie (menos las que ocultes) + las tuyas. "Otros" siempre queda, al final.
 function catsDe(tipo) {
@@ -1160,11 +1163,14 @@ function catsDe(tipo) {
   const l = CATS_BASE[tipo].filter((k) => k !== "Otros" && !ocultas.includes(k)).concat(propias.filter((k) => k !== "Otros"));
   return [...new Set(l), "Otros"];
 }
-const CATS = { get gasto() { return catsDe("gasto"); }, get ingreso() { return catsDe("ingreso"); } };
+const CATS = { get gasto() { return catsDe("gasto"); }, get ingreso() { return catsDe("ingreso"); }, get ahorro() { return catsDe("ahorro"); } };
+// Sentido del dinero: "out" sale de tu cuenta (gasto o apartas), "in" entra (ingreso o retiras ahorro)
+const sentidoDe = (x) => (x.sentido || (x.tipo === "ingreso" || x.retiro ? "in" : "out"));
+const tipoBase = (sent) => (sent === "in" ? "ingreso" : "gasto");
 const PALETA = ["#E07A5F", "#3D9970", "#C9A227", "#6C8EBF", "#D16BA5", "#8E7DBE", "#5BC0BE", "#E4A672", "#9BC53D", "#FF8C61"];
 function colorCat(k) { if (COLOR_CAT[k]) return COLOR_CAT[k]; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETA[h % PALETA.length]; }
 function nuevaCategoria(tipo) {
-  const n = (prompt(`Nombre de la nueva categoría de ${tipo === "gasto" ? "gasto" : "ingreso"}:`) || "").trim();
+  const n = (prompt(`Nombre de la nueva categoría de ${tipo}:`) || "").trim();
   if (!n) return null;
   const nombre = n[0].toUpperCase() + n.slice(1);
   if (CATS[tipo].some((k) => k.toLowerCase() === nombre.toLowerCase())) return CATS[tipo].find((k) => k.toLowerCase() === nombre.toLowerCase());
@@ -1185,8 +1191,11 @@ function finMes(ym) { const [y, m] = ym.split("-").map(Number); return `${ym}-${
 function externos() {
   const borr = new Set(datos.extBorrados || []), cats = datos.extCats || {};
   return (datos.externos || []).filter((x) => x && x.fecha && !borr.has(x.id)).map((x) => {
-    const c = cats[x.id];
-    return { ...x, ext: true, auto: true, revisado: !!c, cat: c || adivinarCat(x.comercio, x.tipo) || "Otros", nota: x.comercio || "" };
+    const c = cats[x.id], sent = x.tipo === "ingreso" ? "in" : "out";
+    let tipo = tipoBase(sent), cat = "Otros";
+    if (c) { tipo = (datos.extTipos || {})[x.id] || tipo; cat = c; }
+    else { const g = clasificar(x.comercio, sent); if (g) ({ tipo, cat } = g); }
+    return { ...x, tipo, sentido: sent, retiro: tipo === "ahorro" && sent === "in", ext: true, auto: true, revisado: !!c, cat, nota: x.comercio || "" };
   });
 }
 // La nómina que llega a final de mes (a partir del día que elijas) cuenta para el mes siguiente
@@ -1216,9 +1225,10 @@ function apuntesDelCalendario(ym) {
 }
 function totalesMes(ym) {
   const a = apuntesMes(ym);
-  const ing = a.filter((x) => x.tipo === "ingreso" && x.cat !== NO_CUENTA).reduce((t, x) => t + x.importe, 0);
-  const gas = a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA).reduce((t, x) => t + x.importe, 0);
-  return { a, ing, gas, ahorro: ing - gas, tasa: ing ? (ing - gas) / ing : null };
+  const suma = (tipo) => a.filter((x) => x.tipo === tipo && x.cat !== NO_CUENTA).reduce((t, x) => t + (x.retiro ? -x.importe : x.importe), 0);
+  const ing = suma("ingreso"), gas = suma("gasto"), aho = suma("ahorro");
+  // aho: lo que has apartado de verdad; libre: lo que te ha sobrado y sigue en la cuenta
+  return { a, ing, gas, aho, libre: ing - gas - aho, tasa: ing ? aho / ing : null };
 }
 // Media de los últimos meses completos con apuntes (para el fondo de emergencia y el piso)
 function mediasMensuales(n = 3) {
@@ -1248,24 +1258,46 @@ const PALABRAS_ING = {
   Nómina: ["nomina", "nómina", "salary", "salario", "swatch", "payroll"],
   Ventas: ["vinted", "wallapop", "cardmarket", "ebay", "milanuncios"],
 };
-const PALABRAS_TRASPASO = ["myinvestor", "trade republic", "kraken", "top-up", "top up", "recarga", "pocket", "hucha", "savings", "vault", "to eur", "exchanged to", "transferencia propia", "traspaso"];
+const PALABRAS_AHORRO = {
+  Inversión: ["myinvestor", "trade republic", "kraken", "indexa", "finizens", "degiro", "interactive brokers", "bitpanda", "coinbase", "binance"],
+  Hucha: ["pocket", "hucha", "savings", "vault", "flexible cash", "cuenta remunerada"],
+};
+const PALABRAS_TRASPASO = ["top-up", "top up", "recarga", "to eur", "exchanged to", "transferencia propia", "traspaso"];
 const normCom = (c) => String(c || "").toLowerCase().replace(/\s+/g, " ").trim();
-function adivinarCat(comercio, tipo = "gasto") {
+// Reglas: "comercio" → "Cat" o "ahorro|Cat" (las de dinero que entra llevan "+" delante)
+const claveRegla = (n, sent) => (sent === "in" ? "+" : "") + n;
+const valorRegla = (tipo, cat) => (tipo === "ahorro" ? "ahorro|" + cat : cat);
+function leerRegla(v, sent) { if (!v) return null; const [a, b] = v.split("|"); return b ? { tipo: a, cat: b } : { tipo: tipoBase(sent), cat: a }; }
+// Devuelve { tipo, cat } para un movimiento según el comercio y si entra o sale dinero
+function clasificar(comercio, sent = "out") {
   const n = normCom(comercio);
   if (!n) return null;
-  const r = (datos.reglasCat || {})[(tipo === "ingreso" ? "+" : "") + n] || (tipo === "gasto" ? (datos.reglasCat || {})[n] : null);
-  if (r && CATS[tipo].includes(r)) return r;
+  const r = leerRegla((datos.reglasCat || {})[claveRegla(n, sent)], sent);
+  if (r && CATS[r.tipo] && CATS[r.tipo].includes(r.cat)) return r;
   const t = n + " ";
-  if (PALABRAS_TRASPASO.some((p) => t.includes(p)) && CATS[tipo].includes(NO_CUENTA)) return NO_CUENTA;
-  for (const [cat, ps] of Object.entries(tipo === "ingreso" ? PALABRAS_ING : PALABRAS)) if (ps.some((p) => t.includes(p)) && CATS[tipo].includes(cat)) return cat;
+  for (const [cat, ps] of Object.entries(PALABRAS_AHORRO)) if (ps.some((p) => t.includes(p)) && CATS.ahorro.includes(cat)) return { tipo: "ahorro", cat };
+  const base = tipoBase(sent);
+  if (PALABRAS_TRASPASO.some((p) => t.includes(p)) && CATS[base].includes(NO_CUENTA)) return { tipo: base, cat: NO_CUENTA };
+  for (const [cat, ps] of Object.entries(sent === "in" ? PALABRAS_ING : PALABRAS)) if (ps.some((p) => t.includes(p)) && CATS[base].includes(cat)) return { tipo: base, cat };
   return null;
 }
+// Una vez: lo que antes marcaste como Traspasos hacia inversiones o hucha pasa a Ahorro
+function migrarAhorro() {
+  if (datos.migAhorro) return;
+  const esAhorro = (c) => { const t = normCom(c) + " "; return Object.values(PALABRAS_AHORRO).flat().some((p) => t.includes(p)); };
+  for (const [k, v] of Object.entries(datos.reglasCat || {})) if (v === NO_CUENTA && esAhorro(k.replace(/^\+/, ""))) delete datos.reglasCat[k];
+  const porId = Object.fromEntries((datos.externos || []).filter(Boolean).map((x) => [x.id, x.comercio]));
+  for (const [id, v] of Object.entries(datos.extCats || {})) if (v === NO_CUENTA && esAhorro(porId[id])) delete datos.extCats[id];
+  datos.migAhorro = 1;
+  guardar(false);
+}
 function categorizarAuto() {
+  migrarAhorro();
   let cambio = false;
   for (const x of datos.dinero || []) {
     if (!x.auto || x.revisado) continue;
-    const c = adivinarCat(x.comercio);
-    if (c && c !== x.cat && CATS[x.tipo].includes(c)) { x.cat = c; cambio = true; }
+    const g = clasificar(x.comercio, sentidoDe(x));
+    if (g && (g.cat !== x.cat || g.tipo !== x.tipo)) { x.cat = g.cat; x.tipo = g.tipo; cambio = true; }
   }
   if (cambio) guardar(false);
 }
@@ -1276,18 +1308,25 @@ function abrirCat(id) {
   catEdit = x;
   $("#cat-tit").textContent = `${eur.format(x.importe)}${x.comercio ? " · " + x.comercio : ""}`;
   $("#cat-info").textContent = `${fechaCorta(x.fecha)} · ahora en ${x.cat}`;
-  $("#cat-chips").innerHTML = CATS[x.tipo].map((k) => `<button type="button" data-setcat="${esc(k)}" class="${k === x.cat ? "on" : ""}">${esc(k)}</button>`).join("") + `<button type="button" class="chip-nueva" data-nueva-cat-edit="${x.tipo}">＋ Nueva</button>`;
+  const sent = sentidoDe(x), tipos = [tipoBase(sent), "ahorro"];
+  const tit = { gasto: "Gasto", ingreso: "Ingreso", ahorro: sent === "in" ? "Sacado de tus ahorros" : "Ahorro (lo apartas)" };
+  $("#cat-chips").innerHTML = tipos.map((tp) => `<p class="muted small" style="margin:6px 0;width:100%">${tit[tp]}</p>`
+    + CATS[tp].map((k) => `<button type="button" data-setcat="${tp}|${esc(k)}" class="${tp === x.tipo && k === x.cat ? "on" : ""}">${esc(k)}</button>`).join("")
+    + `<button type="button" class="chip-nueva" data-nueva-cat-edit="${tp}">＋ Nueva</button>`).join("");
   $("#d-cat").showModal();
 }
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-setcat]");
   if (t && catEdit) {
-    const cat = t.dataset.setcat, n = normCom(catEdit.comercio);
-    if (catEdit.ext) datos.extCats = { ...(datos.extCats || {}), [catEdit.id]: cat };
-    else { catEdit.cat = cat; catEdit.revisado = true; }
+    const [tipo, cat] = t.dataset.setcat.split("|"), n = normCom(catEdit.comercio), sent = sentidoDe(catEdit);
+    if (catEdit.ext) { datos.extCats = { ...(datos.extCats || {}), [catEdit.id]: cat }; datos.extTipos = { ...(datos.extTipos || {}), [catEdit.id]: tipo }; }
+    else {
+      catEdit.cat = cat; catEdit.tipo = tipo; catEdit.revisado = true;
+      if (tipo === "ahorro" && sent === "in") catEdit.retiro = true; else delete catEdit.retiro;
+    }
     if (n) {
-      datos.reglasCat = { ...(datos.reglasCat || {}), [(catEdit.tipo === "ingreso" ? "+" : "") + n]: cat };
-      (datos.dinero || []).forEach((x) => { if (x.auto && !x.revisado && normCom(x.comercio) === n) x.cat = cat; });
+      datos.reglasCat = { ...(datos.reglasCat || {}), [claveRegla(n, sent)]: valorRegla(tipo, cat) };
+      (datos.dinero || []).forEach((x) => { if (x.auto && !x.revisado && sentidoDe(x) === sent && normCom(x.comercio) === n) { x.cat = cat; x.tipo = tipo; } });
     }
     $("#d-cat").close(); catEdit = null; guardar(); return;
   }
@@ -1296,24 +1335,27 @@ document.addEventListener("click", (e) => {
 });
 
 const COLOR_CAT = { Vivienda: "#E07A5F", Comida: "#F2CC8F", Transporte: "#81B29A", Ocio: "#B388EB", Suscripciones: "#5FA8D3", Compras: "#F28482",
-  Cartas: "#7FD1A8", Salud: "#F6BD60", Formación: "#84A59D", Viajes: "#4CC9F0", Regalos: "#FF99C8", Otros: "#8FA399" };
+  Cartas: "#7FD1A8", Salud: "#F6BD60", Formación: "#84A59D", Viajes: "#4CC9F0", Regalos: "#FF99C8", Otros: "#8FA399",
+  Inversión: "#6C8EBF", Hucha: "#5BC0BE", "Fondo de emergencia": "#8E7DBE", Piso: "#E4A672" };
+const COL = { ing: "#4CC38A", gas: "#F2766B", aho: "#6CA6E0" };
 // Barras de ingresos y gastos de los últimos 6 meses (toca un mes para verlo)
 function graficoMeses() {
   const ms = []; for (let i = 5; i >= 0; i--) { const ym = mesMas(hoy().slice(0, 7), -i), t = totalesMes(ym); ms.push({ ym, ...t }); }
-  const mx = Math.max(1, ...ms.map((m) => Math.max(m.ing, m.gas)));
-  const W = 320, H = 120, base = H - 18, bw = 14, paso = W / 6;
+  const mx = Math.max(1, ...ms.map((m) => Math.max(m.ing, m.gas, m.aho)));
+  const W = 320, H = 120, base = H - 18, bw = 11, paso = W / 6;
   const barras = ms.map((m, i) => {
-    const x = i * paso + paso / 2, hi = (m.ing / mx) * (base - 6), hg = (m.gas / mx) * (base - 6), sel = m.ym === gMes;
+    const x = i * paso + paso / 2, hi = (m.ing / mx) * (base - 6), hg = (m.gas / mx) * (base - 6), ha = (Math.max(m.aho, 0) / mx) * (base - 6), sel = m.ym === gMes;
     const mes = mesTexto(m.ym).slice(0, 3);
     return `<g data-ir-mes="${m.ym}" style="cursor:pointer" opacity="${sel ? 1 : 0.55}">
       <rect x="${x - paso / 2 + 2}" y="0" width="${paso - 4}" height="${H}" fill="transparent"/>
-      <rect x="${x - bw - 1}" y="${base - hi}" width="${bw}" height="${Math.max(hi, m.ing ? 2 : 0)}" rx="3" fill="#4CC38A"/>
-      <rect x="${x + 1}" y="${base - hg}" width="${bw}" height="${Math.max(hg, m.gas ? 2 : 0)}" rx="3" fill="#F2766B"/>
+      <rect x="${x - bw * 1.5 - 2}" y="${base - hi}" width="${bw}" height="${Math.max(hi, m.ing ? 2 : 0)}" rx="3" fill="${COL.ing}"/>
+      <rect x="${x - bw / 2}" y="${base - hg}" width="${bw}" height="${Math.max(hg, m.gas ? 2 : 0)}" rx="3" fill="${COL.gas}"/>
+      <rect x="${x + bw / 2 + 2}" y="${base - ha}" width="${bw}" height="${Math.max(ha, m.aho > 0 ? 2 : 0)}" rx="3" fill="${COL.aho}"/>
       <text x="${x}" y="${H - 3}" text-anchor="middle" font-size="11" fill="${sel ? "#EEF2EF" : "#8FA399"}" font-weight="${sel ? 700 : 400}">${mes}</text>
     </g>`;
   }).join("");
   return `<svg class="g-barras" viewBox="0 0 ${W} ${H}">${barras}</svg>
-    <div class="leyenda small" style="margin:2px 0 10px"><span class="l-ing">Ingresos</span><span class="l-gas">Gastos</span></div>`;
+    <div class="leyenda small" style="margin:2px 0 10px"><span class="l-ing">Ingresos</span><span class="l-gas">Gastos</span><span class="l-aho">Ahorro</span></div>`;
 }
 // Dona de gastos por categoría con el total en el centro
 function donaCategorias(cats, total) {
@@ -1340,7 +1382,7 @@ document.addEventListener("click", (e) => {
     if (!confirm(`¿Quitar "${k}"?${usos ? ` Sus ${usos} apuntes pasarán a "Otros".` : ""}`)) return;
     datos.dinero.forEach((x) => { if (x.tipo === tipo && x.cat === k) x.cat = "Otros"; });
     datos.recurrentes.forEach((x) => { if (x.tipo === tipo && x.cat === k) x.cat = "Otros"; });
-    Object.keys(datos.reglasCat || {}).forEach((c) => { if (datos.reglasCat[c] === k) delete datos.reglasCat[c]; });
+    Object.keys(datos.reglasCat || {}).forEach((c) => { if (datos.reglasCat[c] === valorRegla(tipo, k)) delete datos.reglasCat[c]; });
     if (((datos.catsPropias || {})[tipo] || []).includes(k)) datos.catsPropias[tipo] = datos.catsPropias[tipo].filter((x) => x !== k);
     else { datos.catsOcultas = datos.catsOcultas || {}; (datos.catsOcultas[tipo] ||= []).push(k); }
     guardar(); return;
@@ -1356,13 +1398,13 @@ document.addEventListener("change", (e) => {
 });
 function pintarCategorias() {
   const el = $("#g-cats-lista"); if (!el) return;
-  el.innerHTML = ["gasto", "ingreso"].map((tipo) => `<p class="muted small" style="margin:6px 0">${tipo === "gasto" ? "Gastos" : "Ingresos"}</p>
+  el.innerHTML = ["gasto", "ingreso", "ahorro"].map((tipo) => `<p class="muted small" style="margin:6px 0">${NOMBRE_TIPO[tipo]}</p>
     <div class="chips">${CATS[tipo].map((k) => `<span class="chip-cat"><i style="background:${colorCat(k)}"></i>${esc(k)}${k === "Otros" ? "" : `<button type="button" data-quitar-cat="${tipo}|${esc(k)}" aria-label="Quitar">✕</button>`}</span>`).join("")}
     <button type="button" class="chip-nueva" data-nueva-cat="${tipo}">＋ Nueva</button></div>`).join("")
     + `<div class="fila-nomina"><span>La nómina cobrada a partir del día</span><input type="number" min="0" max="31" inputmode="numeric" id="i-dia-nomina" value="${diaNomina() || ""}" placeholder="—"><span>cuenta para el mes siguiente</span></div>
        <p class="nota" style="margin-top:4px">Déjalo vacío o en 0 para contarla en el mes en que llega. Se aplica a los ingresos de la categoría Nómina.</p>`
     + `<p class="nota">Si quitas una categoría, sus apuntes pasan a "Otros". Las de serie que quites se pueden recuperar creando otra con el mismo nombre.</p>`;
-  sumTxt("sum-cats", `${CATS.gasto.length + CATS.ingreso.length}`);
+  sumTxt("sum-cats", `${CATS.gasto.length + CATS.ingreso.length + CATS.ahorro.length}`);
 }
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-ir-mes]"); if (g) { gMes = g.dataset.irMes; pintarGastos(cartera()); } });
 
@@ -1378,25 +1420,31 @@ function pintarGastos(c) {
     <div class="g-kpis">
       <div><span>Ingresos</span><b class="pos">${eur0.format(t.ing)}</b></div>
       <div><span>Gastos</span><b class="neg">${eur0.format(t.gas)}</b></div>
-      <div><span>Ahorro</span><b class="${claseSigno(t.ahorro)}">${t.tasa != null ? pct.format(t.tasa) : signo(t.ahorro, eur0)}</b></div>
+      <div><span>Ahorro${t.tasa != null && t.aho > 0 ? ` · ${pct.format(t.tasa)}` : ""}</span><b class="${t.aho < 0 ? "neg" : "aho"}">${eur0.format(t.aho)}</b></div>
     </div>
+    ${t.a.length && Math.round(t.libre) ? `<p class="muted small" style="margin:6px 0 0">${t.libre > 0 ? `Te quedan <b>${eur0.format(t.libre)}</b> en la cuenta sin gastar ni apartar.` : `Has gastado y apartado <b class="neg">${eur0.format(-t.libre)}</b> más de lo que ha entrado.`}</p>` : ""}
     ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
     ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
-  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}><div class="izq"><div class="t">${esc(x.cat)}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
+  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}><div class="izq"><div class="t">${esc(x.cat)}${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
       <div class="muted small">${fechaCorta(x.fecha)}${x.nota ? " · " + esc(x.nota) : ""}</div></div>
-      <div style="display:flex;align-items:center"><b class="${x.tipo === "ingreso" ? "pos" : ""}">${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</b>
+      <div style="display:flex;align-items:center">${importeAp(x)}
       <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`).join("") : `<p class="muted small">Nada apuntado.</p>`;
   { const rs = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()); sumTxt("sum-rec", rs.length ? `${rs.length} · ${signo(rs.reduce((t, r) => t + (r.tipo === "ingreso" ? r.importe : -r.importe), 0), eur0)}/mes` : ""); }
   const recAct = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()), recFin = (datos.recurrentes || []).filter((r) => r.hasta && r.hasta < hoy());
   const recVer = verRecFin ? recAct.concat(recFin) : recAct;
   $("#g-rec").innerHTML = (recVer.length ? recVer.map((r) => `<div class="mov"${r.hasta && r.hasta < hoy() ? ' style="opacity:.5"' : ""}><div class="izq"><div class="t">${esc(r.cat)}${r.nota ? " · " + esc(r.nota) : ""}</div>
       <div class="muted small">Día ${r.dia} · desde ${fechaCorta(r.desde)}${r.hasta ? " hasta " + fechaCorta(r.hasta) : ""}</div></div>
-      <div style="display:flex;align-items:center"><b class="${r.tipo === "ingreso" ? "pos" : ""}">${r.tipo === "ingreso" ? "+" : "−"}${eur.format(r.importe)}</b>
+      <div style="display:flex;align-items:center">${importeAp(r)}
       ${r.hasta && r.hasta < hoy() ? "" : `<button class="x" type="button" data-fin-rec="${esc(r.id)}" title="Dejar de repetir">✕</button>`}</div></div>`).join("")
     : `<p class="muted small">Marca "Se repite cada mes" al apuntar la nómina, el alquiler o una suscripción y se apuntará sola.</p>`)
     + (recFin.length ? `<button class="ver-mas" type="button" data-ver-rec-fin>${verRecFin ? "Ocultar los que ya terminaron" : `Ver los que ya terminaron (${recFin.length})`}</button>` : "");
   pintarChips();
   pintarCategorias();
+}
+// Ingreso +, gasto −, ahorro → (lo apartas) o ← (lo sacas)
+function importeAp(x) {
+  if (x.tipo === "ahorro") return `<b class="aho">${x.retiro ? "← " : "→ "}${eur.format(x.importe)}</b>`;
+  return `<b class="${x.tipo === "ingreso" ? "pos" : ""}">${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</b>`;
 }
 function pintarChips() {
   if (!CATS[gTipo].includes(gCat)) gCat = CATS[gTipo][0];
@@ -1481,6 +1529,7 @@ function pintarMes(c) {
   }
   if (g.a.length) {
     rows.push(`<div class="kv"><span>Ingresos / gastos</span><span>${eur0.format(g.ing)} / ${eur0.format(g.gas)}</span></div>`);
+    rows.push(`<div class="kv"><span>Has apartado</span><span class="${g.aho < 0 ? "neg" : "aho"}">${eur0.format(g.aho)}</span></div>`);
     if (g.tasa != null) rows.push(`<div class="kv"><span>Tasa de ahorro</span><span class="${claseSigno(g.tasa)}">${pct.format(g.tasa)}</span></div>`);
   }
   const viejas = (datos.cuentas || []).filter((x) => !x.revisado || x.revisado < `${hoy().slice(0, 7)}-01`);

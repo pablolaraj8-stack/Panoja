@@ -159,7 +159,9 @@ def caidas(s: list[dict]) -> list[float]:
 
 # ---------------------------------------------------------------- gastos
 
-TRASPASO = ["myinvestor", "trade republic", "kraken", "top-up", "top up", "recarga", "pocket", "hucha", "savings", "vault", "to eur", "exchanged to", "transferencia propia", "traspaso"]
+AHORRO = ["myinvestor", "trade republic", "kraken", "indexa", "finizens", "degiro", "interactive brokers", "bitpanda", "coinbase", "binance",
+          "pocket", "hucha", "savings", "vault", "flexible cash", "cuenta remunerada"]
+TRASPASO = AHORRO + ["top-up", "top up", "recarga", "pocket", "hucha", "savings", "vault", "to eur", "exchanged to", "transferencia propia", "traspaso"]
 
 
 def totales_mes(d: dict, ym: str, hoy: str) -> tuple[float, float, int]:
@@ -168,6 +170,8 @@ def totales_mes(d: dict, ym: str, hoy: str) -> tuple[float, float, int]:
     for x in d.get("externos") or []:
         if not x or x.get("id") in borr or not str(x.get("fecha", "")).startswith(ym):
             continue
+        if (d.get("extTipos") or {}).get(x["id"]) == "ahorro":
+            continue  # ahorro: ni gasto ni ingreso
         c = cats.get(x["id"]) or ("Traspasos" if any(p in (x.get("comercio") or "").lower() for p in TRASPASO) else "")
         ext.append({**x, "cat": c})
     ap = [x for x in d.get("dinero") or [] if x["fecha"].startswith(ym)] + ext

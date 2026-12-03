@@ -160,6 +160,8 @@ dialog.hoja { margin: auto auto 0; width: 100%; max-width: 560px; border-radius:
 .g-barras { width: 100%; height: 130px; display: block; }
 .leyenda .l-ing::before { border-top: 8px solid #4CC38A; }
 .leyenda .l-gas::before { border-top: 8px solid #F2766B; }
+.leyenda .l-aho::before { border-top: 8px solid #6CA6E0; }
+.aho { color: #6CA6E0; }
 .g-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; background: var(--bg); border-radius: 12px; padding: 10px 6px; }
 .g-kpis span { display: block; color: var(--muted); font-size: 12px; }
 .g-kpis b { font-size: 17px; }
