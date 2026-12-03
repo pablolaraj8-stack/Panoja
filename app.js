@@ -1210,21 +1210,59 @@ document.addEventListener("click", (e) => {
   if (r && !e.target.closest("[data-borrar-ap]")) abrirCat(r.dataset.editarAp);
 });
 
+const COLOR_CAT = { Vivienda: "#E07A5F", Comida: "#F2CC8F", Transporte: "#81B29A", Ocio: "#B388EB", Suscripciones: "#5FA8D3", Compras: "#F28482",
+  Cartas: "#7FD1A8", Salud: "#F6BD60", Formación: "#84A59D", Viajes: "#4CC9F0", Regalos: "#FF99C8", Otros: "#8FA399" };
+// Barras de ingresos y gastos de los últimos 6 meses (toca un mes para verlo)
+function graficoMeses() {
+  const ms = []; for (let i = 5; i >= 0; i--) { const ym = mesMas(hoy().slice(0, 7), -i), t = totalesMes(ym); ms.push({ ym, ...t }); }
+  const mx = Math.max(1, ...ms.map((m) => Math.max(m.ing, m.gas)));
+  const W = 320, H = 120, base = H - 18, bw = 14, paso = W / 6;
+  const barras = ms.map((m, i) => {
+    const x = i * paso + paso / 2, hi = (m.ing / mx) * (base - 6), hg = (m.gas / mx) * (base - 6), sel = m.ym === gMes;
+    const mes = mesTexto(m.ym).slice(0, 3);
+    return `<g data-ir-mes="${m.ym}" style="cursor:pointer" opacity="${sel ? 1 : 0.55}">
+      <rect x="${x - paso / 2 + 2}" y="0" width="${paso - 4}" height="${H}" fill="transparent"/>
+      <rect x="${x - bw - 1}" y="${base - hi}" width="${bw}" height="${Math.max(hi, m.ing ? 2 : 0)}" rx="3" fill="#4CC38A"/>
+      <rect x="${x + 1}" y="${base - hg}" width="${bw}" height="${Math.max(hg, m.gas ? 2 : 0)}" rx="3" fill="#F2766B"/>
+      <text x="${x}" y="${H - 3}" text-anchor="middle" font-size="11" fill="${sel ? "#EEF2EF" : "#8FA399"}" font-weight="${sel ? 700 : 400}">${mes}</text>
+    </g>`;
+  }).join("");
+  return `<svg class="g-barras" viewBox="0 0 ${W} ${H}">${barras}</svg>
+    <div class="leyenda small" style="margin:2px 0 10px"><span class="l-ing">Ingresos</span><span class="l-gas">Gastos</span></div>`;
+}
+// Dona de gastos por categoría con el total en el centro
+function donaCategorias(cats, total) {
+  const R = 52, r = 34, C = 64; let ang = -Math.PI / 2;
+  const arcos = cats.map(([k, v]) => {
+    const a = (v / total) * Math.PI * 2, a2 = ang + Math.min(a, Math.PI * 2 - 1e-4), big = a > Math.PI ? 1 : 0;
+    const p = (rad, ra) => `${(C + ra * Math.cos(rad)).toFixed(2)},${(C + ra * Math.sin(rad)).toFixed(2)}`;
+    const d = `M${p(ang, R)}A${R},${R} 0 ${big} 1 ${p(a2, R)}L${p(a2, r)}A${r},${r} 0 ${big} 0 ${p(ang, r)}Z`;
+    ang += a;
+    return `<path d="${d}" fill="${COLOR_CAT[k] || "#8FA399"}"/>`;
+  }).join("");
+  return `<div class="dona">
+    <svg viewBox="0 0 128 128">${arcos}<text x="64" y="61" text-anchor="middle" font-size="10" fill="#8FA399">gastos</text><text x="64" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#EEF2EF">${eur0.format(total)}</text></svg>
+    <div class="dona-ley">${cats.map(([k, v]) => `<div><i style="background:${COLOR_CAT[k] || "#8FA399"}"></i><span>${esc(k)}</span><b>${eur0.format(v)}</b><em>${pct.format(v / total)}</em></div>`).join("")}</div>
+  </div>`;
+}
+document.addEventListener("click", (e) => { const g = e.target.closest("[data-ir-mes]"); if (g) { gMes = g.dataset.irMes; pintarGastos(cartera()); } });
+
 function pintarGastos(c) {
   categorizarAuto();
   const mt = mesTexto(gMes); $("#g-mes").textContent = mt[0].toUpperCase() + mt.slice(1);
   const t = totalesMes(gMes), inv = invertidoMes(c.ops, gMes);
   const porCat = {};
   t.a.filter((x) => x.tipo === "gasto").forEach((x) => { porCat[x.cat] = (porCat[x.cat] || 0) + x.importe; });
-  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]), maxC = cats.length ? cats[0][1] : 1;
+  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
   $("#g-resumen").innerHTML = `
-    <div class="kv"><span>Ingresos</span><span class="pos">${eur.format(t.ing)}</span></div>
-    <div class="kv"><span>Gastos</span><span class="neg">${eur.format(t.gas)}</span></div>
-    <div class="kv fuerte"><span>Ahorro</span><span class="${claseSigno(t.ahorro)}">${signo(t.ahorro)}${t.tasa != null ? ` <span class="muted small">(${pct.format(t.tasa)})</span>` : ""}</span></div>
-    ${inv ? `<div class="kv"><span>De eso, invertido</span><span>${eur.format(inv)}</span></div>` : ""}
-    ${cats.length ? `<div style="margin-top:12px">${cats.map(([k, v]) => `<div class="rep"><div class="rep-cab"><span>${esc(k)}</span><span>${eur0.format(v)} <span class="muted">· ${pct.format(t.gas ? v / t.gas : 0)}</span></span></div>
-      <div class="barra"><i style="width:${(v / maxC * 100).toFixed(1)}%;background:${k === "Cartas" ? "#7FD1A8" : "var(--rojo)"}"></i></div></div>`).join("")}</div>` : `<p class="muted small" style="margin-top:8px">Aún no hay gastos este mes.</p>`}
-    ${t.tasa != null ? `<p class="nota">Tasa de ahorro: lo que te queda de lo que ingresas. Por encima del 20 % va bien; lo que inviertes sale de ahí.</p>` : ""}`;
+    ${graficoMeses()}
+    <div class="g-kpis">
+      <div><span>Ingresos</span><b class="pos">${eur0.format(t.ing)}</b></div>
+      <div><span>Gastos</span><b class="neg">${eur0.format(t.gas)}</b></div>
+      <div><span>Ahorro</span><b class="${claseSigno(t.ahorro)}">${t.tasa != null ? pct.format(t.tasa) : signo(t.ahorro, eur0)}</b></div>
+    </div>
+    ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
+    ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
   $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer"`}><div class="izq"><div class="t">${esc(x.cat)}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
       <div class="muted small">${fechaCorta(x.fecha)}${x.nota ? " · " + esc(x.nota) : ""}</div></div>
       <div style="display:flex;align-items:center"><b class="${x.tipo === "ingreso" ? "pos" : ""}">${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</b>

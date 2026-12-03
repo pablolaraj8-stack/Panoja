@@ -157,3 +157,16 @@ dialog.hoja { margin: auto auto 0; width: 100%; max-width: 560px; border-radius:
 .fila-act .grid { margin: 0 0 12px; }
 .ver-mas { display: block; width: 100%; background: none; border: 0; color: var(--oro); font: inherit; font-size: 13.5px; padding: 10px 0 2px; }
 #v-gastos { padding-bottom: 70px; }
+.g-barras { width: 100%; height: 130px; display: block; }
+.leyenda .l-ing::before { border-top: 8px solid #4CC38A; }
+.leyenda .l-gas::before { border-top: 8px solid #F2766B; }
+.g-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; background: var(--bg); border-radius: 12px; padding: 10px 6px; }
+.g-kpis span { display: block; color: var(--muted); font-size: 12px; }
+.g-kpis b { font-size: 17px; }
+.dona { display: flex; gap: 14px; align-items: center; margin-top: 14px; }
+.dona svg { width: 128px; height: 128px; flex: none; }
+.dona-ley { flex: 1; min-width: 0; font-size: 13px; }
+.dona-ley div { display: grid; grid-template-columns: 10px 1fr auto auto; gap: 6px; align-items: center; padding: 3px 0; }
+.dona-ley i { width: 10px; height: 10px; border-radius: 3px; }
+.dona-ley span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dona-ley em { font-style: normal; color: var(--muted); font-size: 11.5px; min-width: 38px; text-align: right; }
