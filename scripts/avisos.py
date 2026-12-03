@@ -173,7 +173,8 @@ def totales_mes(d: dict, ym: str, hoy: str) -> tuple[float, float, int]:
         if (d.get("extTipos") or {}).get(x["id"]) == "ahorro":
             continue  # ahorro: ni gasto ni ingreso
         c = cats.get(x["id"]) or ("Traspasos" if any(p in (x.get("comercio") or "").lower() for p in TRASPASO) else "")
-        ext.append({**x, "cat": c})
+        imp = (d.get("extImportes") or {}).get(x["id"])
+        ext.append({**x, "cat": c, **({"importe": imp} if imp is not None else {})})
     ap = [x for x in d.get("dinero") or [] if x["fecha"].startswith(ym)] + ext
     y, m = map(int, ym.split("-"))
     ultimo = (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)).day

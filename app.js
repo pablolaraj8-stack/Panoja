@@ -1195,7 +1195,8 @@ function externos() {
     let tipo = tipoBase(sent), cat = "Otros";
     if (c) { tipo = (datos.extTipos || {})[x.id] || tipo; cat = c; }
     else { const g = clasificar(x.comercio, sent); if (g) ({ tipo, cat } = g); }
-    return { ...x, tipo, sentido: sent, retiro: tipo === "ahorro" && sent === "in", ext: true, auto: true, revisado: !!c, cat, nota: x.comercio || "" };
+    const imp = (datos.extImportes || {})[x.id];
+    return { ...x, importe: imp ?? x.importe, importeBanco: imp != null ? x.importe : null, tipo, sentido: sent, retiro: tipo === "ahorro" && sent === "in", ext: true, auto: true, revisado: !!c, cat, nota: x.comercio || "" };
   });
 }
 // La nómina que llega a final de mes (a partir del día que elijas) cuenta para el mes siguiente
@@ -1308,6 +1309,8 @@ function abrirCat(id) {
   catEdit = x;
   $("#cat-tit").textContent = `${eur.format(x.importe)}${x.comercio ? " · " + x.comercio : ""}`;
   $("#cat-info").textContent = `${fechaCorta(x.fecha)} · ahora en ${x.cat}`;
+  $("#f-cat-importe").importe.value = x.importe;
+  $("#cat-orig").innerHTML = x.importeBanco != null ? `El banco dice ${eur.format(x.importeBanco)}. <a href="#" data-importe-banco>Volver a ese importe</a>` : "";
   const sent = sentidoDe(x), tipos = [tipoBase(sent), "ahorro"];
   const tit = { gasto: "Gasto", ingreso: "Ingreso", ahorro: sent === "in" ? "Sacado de tus ahorros" : "Ahorro (lo apartas)" };
   $("#cat-chips").innerHTML = tipos.map((tp) => `<p class="muted small" style="margin:6px 0;width:100%">${tit[tp]}</p>`
@@ -1328,6 +1331,11 @@ document.addEventListener("click", (e) => {
       datos.reglasCat = { ...(datos.reglasCat || {}), [claveRegla(n, sent)]: valorRegla(tipo, cat) };
       (datos.dinero || []).forEach((x) => { if (x.auto && !x.revisado && sentidoDe(x) === sent && normCom(x.comercio) === n) { x.cat = cat; x.tipo = tipo; } });
     }
+    $("#d-cat").close(); catEdit = null; guardar(); return;
+  }
+  if (e.target.closest("[data-importe-banco]") && catEdit) {
+    e.preventDefault();
+    delete (datos.extImportes || {})[catEdit.id];
     $("#d-cat").close(); catEdit = null; guardar(); return;
   }
   const r = e.target.closest("[data-editar-ap]");
@@ -1425,14 +1433,14 @@ function pintarGastos(c) {
     ${t.a.length && Math.round(t.libre) ? `<p class="muted small" style="margin:6px 0 0">${t.libre > 0 ? `Te quedan <b>${eur0.format(t.libre)}</b> en la cuenta sin gastar ni apartar.` : `Has gastado y apartado <b class="neg">${eur0.format(-t.libre)}</b> más de lo que ha entrado.`}</p>` : ""}
     ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
     ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
-  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}><div class="izq"><div class="t">${esc(x.cat)}${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
+  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? ` data-editar-rec="${esc(x.rec)}" style="cursor:pointer"` : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}><div class="izq"><div class="t">${esc(x.cat)}${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
       <div class="muted small">${fechaCorta(x.fecha)}${x.nota ? " · " + esc(x.nota) : ""}</div></div>
       <div style="display:flex;align-items:center">${importeAp(x)}
       <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`).join("") : `<p class="muted small">Nada apuntado.</p>`;
   { const rs = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()); sumTxt("sum-rec", rs.length ? `${rs.length} · ${signo(rs.reduce((t, r) => t + (r.tipo === "ingreso" ? r.importe : -r.importe), 0), eur0)}/mes` : ""); }
   const recAct = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()), recFin = (datos.recurrentes || []).filter((r) => r.hasta && r.hasta < hoy());
   const recVer = verRecFin ? recAct.concat(recFin) : recAct;
-  $("#g-rec").innerHTML = (recVer.length ? recVer.map((r) => `<div class="mov"${r.hasta && r.hasta < hoy() ? ' style="opacity:.5"' : ""}><div class="izq"><div class="t">${esc(r.cat)}${r.nota ? " · " + esc(r.nota) : ""}</div>
+  $("#g-rec").innerHTML = (recVer.length ? recVer.map((r) => `<div class="mov"${r.hasta && r.hasta < hoy() ? ' style="opacity:.5"' : ` data-editar-rec="${esc(r.id)}" style="cursor:pointer"`}><div class="izq"><div class="t">${esc(r.cat)}${r.nota ? " · " + esc(r.nota) : ""}</div>
       <div class="muted small">Día ${r.dia} · desde ${fechaCorta(r.desde)}${r.hasta ? " hasta " + fechaCorta(r.hasta) : ""}</div></div>
       <div style="display:flex;align-items:center">${importeAp(r)}
       ${r.hasta && r.hasta < hoy() ? "" : `<button class="x" type="button" data-fin-rec="${esc(r.id)}" title="Dejar de repetir">✕</button>`}</div></div>`).join("")
@@ -1471,6 +1479,39 @@ document.addEventListener("click", (e) => {
     const r = datos.recurrentes.find((x) => x.id === t.dataset.finRec);
     if (r && confirm("¿Dejar de repetirlo? Los meses pasados se mantienen.")) { r.hasta = sumarDias(hoy(), -1); if (r.hasta < r.desde) datos.recurrentes = datos.recurrentes.filter((x) => x !== r); guardar(); }
   }
+});
+// Cambiar el importe de un apunte (los del banco guardan el original aparte)
+$("#f-cat-importe").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = leerNum(e.target.importe.value);
+  if (!v || !catEdit) return;
+  if (catEdit.ext) {
+    const orig = catEdit.importeBanco ?? catEdit.importe;
+    datos.extImportes = { ...(datos.extImportes || {}) };
+    if (Math.abs(v - orig) < 0.005) delete datos.extImportes[catEdit.id]; else datos.extImportes[catEdit.id] = v;
+  } else catEdit.importe = v;
+  $("#d-cat").close(); catEdit = null; guardar();
+});
+// Cambiar el importe de un fijo: desde el mes que estás viendo en adelante; los meses anteriores no se tocan
+function editarFijo(id) {
+  const r = (datos.recurrentes || []).find((x) => x.id === id);
+  if (!r) return;
+  const ini = `${gMes}-01`, txt = prompt(`Nuevo importe de ${r.cat}${r.nota ? " · " + r.nota : ""} (€).\nSe aplica desde ${mesTexto(gMes)}; los meses anteriores no cambian.`, String(r.importe).replace(".", ","));
+  if (txt == null) return;
+  const v = leerNum(txt);
+  if (!v || v === r.importe) return;
+  if (r.desde >= ini) r.importe = v;
+  else {
+    const nuevo = { ...r, id: uid(), importe: v, desde: ini, omitidas: (r.omitidas || []).filter((f) => f >= ini) };
+    r.hasta = sumarDias(ini, -1); r.omitidas = (r.omitidas || []).filter((f) => f < ini);
+    datos.recurrentes.push(nuevo);
+  }
+  guardar();
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-fin-rec],[data-borrar-ap]")) return;
+  const r = e.target.closest("[data-editar-rec]");
+  if (r) editarFijo(r.dataset.editarRec);
 });
 $("#f-gasto").addEventListener("submit", (e) => {
   e.preventDefault();

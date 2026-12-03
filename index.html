@@ -411,6 +411,11 @@
 <dialog id="d-cat" class="hoja">
   <div class="hoja-cab"><h3 id="cat-tit">Categoría</h3><button type="button" class="x" data-cerrar>✕</button></div>
   <p class="muted small" id="cat-info"></p>
+  <form class="form fila" id="f-cat-importe" style="align-items:flex-end;margin-bottom:6px">
+    <label style="margin-bottom:0">Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
+    <button class="btn btn-sec" style="width:auto">Guardar</button>
+  </form>
+  <p class="muted small" id="cat-orig" style="margin:0 0 8px"></p>
   <div class="chips" id="cat-chips"></div>
   <p class="nota">Panoja recordará la categoría (y si es gasto o ahorro) para los próximos movimientos de este comercio.</p>
 </dialog>
