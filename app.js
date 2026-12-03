@@ -60,6 +60,11 @@ function guardar(repintar = true) {
   if (repintar) pintar();
 }
 
+// Cambios automáticos (al abrir la app): solo en este dispositivo, sin marcar la hora ni subir a la nube.
+// Si marcaran la hora, la copia de este móvil parecería la más nueva y pisaría en la nube
+// lo que hayan añadido el banco o Apple Pay desde la última vez.
+function guardarLocal() { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} }
+
 // ------------------------------------------------------------ nube (Supabase, con clave secreta)
 
 let NUBE = null, nubeEstado = "", tSubir = null;
@@ -565,7 +570,7 @@ function abrirAjuste(id) {
   f.unidades.value = aj && aj.unidades != null ? aj.unidades : "";
   $("#d-ajustar").showModal();
 }
-$("#d-ajustar").addEventListener("close", () => {
+$("#d-ajustar")?.addEventListener("close", () => {
   const d = $("#d-ajustar"), f = $("#f-ajustar");
   if (!AJ) return;
   const { r, fPlan } = AJ; AJ = null;
@@ -598,7 +603,7 @@ function guardarHistCartas(d) {
     const f = sumarDias(fin, i - (serie.length - 1));
     if (typeof v === "number" && h[f] !== v) { h[f] = Math.round(v * 100) / 100; cambia = true; }
   });
-  if (cambia) { datos.cartas = h; guardar(false); }
+  if (cambia) { datos.cartas = h; guardarLocal(); }
 }
 function urlDe9b(txt) {
   const m = String(txt || "").match(/https?:\/\/[^\s"'`]+\/w\/[0-9a-f]{32}\.json/);
@@ -619,17 +624,17 @@ async function cargar9b() {
     est.textContent = "No se ha podido leer. Si acabas de activar el widget en 9B, los datos aparecen tras su próxima actualización diaria.";
   }
 }
-$("#f-9b").addEventListener("submit", async (e) => {
+$("#f-9b")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const u = urlDe9b(e.target.url.value);
   if (!u) { alert("No encuentro la dirección del widget en lo que has pegado."); return; }
   datos.nueveb = u; e.target.url.value = ""; e.target.url.blur();
   guardar(); await cargar9b(); pintar();
 });
-$("#b-quitar-9b").addEventListener("click", () => { delete datos.nueveb; NB9 = null; $("#estado-9b").textContent = ""; guardar(); });
+$("#b-quitar-9b")?.addEventListener("click", () => { delete datos.nueveb; NB9 = null; $("#estado-9b").textContent = ""; guardar(); });
 
 // ---- proyección
-$("#c-proy").addEventListener("input", (e) => {
+$("#c-proy")?.addEventListener("input", (e) => {
   const k = e.target.name; if (!k) return;
   datos.proy = Object.assign({ r: 7, anos: 20, aport: null, infl: 2 }, datos.proy || {});
   const v = leerNum(e.target.value);
@@ -646,13 +651,13 @@ function copiar(texto, ok) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(() => alert(ok), () => prompt("Cópialo:", texto));
   else prompt("Cópialo:", texto);
 }
-$("#b-sql").addEventListener("click", () => { if (SQL_SRC) copiar(SQL_SRC, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
-$("#b-nube-on").addEventListener("click", async () => {
+$("#b-sql")?.addEventListener("click", () => { if (SQL_SRC) copiar(SQL_SRC, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
+$("#b-nube-on")?.addEventListener("click", async () => {
   if (!NUBE) { alert("No se ha podido leer la configuración de la nube."); return; }
   datos.nube = { token: nuevaClave() };
   if (await subir()) { guardar(); } else { delete datos.nube; alert("No se ha podido guardar en Supabase. ¿Has ejecutado el SQL? Si sí, inténtalo de nuevo en un momento."); }
 });
-$("#b-clave").addEventListener("click", async () => {
+$("#b-clave")?.addEventListener("click", async () => {
   const k = ($("#i-clave").value || "").trim().toLowerCase();
   if (!/^[0-9a-f]{32}$/.test(k)) { alert("La clave tiene 32 caracteres (números y letras a–f)."); return; }
   try {
@@ -665,8 +670,8 @@ $("#b-clave").addEventListener("click", async () => {
     await cargar9b(); pintar(); ponEstado(`<span class="pos">● Sincronizado</span>`);
   } catch (e) { alert(e.message === "falta el SQL" ? "Falta ejecutar el SQL en Supabase." : "No se ha podido conectar con la nube."); }
 });
-$("#b-copiar-clave").addEventListener("click", () => { if (datos.nube) copiar(datos.nube.token, "Clave copiada."); });
-$("#b-nube-off").addEventListener("click", () => {
+$("#b-copiar-clave")?.addEventListener("click", () => { if (datos.nube) copiar(datos.nube.token, "Clave copiada."); });
+$("#b-nube-off")?.addEventListener("click", () => {
   if (!confirm("Este dispositivo dejará de sincronizar (tus datos siguen aquí y en la nube). El widget dejará de actualizarse hasta que vuelvas a copiar su código. ¿Seguir?")) return;
   delete datos.nube; guardar();
 });
@@ -712,17 +717,17 @@ function pintarBanco() {
   clearInterval(tBanco);
   if (esperando || b.estado === "autorizado") tBanco = setInterval(() => { if (document.visibilityState === "visible") bajar(); }, 4000);
 }
-$("#b-sql-banco").addEventListener("click", () => { if (SQL_BANCO) copiar(SQL_BANCO, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
-$("#b-redirect").addEventListener("click", () => copiar(location.origin + location.pathname.replace(/[^/]*$/, ""), "Dirección copiada."));
-$("#b-comprobar-banco").addEventListener("click", () => bajar());
+$("#b-sql-banco")?.addEventListener("click", () => { if (SQL_BANCO) copiar(SQL_BANCO, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
+$("#b-redirect")?.addEventListener("click", () => copiar(location.origin + location.pathname.replace(/[^/]*$/, ""), "Dirección copiada."));
+$("#b-comprobar-banco")?.addEventListener("click", () => bajar());
 
 // ---- Apple Pay
 let SQL_AP = null;
 fetch("gastos-auto.sql", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((t) => { SQL_AP = t; }).catch(() => {});
-$("#b-sql-ap").addEventListener("click", () => { if (SQL_AP) copiar(SQL_AP, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
-$("#b-url-ap").addEventListener("click", () => { if (NUBE) copiar(`${NUBE.url}/rest/v1/rpc/panoja_add_gasto`, "URL copiada."); });
-$("#b-key-ap").addEventListener("click", () => { if (NUBE) copiar(NUBE.key, "apikey copiada."); });
-$("#b-clave-ap").addEventListener("click", () => { if (datos.nube) copiar(datos.nube.token, "Clave copiada."); else alert("Primero activa la sincronización en la nube."); });
+$("#b-sql-ap")?.addEventListener("click", () => { if (SQL_AP) copiar(SQL_AP, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
+$("#b-url-ap")?.addEventListener("click", () => { if (NUBE) copiar(`${NUBE.url}/rest/v1/rpc/panoja_add_gasto`, "URL copiada."); });
+$("#b-key-ap")?.addEventListener("click", () => { if (NUBE) copiar(NUBE.key, "apikey copiada."); });
+$("#b-clave-ap")?.addEventListener("click", () => { if (datos.nube) copiar(datos.nube.token, "Clave copiada."); else alert("Primero activa la sincronización en la nube."); });
 
 // ---- widget de Scriptable
 let WIDGET_SRC = null;
@@ -735,7 +740,7 @@ function codigoWidget() {
     : { base, datos: { movimientos, plan, liquidez, nueveb: nueveb || null } };
   return `// Panoja — generado ${hoy()}\nconst D = ${JSON.stringify(D)};\n\n${WIDGET_SRC}`;
 }
-$("#b-widget").addEventListener("click", () => {
+$("#b-widget")?.addEventListener("click", () => {
   if (!WIDGET_SRC) { alert("Aún no se ha descargado el widget. Comprueba la conexión y vuelve a intentarlo."); return; }
   const code = codigoWidget(), ta = $("#t-widget");
   const mostrar = () => { ta.value = code; ta.classList.remove("hidden"); ta.focus(); ta.select(); alert("No se ha podido copiar solo: el código está seleccionado en el recuadro, cópialo a mano."); };
@@ -746,7 +751,7 @@ $("#b-widget").addEventListener("click", () => {
 
 function leerNum(v) { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
 
-$("#f-mov").addEventListener("submit", (e) => {
+$("#f-mov")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target;
   const importe = leerNum(f.importe.value), unidades = leerNum(f.unidades.value);
@@ -757,7 +762,7 @@ $("#f-mov").addEventListener("submit", (e) => {
   guardar();
 });
 
-$("#f-inicial").addEventListener("submit", (e) => {
+$("#f-inicial")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target;
   const importe = leerNum(f.importe.value), unidades = leerNum(f.unidades.value);
@@ -768,7 +773,7 @@ $("#f-inicial").addEventListener("submit", (e) => {
   alert(`Añadido: ${num.format(unidades)} u. de ${corto(f.activo.value)}.`);
 });
 
-$("#f-plan").addEventListener("submit", (e) => {
+$("#f-plan")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target;
   const importe = leerNum(f.importe.value);
@@ -780,7 +785,7 @@ $("#f-plan").addEventListener("submit", (e) => {
 
 
 
-$("#b-exportar").addEventListener("click", () => {
+$("#b-exportar")?.addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(sinClave(datos), null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = `panoja-${hoy()}.json`;
@@ -788,7 +793,7 @@ $("#b-exportar").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 
-$("#i-importar").addEventListener("change", async (e) => {
+$("#i-importar")?.addEventListener("change", async (e) => {
   const file = e.target.files[0]; e.target.value = "";
   if (!file) return;
   try {
@@ -798,7 +803,7 @@ $("#i-importar").addEventListener("change", async (e) => {
   } catch (err) { alert("Ese archivo no es una copia válida de Panoja."); }
 });
 
-$("#b-borrar").addEventListener("click", () => {
+$("#b-borrar")?.addEventListener("click", () => {
   if (confirm("¿Borrar todos tus movimientos, plan y liquidez de este dispositivo?") && confirm("Seguro? No se puede deshacer (salvo que tengas una copia).")) {
     datos = migrar({ movimientos: [], plan: [], liquidez: 0, nube: datos.nube }); guardar();
   }
@@ -890,7 +895,7 @@ function pintarEmergencia() {
     <div class="barra"><i style="width:${(p * 100).toFixed(1)}%;background:${p >= 1 ? "var(--verde)" : "var(--oro)"}"></i></div></div>
     <p class="nota">${p >= 1 ? `Tienes el colchón completo${liq > meta ? `; ${eur0.format(liq - meta)} por encima del objetivo` : ""}.` : `Te faltan ${eur0.format(meta - liq)} para llegar a ${mo} meses.`} Lo habitual es entre 3 y 6 meses de gastos, en algo que puedas sacar en el día.</p>`;
 }
-$("#c-emerg").addEventListener("input", (e) => {
+$("#c-emerg")?.addEventListener("input", (e) => {
   const v = leerNum(e.target.value);
   if (e.target.name === "gastos") datos.gastosMes = v || 0;
   if (e.target.name === "meses") datos.mesesEmergencia = v || 6;
@@ -917,7 +922,7 @@ function pintarCaida(c) {
     <p class="nota">Medido sin tus aportaciones, solo lo que se mueve el mercado. Para ponerlo en contexto: en EE. UU. ha habido una caída de al menos el 10 % en 28 de los últimos 50 años, y los mercados bajistas por ciclo económico han bajado de media alrededor del 30 % (<a href="https://www.ocu.org/inversiones/invertir/acciones/articulos/2026/05/como-sobrevivir-crac-bursatil" target="_blank">OCU</a>). El índice mundial MSCI ACWI llegó a caer un 43,6 % en 2008 (<a href="https://www.revistaeyn.com/finanzas/se-evaporan-us-12-billones-de-las-bolsas-mundiales-por-las-tensiones-geopoliticas-MC6532907" target="_blank">Bloomberg vía Cinco Días</a>), y en abril de 2025 cayó casi un 20 % antes de volver a máximos (<a href="https://www.schroders.com/es-es/es/inversores-particulares/visi%C3%B3n-de-mercado/cinco-graficos-que-te-ayudaran-a-mantener-la-calma-ante-el-nerviosismo-de-los-mercados" target="_blank">Schroders</a>). Vender en plena caída convierte una pérdida temporal en definitiva.</p>`;
 }
 
-$("#f-objetivo").addEventListener("submit", (e) => {
+$("#f-objetivo")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target, importe = leerNum(f.importe.value);
   if (!importe || !f.nombre.value.trim()) return;
@@ -1053,7 +1058,7 @@ function pintarPiso(c) {
   pintarAyudas();
 }
 
-$("#f-piso").addEventListener("input", (e) => {
+$("#f-piso")?.addEventListener("input", (e) => {
   const f = e.currentTarget, p = pisoDef();
   for (const k of ["precio", "edad", "brutos", "netos", "interes", "plazo"]) { const v = leerNum(f[k].value); if (v != null) p[k] = v; }
   p.ahorro = f.ahorro.value === "" ? null : leerNum(f.ahorro.value);
@@ -1127,7 +1132,7 @@ function pintarCuentas() {
   const anual = cs.reduce((t, c) => t + (Number(c.saldo) || 0) * (Number(c.tae) || 0) / 100, 0);
   $("#intereses").innerHTML = cs.length ? `Total: <b>${eur.format(sumaCuentas())}</b>${anual ? ` · intereses ≈ ${eur.format(anual)}/año (te retienen un 19 % y van a la base del ahorro de la Renta)` : ""}` : "";
 }
-$("#f-cuenta").addEventListener("submit", (e) => {
+$("#f-cuenta")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target, saldo = leerNum(f.saldo.value);
   if (saldo == null || !f.nombre.value.trim()) return;
@@ -1295,7 +1300,7 @@ function migrarAhorro() {
   const porId = Object.fromEntries((datos.externos || []).filter(Boolean).map((x) => [x.id, x.comercio]));
   for (const [id, v] of Object.entries(datos.extCats || {})) if (v === NO_CUENTA && esAhorro(porId[id])) delete datos.extCats[id];
   datos.migAhorro = 1;
-  guardar(false);
+  guardarLocal();
 }
 function categorizarAuto() {
   migrarAhorro();
@@ -1305,7 +1310,7 @@ function categorizarAuto() {
     const g = clasificar(x.comercio, sentidoDe(x));
     if (g && (g.cat !== x.cat || g.tipo !== x.tipo)) { x.cat = g.cat; x.tipo = g.tipo; cambio = true; }
   }
-  if (cambio) guardar(false);
+  if (cambio) guardarLocal();
 }
 let catEdit = null;
 function abrirCat(id) {
@@ -1486,7 +1491,7 @@ document.addEventListener("click", (e) => {
   }
 });
 // Cambiar el importe de un apunte (los del banco guardan el original aparte)
-$("#f-cat-importe").addEventListener("submit", (e) => {
+$("#f-cat-importe")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const v = leerNum(e.target.importe.value);
   if (!v || !catEdit) return;
@@ -1518,7 +1523,7 @@ document.addEventListener("click", (e) => {
   const r = e.target.closest("[data-editar-rec]");
   if (r) editarFijo(r.dataset.editarRec);
 });
-$("#f-gasto").addEventListener("submit", (e) => {
+$("#f-gasto")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target, importe = leerNum(f.importe.value);
   if (!importe) return;
@@ -1604,7 +1609,7 @@ function pintarAvisos() {
   b.classList.remove("hidden"); b.textContent = on ? "Desactivar avisos" : "Activar avisos";
   b.classList.toggle("btn-sec", on); pr.classList.toggle("hidden", !on);
 }
-$("#b-avisos").addEventListener("click", async () => {
+$("#b-avisos")?.addEventListener("click", async () => {
   try {
     const reg = await navigator.serviceWorker.ready;
     if (datos.push && Notification.permission === "granted") {
@@ -1628,7 +1633,7 @@ $("#b-avisos").addEventListener("click", async () => {
     reg.showNotification("Panoja", { body: "Avisos activados. Te escribiré solo cuando haga falta.", icon: "icons/icon-192.png?v=2" });
   } catch (err) { alert("No se han podido activar los avisos: " + (err.message || err)); }
 });
-$("#b-aviso-prueba").addEventListener("click", async () => {
+$("#b-aviso-prueba")?.addEventListener("click", async () => {
   const reg = await navigator.serviceWorker.ready;
   reg.showNotification("Panoja", { body: "Así se ven los avisos.", icon: "icons/icon-192.png?v=2" });
 });
