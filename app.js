@@ -682,6 +682,40 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-ver-movs]")) { verTodosMovs = !verTodosMovs; pintarMovs(cartera()); }
 });
 
+// ---- Movimientos del banco (Open Banking con Enable Banking)
+let SQL_BANCO = null, tBanco = null;
+fetch("banco.sql", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((t) => { SQL_BANCO = t; }).catch(() => {});
+function pintarBanco() {
+  const b = datos.banco || {}, el = $("#banco-estado"); if (!el) return;
+  const fmt = (iso) => iso ? new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "";
+  const esperando = b.estado === "esperando" && b.auth_url && b.auth_at && Date.now() - Date.parse(b.auth_at) < 12 * 60000;
+  let h = "";
+  if (b.estado === "conectado") {
+    const quedan = b.valid_until ? Math.ceil((Date.parse(b.valid_until) - Date.now()) / 864e5) : null;
+    h = `<div class="kv"><span>Estado</span><span class="pos">● ${esc(b.banco || "Banco")} conectado</span></div>
+      ${b.ultima ? `<div class="kv"><span>Última lectura</span><span>${new Date(b.ultima).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></div>` : ""}
+      ${quedan != null ? `<div class="kv"><span>Permiso hasta</span><span class="${quedan <= 7 ? "neg" : ""}">${fmt(b.valid_until)} (${quedan} días)</span></div>` : ""}`;
+    sumTxt("sum-banco", `<span class="pos">● Conectado</span>`);
+  } else if (esperando) {
+    h = `<a class="btn" href="${esc(b.auth_url)}" target="_blank" rel="noopener" style="display:block;text-decoration:none">Autorizar en ${esc(b.banco || "tu banco")}</a>
+      <p class="nota">Tienes unos minutos. Al terminar, el banco te devuelve a Panoja y la conexión se completa sola.</p>`;
+    sumTxt("sum-banco", `<span style="color:var(--oro)">Esperando autorización</span>`);
+  } else if (b.estado === "autorizado") {
+    h = `<p class="small" style="color:var(--oro)">Autorizado. Terminando la conexión…</p>`;
+    sumTxt("sum-banco", "Conectando…");
+  } else {
+    sumTxt("sum-banco", b.estado === "caducado" ? `<span class="neg">Permiso caducado</span>` : "");
+  }
+  if (b.error) h += `<p class="nota neg">${esc(b.error)}</p>`;
+  el.innerHTML = h;
+  // mientras esperamos al banco, refrescamos solos
+  clearInterval(tBanco);
+  if (esperando || b.estado === "autorizado") tBanco = setInterval(() => { if (document.visibilityState === "visible") bajar(); }, 4000);
+}
+$("#b-sql-banco").addEventListener("click", () => { if (SQL_BANCO) copiar(SQL_BANCO, "SQL copiado. Pégalo en Supabase → SQL Editor y dale a Run."); });
+$("#b-redirect").addEventListener("click", () => copiar(location.origin + location.pathname.replace(/[^/]*$/, ""), "Dirección copiada."));
+$("#b-comprobar-banco").addEventListener("click", () => bajar());
+
 // ---- Apple Pay
 let SQL_AP = null;
 fetch("gastos-auto.sql", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((t) => { SQL_AP = t; }).catch(() => {});
@@ -1115,9 +1149,11 @@ document.addEventListener("click", (e) => {
 // ------------------------------------------------------------ gastos e ingresos
 
 const CATS_BASE = {
-  gasto: ["Vivienda", "Comida", "Transporte", "Ocio", "Suscripciones", "Compras", "Cartas", "Salud", "Formación", "Viajes", "Regalos", "Otros"],
-  ingreso: ["Nómina", "Ventas", "Extra", "Otros"],
+  gasto: ["Vivienda", "Comida", "Transporte", "Ocio", "Suscripciones", "Compras", "Cartas", "Salud", "Formación", "Viajes", "Regalos", "Traspasos", "Otros"],
+  ingreso: ["Nómina", "Ventas", "Extra", "Traspasos", "Otros"],
 };
+// "Traspasos": dinero que mueves entre tus cuentas o a tus inversiones; no cuenta como gasto ni como ingreso
+const NO_CUENTA = "Traspasos";
 // Categorías = las de serie (menos las que ocultes) + las tuyas. "Otros" siempre queda, al final.
 function catsDe(tipo) {
   const ocultas = (datos.catsOcultas || {})[tipo] || [], propias = (datos.catsPropias || {})[tipo] || [];
@@ -1145,8 +1181,16 @@ function mesMas(ym, n) { let [y, m] = ym.split("-").map(Number); m += n; while (
 function finMes(ym) { const [y, m] = ym.split("-").map(Number); return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; }
 
 // Apuntes de un mes: los sueltos + los fijos que tocan ese mes (hasta hoy)
+// Apuntes que llegan de fuera (banco y Apple Pay): no se tocan; tus cambios van aparte
+function externos() {
+  const borr = new Set(datos.extBorrados || []), cats = datos.extCats || {};
+  return (datos.externos || []).filter((x) => x && x.fecha && !borr.has(x.id)).map((x) => {
+    const c = cats[x.id];
+    return { ...x, ext: true, auto: true, revisado: !!c, cat: c || adivinarCat(x.comercio, x.tipo) || "Otros", nota: x.comercio || "" };
+  });
+}
 function apuntesMes(ym) {
-  const h = hoy(), out = (datos.dinero || []).filter((x) => x.fecha.startsWith(ym));
+  const h = hoy(), out = (datos.dinero || []).filter((x) => x.fecha.startsWith(ym)).concat(externos().filter((x) => x.fecha.startsWith(ym)));
   for (const r of datos.recurrentes || []) {
     const [y, m] = ym.split("-").map(Number);
     const dia = Math.min(Number(r.dia) || 1, new Date(y, m, 0).getDate());
@@ -1158,8 +1202,8 @@ function apuntesMes(ym) {
 }
 function totalesMes(ym) {
   const a = apuntesMes(ym);
-  const ing = a.filter((x) => x.tipo === "ingreso").reduce((t, x) => t + x.importe, 0);
-  const gas = a.filter((x) => x.tipo === "gasto").reduce((t, x) => t + x.importe, 0);
+  const ing = a.filter((x) => x.tipo === "ingreso" && x.cat !== NO_CUENTA).reduce((t, x) => t + x.importe, 0);
+  const gas = a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA).reduce((t, x) => t + x.importe, 0);
   return { a, ing, gas, ahorro: ing - gas, tasa: ing ? (ing - gas) / ing : null };
 }
 // Media de los últimos meses completos con apuntes (para el fondo de emergencia y el piso)
@@ -1186,14 +1230,20 @@ const PALABRAS = {
   Formación: ["uoc", "udemy", "coursera", "domestika", "libreria", "librería", "casa del libro"],
   Vivienda: ["endesa", "iberdrola", "naturgy", "totalenergies", "movistar", "vodafone", "orange", "digi", "yoigo", "pepephone", "canal de isabel", "lowi", "o2 "],
 };
+const PALABRAS_ING = {
+  Nómina: ["nomina", "nómina", "salary", "salario", "swatch", "payroll"],
+  Ventas: ["vinted", "wallapop", "cardmarket", "ebay", "milanuncios"],
+};
+const PALABRAS_TRASPASO = ["myinvestor", "trade republic", "kraken", "top-up", "top up", "recarga", "pocket", "hucha", "savings", "vault", "to eur", "exchanged to", "transferencia propia", "traspaso"];
 const normCom = (c) => String(c || "").toLowerCase().replace(/\s+/g, " ").trim();
-function adivinarCat(comercio) {
+function adivinarCat(comercio, tipo = "gasto") {
   const n = normCom(comercio);
   if (!n) return null;
-  const r = (datos.reglasCat || {})[n];
-  if (r) return r;
+  const r = (datos.reglasCat || {})[(tipo === "ingreso" ? "+" : "") + n] || (tipo === "gasto" ? (datos.reglasCat || {})[n] : null);
+  if (r && CATS[tipo].includes(r)) return r;
   const t = n + " ";
-  for (const [cat, ps] of Object.entries(PALABRAS)) if (ps.some((p) => t.includes(p))) return cat;
+  if (PALABRAS_TRASPASO.some((p) => t.includes(p)) && CATS[tipo].includes(NO_CUENTA)) return NO_CUENTA;
+  for (const [cat, ps] of Object.entries(tipo === "ingreso" ? PALABRAS_ING : PALABRAS)) if (ps.some((p) => t.includes(p)) && CATS[tipo].includes(cat)) return cat;
   return null;
 }
 function categorizarAuto() {
@@ -1207,7 +1257,7 @@ function categorizarAuto() {
 }
 let catEdit = null;
 function abrirCat(id) {
-  const x = (datos.dinero || []).find((a) => a.id === id);
+  const x = (datos.dinero || []).find((a) => a.id === id) || externos().find((a) => a.id === id);
   if (!x) return;
   catEdit = x;
   $("#cat-tit").textContent = `${eur.format(x.importe)}${x.comercio ? " · " + x.comercio : ""}`;
@@ -1219,9 +1269,10 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-setcat]");
   if (t && catEdit) {
     const cat = t.dataset.setcat, n = normCom(catEdit.comercio);
-    catEdit.cat = cat; catEdit.revisado = true;
+    if (catEdit.ext) datos.extCats = { ...(datos.extCats || {}), [catEdit.id]: cat };
+    else { catEdit.cat = cat; catEdit.revisado = true; }
     if (n) {
-      datos.reglasCat = { ...(datos.reglasCat || {}), [n]: cat };
+      datos.reglasCat = { ...(datos.reglasCat || {}), [(catEdit.tipo === "ingreso" ? "+" : "") + n]: cat };
       (datos.dinero || []).forEach((x) => { if (x.auto && !x.revisado && normCom(x.comercio) === n) x.cat = cat; });
     }
     $("#d-cat").close(); catEdit = null; guardar(); return;
@@ -1298,7 +1349,7 @@ function pintarGastos(c) {
   const mt = mesTexto(gMes); $("#g-mes").textContent = mt[0].toUpperCase() + mt.slice(1);
   const t = totalesMes(gMes), inv = invertidoMes(c.ops, gMes);
   const porCat = {};
-  t.a.filter((x) => x.tipo === "gasto").forEach((x) => { porCat[x.cat] = (porCat[x.cat] || 0) + x.importe; });
+  t.a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA).forEach((x) => { porCat[x.cat] = (porCat[x.cat] || 0) + x.importe; });
   const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
   $("#g-resumen").innerHTML = `
     ${graficoMeses()}
@@ -1309,7 +1360,7 @@ function pintarGastos(c) {
     </div>
     ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
     ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
-  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer"`}><div class="izq"><div class="t">${esc(x.cat)}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
+  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? "" : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}><div class="izq"><div class="t">${esc(x.cat)}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
       <div class="muted small">${fechaCorta(x.fecha)}${x.nota ? " · " + esc(x.nota) : ""}</div></div>
       <div style="display:flex;align-items:center"><b class="${x.tipo === "ingreso" ? "pos" : ""}">${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</b>
       <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`).join("") : `<p class="muted small">Nada apuntado.</p>`;
@@ -1341,7 +1392,11 @@ document.addEventListener("click", (e) => {
     if (id.startsWith("rec:")) {
       const [, rid, f] = id.split(":"), r = datos.recurrentes.find((x) => x.id === rid);
       if (r && confirm("¿Quitar este apunte solo de este mes?")) { (r.omitidas ||= []).push(f); guardar(); }
-    } else if (confirm("¿Borrar este apunte?")) { datos.dinero = datos.dinero.filter((x) => x.id !== id); guardar(); }
+    } else if (confirm("¿Borrar este apunte?")) {
+      if ((datos.dinero || []).some((x) => x.id === id)) datos.dinero = datos.dinero.filter((x) => x.id !== id);
+      else datos.extBorrados = [...(datos.extBorrados || []), id];
+      guardar();
+    }
   } else if (t.dataset.finRec) {
     const r = datos.recurrentes.find((x) => x.id === t.dataset.finRec);
     if (r && confirm("¿Dejar de repetirlo? Los meses pasados se mantienen.")) { r.hasta = sumarDias(hoy(), -1); if (r.hasta < r.desde) datos.recurrentes = datos.recurrentes.filter((x) => x !== r); guardar(); }
@@ -1416,6 +1471,7 @@ function pintarMes(c) {
 function b64aUint8(s) { const p = "=".repeat((4 - (s.length % 4)) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, (ch) => ch.charCodeAt(0)); }
 const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 function pintarApplePay() {
+  pintarBanco();
   const n = (datos.dinero || []).filter((x) => x.auto).length;
   sumTxt("sum-applepay", n ? `<span class="pos">● ${n} pagos apuntados</span>` : "");
 }
@@ -1474,7 +1530,32 @@ async function getJSON(url) {
   return r.json();
 }
 
+// Vuelta desde el banco (?code=…&state=…): se guarda el código para que la Action termine la conexión
+async function vueltaBanco() {
+  const q = new URLSearchParams(location.search);
+  if (!q.get("state") || !(q.get("code") || q.get("error"))) return false;
+  const caja = document.createElement("div");
+  caja.className = "vuelta";
+  caja.innerHTML = `<div><h2>Conectando tu banco…</h2><p class="muted">Un momento.</p></div>`;
+  document.body.appendChild(caja);
+  let ok = false;
+  try {
+    const nube = await getJSON("config/nube.json");
+    if (q.get("code")) {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 20000);
+      const r = await fetch(`${nube.url}/rest/v1/rpc/panoja_banco_code`, { signal: ctl.signal, method: "POST", headers: { apikey: nube.key, "Content-Type": "application/json" }, body: JSON.stringify({ p_state: q.get("state"), p_code: q.get("code") }) });
+      ok = r.ok && (await r.json()) === true;
+    }
+  } catch (e) { ok = false; }
+  caja.innerHTML = ok
+    ? `<div><h2>✅ Banco autorizado</h2><p class="muted">En menos de un minuto verás tus movimientos en Panoja → Gastos. Ya puedes cerrar esta pestaña y volver a la app.</p><a class="btn" href="./">Abrir Panoja</a></div>`
+    : `<div><h2>No se ha podido completar</h2><p class="muted">${q.get("error") ? "El banco no dio permiso." : "El enlace ha caducado."} Vuelve a lanzar «Conectar banco» en GitHub y autoriza en los 12 minutos siguientes.</p><a class="btn" href="./">Abrir Panoja</a></div>`;
+  history.replaceState(null, "", location.pathname);
+  return true;
+}
+
 async function iniciar() {
+  await vueltaBanco();
   $$('input[type="date"]').forEach((i) => { if (i.name !== "hasta") i.value = hoy(); });
   try {
     ACTIVOS = (await getJSON("config/activos.json")).activos;

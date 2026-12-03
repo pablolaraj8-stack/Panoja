@@ -1,0 +1,28 @@
+name: Conectar banco
+
+# Pide permiso a tu banco para leer los movimientos (hay que renovarlo cada 90-180 días).
+# Al lanzarlo, abre Panoja → Ajustes → Movimientos del banco y toca «Autorizar». Tienes 12 minutos.
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: banco
+  cancel-in-progress: true
+
+jobs:
+  conectar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Conectar y primera sincronización
+        env:
+          PANOJA_CLAVE: ${{ secrets.PANOJA_CLAVE }}
+          EB_APP_ID: ${{ secrets.EB_APP_ID }}
+          EB_PRIVATE_KEY: ${{ secrets.EB_PRIVATE_KEY }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python scripts/banco.py --conectar

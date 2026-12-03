@@ -300,6 +300,25 @@
       </div>
     </details>
 
+    <details class="card plegable" id="c-banco">
+      <summary><h3>Movimientos del banco</h3><span class="sum" id="sum-banco"></span></summary>
+      <div class="form">
+        <p class="muted small">Panoja lee cada mañana todos los movimientos de tu Revolut (compras online, recibos, Bizum, transferencias, nómina…) por Open Banking, solo en lectura, a través de Enable Banking (gratis para tus propias cuentas). Lo que ya entró por Apple Pay no se duplica.</p>
+        <div id="banco-estado"></div>
+        <details class="pasos-banco"><summary class="small">Cómo configurarlo (una vez)</summary>
+        <ol class="pasos small">
+          <li><b>Copiar SQL</b> y ejecútalo en Supabase (SQL Editor → Run).</li>
+          <li>En <b>enablebanking.com</b> crea una cuenta y entra en <b>Control Panel → Applications → Register new application</b>: entorno <b>Production</b>, nombre "Panoja", y en <b>Allowed redirect URLs</b> pega la de <b>Copiar dirección de vuelta</b>. En privacidad y términos puedes poner esa misma dirección. Deja que genere la clave en el navegador: se descarga un archivo <code>.pem</code> y verás el <b>Application ID</b>.</li>
+          <li>En esa aplicación toca <b>Activate by linking accounts</b> y autoriza tu Revolut (así queda en modo restringido, gratis).</li>
+          <li>En GitHub, repo Panoja → Settings → Secrets and variables → Actions, crea: <code>EB_APP_ID</code> (el Application ID) y <code>EB_PRIVATE_KEY</code> (el texto completo del .pem, desde <code>-----BEGIN</code> hasta <code>-----END … KEY-----</code>). Y <code>PANOJA_CLAVE</code> si aún no lo tienes.</li>
+          <li>En GitHub → <b>Actions → Conectar banco → Run workflow</b>. Vuelve aquí: aparecerá el botón <b>Autorizar en Revolut</b>. Tócalo y acepta en Revolut.</li>
+        </ol></details>
+        <div class="fila"><button class="btn btn-sec" type="button" id="b-sql-banco">Copiar SQL</button><button class="btn btn-sec" type="button" id="b-redirect">Copiar dirección de vuelta</button></div>
+        <button class="btn btn-sec" type="button" id="b-comprobar-banco" style="margin-top:8px">Comprobar estado</button>
+        <p class="nota">El permiso del banco caduca cada 90–180 días: Panoja te avisará para renovarlo (mismo paso 5). Lo que sea mover dinero entre tus cuentas o a tus inversiones se marca como <b>Traspasos</b> y no cuenta como gasto.</p>
+      </div>
+    </details>
+
     <details class="card plegable" id="c-applepay">
       <summary><h3>Gastos automáticos con Apple Pay</h3><span class="sum" id="sum-applepay"></span></summary>
       <div class="form">

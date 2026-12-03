@@ -159,8 +159,18 @@ def caidas(s: list[dict]) -> list[float]:
 
 # ---------------------------------------------------------------- gastos
 
+TRASPASO = ["myinvestor", "trade republic", "kraken", "top-up", "top up", "recarga", "pocket", "hucha", "savings", "vault", "to eur", "exchanged to", "transferencia propia", "traspaso"]
+
+
 def totales_mes(d: dict, ym: str, hoy: str) -> tuple[float, float, int]:
-    ap = [x for x in d.get("dinero") or [] if x["fecha"].startswith(ym)]
+    borr, cats = set(d.get("extBorrados") or []), d.get("extCats") or {}
+    ext = []
+    for x in d.get("externos") or []:
+        if not x or x.get("id") in borr or not str(x.get("fecha", "")).startswith(ym):
+            continue
+        c = cats.get(x["id"]) or ("Traspasos" if any(p in (x.get("comercio") or "").lower() for p in TRASPASO) else "")
+        ext.append({**x, "cat": c})
+    ap = [x for x in d.get("dinero") or [] if x["fecha"].startswith(ym)] + ext
     y, m = map(int, ym.split("-"))
     ultimo = (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)).day
     for r in d.get("recurrentes") or []:
@@ -168,8 +178,8 @@ def totales_mes(d: dict, ym: str, hoy: str) -> tuple[float, float, int]:
         if f < r["desde"] or (r.get("hasta") and f > r["hasta"]) or f > hoy or f in (r.get("omitidas") or []):
             continue
         ap.append(r)
-    ing = sum(x["importe"] for x in ap if x["tipo"] == "ingreso")
-    gas = sum(x["importe"] for x in ap if x["tipo"] == "gasto")
+    ing = sum(x["importe"] for x in ap if x["tipo"] == "ingreso" and x.get("cat") != "Traspasos")
+    gas = sum(x["importe"] for x in ap if x["tipo"] == "gasto" and x.get("cat") != "Traspasos")
     return ing, gas, len(ap)
 
 
@@ -209,6 +219,14 @@ def decidir(d: dict, P: Precios, P_prev: Precios, nombres: dict, hoy: str) -> li
                                    "body": "Es normal: caídas del 10 % ocurren casi un año de cada dos y suelen recuperarse. Vender ahora haría la pérdida definitiva.",
                                    "tag": "caida"})
                     break
+
+    b = d.get("banco") or {}
+    if b.get("estado") == "conectado" and b.get("valid_until"):
+        quedan = (dt.date.fromisoformat(b["valid_until"][:10]) - dt.date.fromisoformat(hoy)).days
+        if quedan in (7, 3, 1):
+            avisos.append({"title": "Renueva la conexión con tu banco", "body": f"El permiso para leer tus movimientos caduca en {quedan} día{'s' if quedan > 1 else ''}. En GitHub: Actions → Conectar banco → Run workflow, y autoriza desde Panoja.", "tag": "banco"})
+    elif b.get("estado") == "caducado" and hoy[8:10] in ("01", "15"):
+        avisos.append({"title": "Tu banco ya no está conectado", "body": "Panoja no puede leer tus movimientos. Renueva el permiso: Actions → Conectar banco.", "tag": "banco"})
 
     if quiere("resumen") and hoy[8:10] == "01":
         ayer = sumar_dias(hoy, -1)

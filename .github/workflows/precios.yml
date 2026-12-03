@@ -47,6 +47,21 @@ jobs:
             git push
           fi
 
+      - name: Movimientos del banco
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          PANOJA_CLAVE: ${{ secrets.PANOJA_CLAVE }}
+          EB_APP_ID: ${{ secrets.EB_APP_ID }}
+          EB_PRIVATE_KEY: ${{ secrets.EB_PRIVATE_KEY }}
+        run: |
+          if [ -n "$EB_APP_ID" ]; then
+            pip install --quiet pyjwt cryptography
+            python scripts/banco.py
+          else
+            echo "Banco: sin configurar"
+          fi
+
       - name: Avisos al móvil
         continue-on-error: true
         timeout-minutes: 5

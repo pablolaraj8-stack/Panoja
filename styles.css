@@ -174,3 +174,8 @@ dialog.hoja { margin: auto auto 0; width: 100%; max-width: 560px; border-radius:
 .chip-cat { display: inline-flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--linea); border-radius: 999px; padding: 5px 6px 5px 10px; font-size: 13px; }
 .chip-cat i { width: 9px; height: 9px; border-radius: 3px; }
 .chip-cat button { background: none; border: 0; color: var(--muted); font-size: 13px; padding: 0 4px; }
+.vuelta { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 30px; text-align: center; }
+.vuelta .btn { margin-top: 16px; text-decoration: none; display: inline-block; width: auto; padding: 12px 22px; }
+.pasos-banco { margin: 10px 0; }
+.pasos-banco > summary { color: var(--oro); cursor: pointer; margin-bottom: 6px; }
+.nota.neg { color: var(--rojo); }
