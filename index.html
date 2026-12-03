@@ -34,7 +34,7 @@
       <div id="total" class="total">—</div>
       <div id="ganancia" class="ganancia"></div>
       <div id="dia" class="muted small"></div>
-      <div id="tir" class="muted small"></div>
+      <div id="tir" class="hidden"></div>
     </div>
 
     <div class="card">
@@ -60,37 +60,37 @@
       <div id="objetivos"></div>
     </div>
 
-    <div class="card form" id="c-emerg">
-      <h3>Fondo de emergencia</h3>
-      <div class="fila">
-        <label>Gastos al mes (€)<input type="number" name="gastos" step="50" min="0" inputmode="decimal"></label>
-        <label>Meses objetivo<input type="number" name="meses" min="1" max="24" inputmode="numeric"></label>
-      </div>
-      <div id="emerg"></div>
-    </div>
 
-    <div class="card" id="c-caida">
-      <h3>Caída desde máximos</h3>
-      <div id="caida"></div>
-    </div>
 
-    <div class="card" id="c-bench">
-      <h3>Tú frente al MSCI World</h3>
-      <div id="bench"></div>
-    </div>
 
-    <div class="card" id="c-rebal">
-      <h3>Próxima aportación</h3>
+
+
+  </section>
+
+  <!-- INVERSIONES -->
+  <section id="v-activos" class="vista">
+    <div class="card lista" id="lista-activos"></div>
+
+    <h2 class="seccion">Análisis</h2>
+    <details class="card plegable " id="c-rebal">
+      <summary><h3>Próxima aportación</h3><span class="sum" id="sum-rebal"></span></summary>
       <div id="rebal"></div>
-    </div>
-
-    <div class="card">
-      <h3>Si lo vendieras todo hoy</h3>
+    </details>
+    <details class="card plegable " id="c-bench">
+      <summary><h3>Tú frente al MSCI World</h3><span class="sum" id="sum-bench"></span></summary>
+      <div id="bench"></div>
+    </details>
+    <details class="card plegable " id="c-caida">
+      <summary><h3>Caída desde máximos</h3><span class="sum" id="sum-caida"></span></summary>
+      <div id="caida"></div>
+    </details>
+    <details class="card plegable " id="c-irpf">
+      <summary><h3>Si lo vendieras todo hoy</h3><span class="sum" id="sum-irpf"></span></summary>
       <div id="irpf"></div>
-    </div>
-
-    <div class="card form" id="c-proy">
-      <h3>Proyección</h3>
+    </details>
+    <details class="card plegable " id="c-proy">
+      <summary><h3>Proyección</h3><span class="sum" id="sum-proy"></span></summary>
+      <div class="form">
       <div class="fila">
         <label>Rentab. anual %<input type="number" name="r" step="0.5" inputmode="decimal"></label>
         <label>Años<input type="number" name="anos" min="1" max="50" inputmode="numeric"></label>
@@ -99,33 +99,16 @@
         <label>€/mes<input type="number" name="aport" step="10" min="0" inputmode="decimal"></label>
         <label>Inflación %<input type="number" name="infl" step="0.5" inputmode="decimal"></label>
       </div>
+      </div>
       <div id="proy"></div>
-    </div>
-  </section>
-
-  <!-- ACTIVOS -->
-  <section id="v-activos" class="vista">
-    <div id="lista-activos"></div>
-    <h2 class="seccion">Movimientos</h2>
-    <form id="f-mov" class="card form">
-      <h3>Nuevo movimiento</h3>
-      <div class="fila">
-        <label>Tipo<select name="tipo"><option value="compra">Compra</option><option value="venta">Venta</option></select></label>
-        <label>Fecha<input type="date" name="fecha" required></label>
-      </div>
-      <label>Activo<select name="activo" class="sel-activo"></select></label>
-      <div class="fila">
-        <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
-        <label>Unidades <span class="muted">(opcional)</span><input type="number" name="unidades" step="any" min="0" inputmode="decimal" placeholder="auto"></label>
-      </div>
-      <p class="muted small">Si dejas las unidades vacías se calculan con el precio de ese día (o el siguiente disponible).</p>
-      <button class="btn">Guardar</button>
-    </form>
-    <div id="lista-movs"></div>
-    <div class="card">
-      <h3>Para la declaración de la Renta</h3>
+    </details>
+    <details class="card plegable " id="c-renta">
+      <summary><h3>Para la Renta</h3><span class="sum" id="sum-renta"></span></summary>
       <div id="renta"></div>
-    </div>
+    </details>
+
+    <div class="seccion-cab"><h2 class="seccion">Movimientos</h2><button class="btn-mini" type="button" data-abrir="d-mov">＋ Añadir</button></div>
+    <div id="lista-movs"></div>
   </section>
 
 
@@ -135,26 +118,29 @@
       <div class="mes-nav"><button type="button" data-mes="-1">‹</button><h3 id="g-mes"></h3><button type="button" data-mes="1">›</button></div>
       <div id="g-resumen"></div>
     </div>
-    <form id="f-gasto" class="card form">
-      <div class="seg"><button type="button" data-gtipo="gasto" class="on">Gasto</button><button type="button" data-gtipo="ingreso">Ingreso</button></div>
+    <div class="card"><h3>Apuntes</h3><div id="g-lista"></div></div>
+    <details class="card plegable " id="c-rec">
+      <summary><h3>Fijos de cada mes</h3><span class="sum" id="sum-rec"></span></summary>
+      <div id="g-rec"></div>
+    </details>
+    <details class="card plegable " id="c-emerg">
+      <summary><h3>Fondo de emergencia</h3><span class="sum" id="sum-emerg"></span></summary>
+      <div class="form">
       <div class="fila">
-        <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
-        <label>Fecha<input type="date" name="fecha" required></label>
+        <label>Gastos al mes (€)<input type="number" name="gastos" step="50" min="0" inputmode="decimal"></label>
+        <label>Meses objetivo<input type="number" name="meses" min="1" max="24" inputmode="numeric"></label>
       </div>
-      <div class="chips" id="g-cats"></div>
-      <label>Nota <span class="muted">(opcional)</span><input name="nota" autocomplete="off" placeholder="Mercadona, nómina…"></label>
-      <label class="check"><input type="checkbox" name="repetir"> Se repite cada mes (alquiler, nómina, suscripciones…)</label>
-      <button class="btn">Añadir</button>
-    </form>
-    <div class="card"><h3>Apuntes del mes</h3><div id="g-lista"></div></div>
-    <div class="card"><h3>Fijos de cada mes</h3><div id="g-rec"></div></div>
+      </div>
+      <div id="emerg"></div>
+    </details>
+    <button class="fab" type="button" data-abrir="d-gasto" aria-label="Añadir gasto o ingreso">＋</button>
   </section>
 
   <!-- PISO -->
   <section id="v-piso" class="vista">
-    <form id="f-piso" class="card form">
-      <h3>Comparador para comprar piso</h3>
-      <p class="muted small">Compara comprar con hipoteca normal, con <b>Mi Primera Vivienda</b> (Comunidad de Madrid) y con el <b>aval ICO</b>: cuánto necesitas ahorrado, cuota y si cumples los requisitos.</p>
+    <details class="card plegable" id="c-pisodatos">
+      <summary><h3>Tus datos para el piso</h3><span class="sum" id="sum-piso"></span></summary>
+    <form id="f-piso" class="form">
       <div class="fila">
         <label>Precio (€)<input type="number" name="precio" step="1000" min="0" inputmode="decimal"></label>
         <label>Vivienda<select name="tipo"><option value="usada">Segunda mano</option><option value="nueva">Obra nueva</option></select></label>
@@ -179,17 +165,19 @@
       <label class="check"><input type="checkbox" name="primera"> Sería mi primera vivienda (no tengo ni he tenido otra)</label>
       <label class="check"><input type="checkbox" name="rebaja2027"> Contar con la rebaja de impuestos anunciada para 2027 (aún sin aprobar)</label>
     </form>
+    </details>
     <div id="piso-res"></div>
-    <div class="card">
-      <h3>Todas las ayudas y ventajas</h3>
+    <details class="card plegable " id="c-ayudas">
+      <summary><h3>Todas las ayudas y ventajas</h3><span class="sum" id="sum-ayudas"></span></summary>
       <div id="ayudas"></div>
-    </div>
+    </details>
   </section>
 
   <!-- AJUSTES -->
   <section id="v-ajustes" class="vista">
-    <form id="f-inicial" class="card form">
-      <h3>Posición actual / inicial</h3>
+    <details class="card plegable">
+      <summary><h3>Posición actual / inicial</h3></summary>
+      <form id="f-inicial" class="form">
       <p class="muted small">Para partir de lo que ya tienes. Se guarda como una compra con esas unidades y ese coste total.</p>
       <label>Activo<select name="activo" class="sel-activo"></select></label>
       <div class="fila">
@@ -198,10 +186,12 @@
       </div>
       <label>A fecha de<input type="date" name="fecha" required></label>
       <button class="btn">Añadir</button>
-    </form>
+      </form>
+    </details>
 
-    <form id="f-objetivo" class="card form">
-      <h3>Objetivos de ahorro</h3>
+    <details class="card plegable">
+      <summary><h3>Objetivos de ahorro</h3></summary>
+      <form id="f-objetivo" class="form">
       <div id="lista-objetivos"></div>
       <label>Nombre<input name="nombre" placeholder="Entrada del piso" required></label>
       <div class="fila">
@@ -209,10 +199,12 @@
         <label>Cuenta con<select name="base"><option value="total">Inversiones + liquidez</option><option value="inversiones">Solo inversiones</option><option value="liquidez">Solo liquidez</option></select></label>
       </div>
       <button class="btn btn-sec">Añadir objetivo</button>
-    </form>
+      </form>
+    </details>
 
-    <div class="card form">
-      <h3>Aportación periódica</h3>
+    <details class="card plegable">
+      <summary><h3>Aportación periódica</h3></summary>
+      <div class="form">
       <p class="muted small">Cada mes, ese día, se añade una compra automática. El reparto objetivo sale de estos importes.</p>
       <div id="lista-plan"></div>
       <form id="f-plan">
@@ -227,10 +219,12 @@
         </div>
         <button class="btn btn-sec">Añadir al plan</button>
       </form>
-    </div>
+      </div>
+    </details>
 
-    <form id="f-cuenta" class="card form">
-      <h3>Cuentas y liquidez</h3>
+    <details class="card plegable">
+      <summary><h3>Cuentas y liquidez</h3></summary>
+      <form id="f-cuenta" class="form">
       <p class="muted small">Tu dinero disponible: cuenta nómina, cuenta remunerada, fondo de emergencia… Actualiza el saldo cuando cambie.</p>
       <div id="lista-cuentas"></div>
       <div class="fila">
@@ -242,10 +236,12 @@
         <button class="btn btn-sec alinear">Añadir cuenta</button>
       </div>
       <div id="intereses" class="nota"></div>
-    </form>
+      </form>
+    </details>
 
-    <form id="f-9b" class="card form">
-      <h3>Cartas de 9Bolsillos</h3>
+    <details class="card plegable">
+      <summary><h3>Cartas de 9Bolsillos</h3></summary>
+      <form id="f-9b" class="form">
       <p class="muted small">Suma el valor de tu colección al patrimonio. En 9B ve a Ajustes → Widget → <b>Copiar el código</b> y pégalo aquí (vale el código entero o solo la dirección).</p>
       <label>Código o dirección del widget<input name="url" autocomplete="off" placeholder="https://…/w/….json"></label>
       <div id="estado-9b" class="muted small" style="margin:-4px 0 10px"></div>
@@ -253,10 +249,12 @@
         <button class="btn btn-sec">Guardar</button>
         <button class="btn btn-sec" type="button" id="b-quitar-9b">Quitar</button>
       </div>
-    </form>
+      </form>
+    </details>
 
-    <div class="card form" id="c-nube">
-      <h3>Sincronizar en la nube</h3>
+    <details class="card plegable" id="c-nube">
+      <summary><h3>Sincronizar en la nube</h3></summary>
+      <div class="form">
       <p class="muted small">Guarda tus datos en tu Supabase (el de 9B) para que el widget se actualice solo y puedas usar Panoja en varios dispositivos.</p>
       <div id="nube-off">
         <ol class="pasos small">
@@ -279,10 +277,12 @@
         </div>
         <p class="nota">La clave da acceso a tus datos: no la compartas. Sirve para conectar otro dispositivo.</p>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="card form" id="c-avisos">
-      <h3>Avisos en el móvil</h3>
+    <details class="card plegable" id="c-avisos">
+      <summary><h3>Avisos en el móvil</h3></summary>
+      <div class="form">
       <p class="muted small">Llegan aunque no abras la app. En iPhone solo funcionan con Panoja añadida a la pantalla de inicio.</p>
       <div id="avisos-estado" class="small" style="margin-bottom:10px"></div>
       <label class="check"><input type="checkbox" data-aviso="aportacion" checked> El día de tu aportación mensual</label>
@@ -293,10 +293,12 @@
         <button id="b-avisos" class="btn" type="button">Activar avisos</button>
         <button id="b-aviso-prueba" class="btn btn-sec hidden" type="button">Probar</button>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="card form">
-      <h3>Widget en la pantalla de inicio</h3>
+    <details class="card plegable">
+      <summary><h3>Widget en la pantalla de inicio</h3></summary>
+      <div class="form">
       <p class="muted small">Tu patrimonio total (inversiones + liquidez + cartas de 9B), el cambio del último cierre y la gráfica del último mes. Se actualiza solo.</p>
       <ol class="pasos small">
         <li>Instala <b>Scriptable</b> (App Store, gratis).</li>
@@ -308,17 +310,20 @@
       <button id="b-widget" class="btn" type="button">Copiar el código</button>
       <textarea id="t-widget" class="hidden" readonly rows="4"></textarea>
       <p class="nota" id="nota-widget"></p>
-    </div>
+      </div>
+    </details>
 
-    <div class="card form">
-      <h3>Tus datos</h3>
+    <details class="card plegable">
+      <summary><h3>Tus datos</h3></summary>
+      <div class="form">
       <p class="muted small">Tus cantidades se guardan solo en este dispositivo, no en GitHub. Haz una copia de vez en cuando.</p>
       <div class="fila">
         <button id="b-exportar" class="btn btn-sec" type="button">Exportar copia</button>
         <label class="btn btn-sec file">Importar copia<input id="i-importar" type="file" accept="application/json"></label>
       </div>
       <button id="b-borrar" class="btn btn-peligro" type="button">Borrar todos mis datos</button>
-    </div>
+      </div>
+    </details>
   </section>
 </main>
 
@@ -329,6 +334,38 @@
   <button data-ir="piso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Piso</button>
   <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Ajustes</button>
 </nav>
+
+<dialog id="d-mov" class="hoja">
+    <form id="f-mov" class="form">
+      <div class="hoja-cab"><h3>Nuevo movimiento</h3><button type="button" class="x" data-cerrar>✕</button></div>
+      <div class="fila">
+        <label>Tipo<select name="tipo"><option value="compra">Compra</option><option value="venta">Venta</option></select></label>
+        <label>Fecha<input type="date" name="fecha" required></label>
+      </div>
+      <label>Activo<select name="activo" class="sel-activo"></select></label>
+      <div class="fila">
+        <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
+        <label>Unidades <span class="muted">(opcional)</span><input type="number" name="unidades" step="any" min="0" inputmode="decimal" placeholder="auto"></label>
+      </div>
+      <p class="muted small">Si dejas las unidades vacías se calculan con el precio de ese día (o el siguiente disponible).</p>
+      <button class="btn">Guardar</button>
+    </form>
+</dialog>
+
+<dialog id="d-gasto" class="hoja">
+    <form id="f-gasto" class="form">
+      <div class="hoja-cab"><h3>Apuntar</h3><button type="button" class="x" data-cerrar>✕</button></div>
+      <div class="seg"><button type="button" data-gtipo="gasto" class="on">Gasto</button><button type="button" data-gtipo="ingreso">Ingreso</button></div>
+      <div class="fila">
+        <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
+        <label>Fecha<input type="date" name="fecha" required></label>
+      </div>
+      <div class="chips" id="g-cats"></div>
+      <label>Nota <span class="muted">(opcional)</span><input name="nota" autocomplete="off" placeholder="Mercadona, nómina…"></label>
+      <label class="check"><input type="checkbox" name="repetir"> Se repite cada mes (alquiler, nómina, suscripciones…)</label>
+      <button class="btn">Añadir</button>
+    </form>
+</dialog>
 
 <dialog id="d-ajustar">
   <form method="dialog" class="form" id="f-ajustar">
