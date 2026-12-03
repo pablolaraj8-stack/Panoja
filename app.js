@@ -1199,18 +1199,23 @@ function externos() {
     return { ...x, importe: imp ?? x.importe, importeBanco: imp != null ? x.importe : null, tipo, sentido: sent, retiro: tipo === "ahorro" && sent === "in", ext: true, auto: true, revisado: !!c, cat, nota: x.comercio || "" };
   });
 }
-// La nómina que llega a final de mes (a partir del día que elijas) cuenta para el mes siguiente
+// Tu mes va de nómina a nómina: si la nómina llega a final de mes (a partir del día que elijas),
+// ella y todo lo que apuntes desde ese día cuentan para el mes siguiente
 function diaNomina() { const d = datos.diaNomina; return d === 0 ? 0 : Number(d) || 25; }
-function mesEfectivo(x) {
-  const dn = diaNomina();
-  if (dn && x.tipo === "ingreso" && x.cat === "Nómina" && Number(x.fecha.slice(8, 10)) >= dn) return mesMas(x.fecha.slice(0, 7), 1);
-  return x.fecha.slice(0, 7);
+function corteNomina(lista) {
+  const dn = diaNomina(); if (!dn) return null;
+  return lista.filter((x) => x.tipo === "ingreso" && x.cat === "Nómina" && Number(x.fecha.slice(8, 10)) >= dn).map((x) => x.fecha).sort()[0] || null;
+}
+// Mes en el que cuenta una fecha (para saltar al mes correcto al apuntar)
+function mesDe(fecha) {
+  const ym = fecha.slice(0, 7), c = corteNomina(apuntesDelCalendario(ym));
+  return c && fecha >= c ? mesMas(ym, 1) : ym;
 }
 function apuntesMes(ym) {
-  const previo = mesMas(ym, -1);
-  return apuntesDelCalendario(ym).concat(apuntesDelCalendario(previo))
-    .filter((x) => mesEfectivo(x) === ym)
-    .map((x) => (x.fecha.startsWith(ym) ? x : { ...x, adelantada: true }))
+  const cal = apuntesDelCalendario(ym), prev = apuntesDelCalendario(mesMas(ym, -1));
+  const corte = corteNomina(cal), cortePrev = corteNomina(prev);
+  return cal.filter((x) => !corte || x.fecha < corte)
+    .concat(cortePrev ? prev.filter((x) => x.fecha >= cortePrev).map((x) => ({ ...x, adelantada: true })) : [])
     .sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
 }
 function apuntesDelCalendario(ym) {
@@ -1409,8 +1414,8 @@ function pintarCategorias() {
   el.innerHTML = ["gasto", "ingreso", "ahorro"].map((tipo) => `<p class="muted small" style="margin:6px 0">${NOMBRE_TIPO[tipo]}</p>
     <div class="chips">${CATS[tipo].map((k) => `<span class="chip-cat"><i style="background:${colorCat(k)}"></i>${esc(k)}${k === "Otros" ? "" : `<button type="button" data-quitar-cat="${tipo}|${esc(k)}" aria-label="Quitar">✕</button>`}</span>`).join("")}
     <button type="button" class="chip-nueva" data-nueva-cat="${tipo}">＋ Nueva</button></div>`).join("")
-    + `<div class="fila-nomina"><span>La nómina cobrada a partir del día</span><input type="number" min="0" max="31" inputmode="numeric" id="i-dia-nomina" value="${diaNomina() || ""}" placeholder="—"><span>cuenta para el mes siguiente</span></div>
-       <p class="nota" style="margin-top:4px">Déjalo vacío o en 0 para contarla en el mes en que llega. Se aplica a los ingresos de la categoría Nómina.</p>`
+    + `<div class="fila-nomina"><span>La nómina cobrada a partir del día</span><input type="number" min="0" max="31" inputmode="numeric" id="i-dia-nomina" value="${diaNomina() || ""}" placeholder="—"><span>empieza el mes siguiente</span></div>
+       <p class="nota" style="margin-top:4px">La nómina y todo lo que apuntes desde el día en que llega cuentan para el mes siguiente. Déjalo vacío o en 0 para usar meses normales. Se aplica a los ingresos de la categoría Nómina.</p>`
     + `<p class="nota">Si quitas una categoría, sus apuntes pasan a "Otros". Las de serie que quites se pueden recuperar creando otra con el mismo nombre.</p>`;
   sumTxt("sum-cats", `${CATS.gasto.length + CATS.ingreso.length + CATS.ahorro.length}`);
 }
@@ -1520,7 +1525,7 @@ $("#f-gasto").addEventListener("submit", (e) => {
   const base = { tipo: gTipo, importe, cat: gCat, nota: f.nota.value.trim() };
   if (f.repetir.checked) datos.recurrentes.push({ id: uid(), ...base, dia: Number(f.fecha.value.slice(8, 10)), desde: f.fecha.value, hasta: null, omitidas: [] });
   else datos.dinero.push({ id: uid(), fecha: f.fecha.value, ...base });
-  gMes = f.fecha.value.slice(0, 7);
+  gMes = mesDe(f.fecha.value);
   f.importe.value = ""; f.nota.value = ""; f.repetir.checked = false;
   $("#d-gasto").close();
   guardar();
