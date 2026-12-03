@@ -1082,5 +1082,13 @@ async function iniciar() {
 iniciar();
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+      reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
+    // Cuando se instala una versión nueva de la app, se recarga una vez para usarla
+    let recargado = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!recargado && navigator.serviceWorker.controller) { recargado = true; location.reload(); } });
+  });
 }
