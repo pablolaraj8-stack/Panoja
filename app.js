@@ -1234,6 +1234,15 @@ function apuntesMes(ym) {
     .concat(cortePrev ? prev.filter((x) => x.fecha >= cortePrev).map((x) => ({ ...x, adelantada: true })) : [])
     .sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
 }
+// Días que abarca tu mes (de nómina a nómina si está activado)
+function periodoMes(ym) {
+  const corte = corteNomina(apuntesDelCalendario(ym)), cortePrev = corteNomina(apuntesDelCalendario(mesMas(ym, -1)));
+  return [cortePrev || `${ym}-01`, corte ? sumarDias(corte, -1) : finMes(ym)];
+}
+function textoPeriodo(ym) {
+  const [a, b] = periodoMes(ym);
+  return a === `${ym}-01` && b === finMes(ym) ? "" : `${fechaCorta(a)} – ${fechaCorta(b)}`;
+}
 function apuntesDelCalendario(ym) {
   const h = hoy(), out = (datos.dinero || []).filter((x) => x.fecha.startsWith(ym)).concat(externos().filter((x) => x.fecha.startsWith(ym)));
   for (const r of datos.recurrentes || []) {
@@ -1523,7 +1532,8 @@ document.addEventListener("click", (e) => {
 });
 function pintarGastos(c) {
   categorizarAuto();
-  const mt = mesTexto(gMes); $("#g-mes").textContent = mt[0].toUpperCase() + mt.slice(1);
+  const mt = mesTexto(gMes), per = textoPeriodo(gMes);
+  $("#g-mes").innerHTML = esc(mt[0].toUpperCase() + mt.slice(1)) + (per ? `<small class="muted" style="display:block;font-size:12px;font-weight:500">${esc(per)}</small>` : "");
   const t = totalesMes(gMes), inv = invertidoMes(c.ops, gMes);
   const porCat = {};
   t.a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA).forEach((x) => { porCat[x.cat] = (porCat[x.cat] || 0) + x.importe; });
@@ -1666,13 +1676,14 @@ function pintarBench(c) {
 // ------------------------------------------------------------ resumen del mes
 
 function pintarMes(c) {
-  const ym = mesMas(hoy().slice(0, 7), -1), ini = sumarDias(`${ym}-01`, -1), fin = finMes(ym);
+  const ym = mesMas(hoy().slice(0, 7), -1), [pIni, pFin] = periodoMes(ym), ini = sumarDias(pIni, -1), fin = pFin;
   const s = serie(c.ops), at = (f) => { let r = null; for (const p of s) { if (p.f <= f) r = p; else break; } return r; };
   const a = at(ini), b = at(fin);
   const g = totalesMes(ym);
   if (!b && !g.a.length) { $("#c-mes").classList.add("hidden"); return; }
   $("#c-mes").classList.remove("hidden");
-  $("#mes-tit").textContent = `Resumen de ${mesTexto(ym).split(" ")[0]}`;
+  const per = textoPeriodo(ym);
+  $("#mes-tit").innerHTML = `Resumen de ${esc(mesTexto(ym).split(" ")[0])}${per ? ` <small class="muted" style="font-size:12px;font-weight:500">· ${esc(per)}</small>` : ""}`;
   const aport = b ? b.neto - (a ? a.neto : 0) : 0, mercado = b ? (b.valor - (a ? a.valor : 0)) - aport : 0;
   const rows = [];
   if (b) {
