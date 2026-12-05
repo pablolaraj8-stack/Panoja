@@ -1,5 +1,5 @@
 {
- "ejecutado": "2026-12-05T17:28:31+00:00",
+ "ejecutado": "2026-12-05T17:34:01+00:00",
  "activos": {
   "msci-world": {
    "ok": true,
@@ -17,7 +17,7 @@
    "ok": true,
    "fuente": "kraken",
    "fecha": "2026-12-05",
-   "precio": 41219.4
+   "precio": 40968.6
   }
  }
 }
