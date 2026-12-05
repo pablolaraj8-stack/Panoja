@@ -1,20 +1,19 @@
 // Panoja — widget para Scriptable (iOS).
-// Panoja antepone a este archivo una línea `const D = {...}` con tus datos (solo en tu móvil)
-// y la dirección de la web. Los precios se descargan de la web de Panoja; las cartas, del widget de 9Bolsillos.
+// El código que copias en Panoja (Ajustes → Widget) es un cargador pequeño: trae tus claves (const D = {...})
+// y descarga en cada actualización este archivo y nucleo.js de la web. Así el widget se actualiza solo.
+// Usa la misma lógica de dinero que la app (nucleo.js): meses de nómina a nómina, ahorro, saldos automáticos.
 
 const ORO = new Color("#E9C46A"), FONDO = new Color("#0E1512"), TEXTO = new Color("#EEF2EF"),
-  GRIS = new Color("#8FA399"), VERDE = new Color("#4CC38A"), ROJO = new Color("#F2766B");
+  GRIS = new Color("#8FA399"), VERDE = new Color("#4CC38A"), ROJO = new Color("#F2766B"), AZUL = new Color("#6CA6E0");
 
-const eur = (n, dec = 0) => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: dec, minimumFractionDigits: dec, useGrouping: true }).format(n);
-const signo = (n) => (n >= 0 ? "+" : "−") + eur(Math.abs(n));
-const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const sumarDias = (f, n) => { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-
+const eurW = (n, dec = 0) => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: dec, minimumFractionDigits: dec, useGrouping: true }).format(n);
+const signoW = (n) => (n >= 0 ? "+" : "−") + eurW(Math.abs(n));
 async function J(url) { const r = new Request(url); r.timeoutInterval = 20; return await r.loadJSON(); }
 
-// Datos: de la nube (si está activada en Panoja) o la copia incluida en el código.
+// ---- datos: de la nube (si está activada en Panoja) o la copia incluida en el código.
 // Si la nube falla, se usa la última copia buena guardada en Scriptable.
 const fm = FileManager.local(), CACHE = fm.joinPath(fm.documentsDirectory(), "panoja-datos.json");
+let sinConexion = false;
 if (D.nube) {
   try {
     const r = new Request(`${D.nube.url}/rest/v1/rpc/panoja_get`);
@@ -26,10 +25,12 @@ if (D.nube) {
     D.datos = d;
     fm.writeString(CACHE, JSON.stringify(d));
   } catch (e) {
+    sinConexion = true;
     if (fm.fileExists(CACHE)) D.datos = JSON.parse(fm.readString(CACHE));
   }
 }
-if (!D.datos) D.datos = { movimientos: [], plan: [], liquidez: 0 };
+let datos = D.datos || { movimientos: [], plan: [], liquidez: 0 };
+if (!Array.isArray(datos.movimientos)) datos.movimientos = [];
 
 // ---- precios
 const P = {};
@@ -39,8 +40,8 @@ function precioDesde(id, f) { const p = P[id]; if (!p) return null; const i = id
 
 // ---- operaciones (misma lógica que la app)
 function operaciones() {
-  const h = hoy(), ops = [...(D.datos.movimientos || [])];
-  for (const r of D.datos.plan || []) {
+  const h = hoy(), ops = [...(datos.movimientos || [])];
+  for (const r of datos.plan || []) {
     if (!r.desde) continue;
     let [y, m] = r.desde.split("-").map(Number);
     for (let k = 0; k < 600; k++) {
@@ -59,7 +60,8 @@ function operaciones() {
     return { ...o, u: Number(u), pend };
   }).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
 }
-function valorEn(ops, f) {
+// Estado por activo hasta una fecha: unidades, coste y lo pendiente de precio
+function estadoEn(ops, f) {
   const st = {};
   for (const o of ops) {
     if (o.fecha > f) break;
@@ -68,56 +70,57 @@ function valorEn(ops, f) {
     else if (o.pend) { s.pend += o.importe; s.coste += o.importe; }
     else { s.u += o.u; s.coste += o.importe; }
   }
-  let v = 0;
-  for (const [id, s] of Object.entries(st)) { const p = precioEn(id, f); v += (p != null ? s.u * p : s.coste - s.pend) + s.pend; }
-  return v;
+  return st;
 }
+// Saldo real de bitcoin (Kraken + Ledger) en vez del calculado con tus compras
+function btcReal() {
+  const cr = (datos.banco || {}).cripto; if (!cr) return null;
+  const v = Object.values(cr).filter((x) => x && typeof x.btc === "number");
+  return v.length ? v.reduce((t, x) => t + x.btc, 0) : null;
+}
+function valorActivos(st, f, real) {
+  const out = {};
+  for (const [id, s] of Object.entries(st)) {
+    const p = precioEn(id, f), u = id === "btc" && real != null ? real : s.u;
+    out[id] = (p != null ? u * p : s.coste - s.pend) + s.pend;
+  }
+  if (real != null && !st.btc && precioEn("btc", f) != null) out.btc = real * precioEn("btc", f);
+  return out;
+}
+const suma = (o) => Object.values(o).reduce((t, v) => t + v, 0);
 
-// ---- datos
-let error = null, inv = 0, invAyer = 0, serieInv = [], cartas = null, fechaPrecios = "";
+// ---- calcular
+let error = null, porActivo = {}, inv = 0, invAyer = 0, serieInv = [], cartas = null, fechaPrecios = "", nombres = {};
 try {
   const conf = await J(D.base + "config/activos.json");
   for (const a of conf.activos) {
+    nombres[a.id] = a.corto || a.nombre;
     try {
       const d = await J(D.base + "data/precios/" + a.id + ".json");
       const f = Object.keys(d.historial).sort();
       P[a.id] = { f, v: f.map((k) => d.historial[k]) };
     } catch (e) { /* activo sin precios */ }
   }
-  const ops = operaciones(), h = hoy();
-  for (let i = 30; i >= 0; i--) serieInv.push(valorEn(ops, sumarDias(h, -i)));
-  inv = serieInv[serieInv.length - 1];
-  // cambio del último cierre: valor de hoy con los precios previos de cada activo
-  invAyer = (() => {
-    const fs = Object.values(P).map((p) => p.f[p.f.length - 1]).sort();
-    fechaPrecios = fs.length ? fs[0] : "";
-    const prev = fechaPrecios ? sumarDias(fechaPrecios, -1) : h;
-    // unidades de hoy valoradas con el precio del cierre anterior
-    let v = 0; const st = {};
-    for (const o of ops) { const s = st[o.activo] || (st[o.activo] = { u: 0 }); s.u += o.tipo === "venta" ? -o.u : o.u; }
-    for (const [id, s] of Object.entries(st)) {
-      const p = P[id]; if (!p || p.f.length < 2) continue;
-      v += s.u * (p.v[p.v.length - 1] - p.v[p.v.length - 2]);
-    }
-    return v;
-  })();
-  // Saldo real de bitcoin (Kraken + Ledger) en vez del calculado con tus compras
-  const cr = (D.datos.banco || {}).cripto;
-  const real = cr ? Object.values(cr).filter((v) => v && typeof v.btc === "number").reduce((t, v) => t + v.btc, 0) : null;
-  if (real != null && Object.values(cr).some((v) => v && typeof v.btc === "number") && P.btc) {
-    let uCalc = 0; for (const o of ops) if (o.activo === "btc") uCalc += o.tipo === "venta" ? -o.u : o.u;
-    const dif = real - uCalc;
-    serieInv = serieInv.map((v, i) => v + dif * (precioEn("btc", sumarDias(h, i - 30)) || 0));
-    inv = serieInv[serieInv.length - 1];
-    const pb = P.btc; if (pb.v.length >= 2) invAyer += dif * (pb.v[pb.v.length - 1] - pb.v[pb.v.length - 2]);
+  const ops = operaciones(), h = hoy(), real = btcReal();
+  for (let i = 30; i >= 0; i--) { const f = sumarDias(h, -i); serieInv.push(suma(valorActivos(estadoEn(ops, f), f, real))); }
+  porActivo = valorActivos(estadoEn(ops, h), h, real);
+  inv = suma(porActivo);
+  // cambio del último cierre: unidades de hoy × (último precio − el anterior)
+  const fs = Object.values(P).map((p) => p.f[p.f.length - 1]).sort();
+  fechaPrecios = fs.length ? fs[0] : "";
+  const st = estadoEn(ops, h);
+  for (const [id, p] of Object.entries(P)) {
+    if (p.v.length < 2) continue;
+    const u = id === "btc" && real != null ? real : (st[id] || {}).u || 0;
+    invAyer += u * (p.v[p.v.length - 1] - p.v[p.v.length - 2]);
   }
 } catch (e) { error = "No se han podido leer los precios de Panoja."; }
 
-if (D.datos.nueveb) {
-  try { const c = await J(D.datos.nueveb); if (typeof c.valor === "number") cartas = c; } catch (e) { /* 9B aún sin datos */ }
+if (datos.nueveb) {
+  try { const c = await J(datos.nueveb); if (typeof c.valor === "number") cartas = c; } catch (e) { /* 9B aún sin datos */ }
 }
 
-const liq = Number(D.datos.liquidez) || 0;
+const liq = liquidez();
 const total = inv + liq + (cartas ? cartas.valor : 0);
 const cambio = invAyer + (cartas ? cartas.cambio || 0 : 0);
 const serie = serieInv.map((v, i) => {
@@ -126,52 +129,136 @@ const serie = serieInv.map((v, i) => {
   return v + liq + (cs.length ? (j >= 0 ? cs[j] : cs[0]) : 0);
 });
 
+// Mes en curso (de nómina a nómina, igual que la app)
+let mes = null;
+try {
+  const h = hoy(), ym = mesDe(h), t = totalesMes(ym), [ini, fin] = periodoMes(ym);
+  const porCat = {};
+  t.a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA).forEach((x) => { porCat[x.cat] = (porCat[x.cat] || 0) + x.importe; });
+  const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+  const ultimos = t.a.filter((x) => x.cat !== NO_CUENTA && x.fecha <= h).slice(0, 4);
+  const dt = Math.max(1, Math.round((Date.parse(h) - Date.parse(ini)) / 864e5) + 1), dias = Math.round((Date.parse(fin) - Date.parse(ini)) / 864e5) + 1;
+  mes = { ...t, ym, ini, fin, cats, ultimos, dt, dias, hoyGas: t.a.filter((x) => x.fecha === h && x.tipo === "gasto" && x.cat !== NO_CUENTA).reduce((s, x) => s + x.importe, 0) };
+} catch (e) { /* sin apuntes */ }
+
 // ---- dibujar
-const fam = config.widgetFamily || "medium";
+const fam = config.widgetFamily || "large";
 const w = new ListWidget();
 w.backgroundColor = FONDO;
-w.setPadding(14, 16, 12, 16);
+w.setPadding(fam === "large" ? 16 : 13, 16, 12, 16);
 w.url = D.base;
-w.refreshAfterDate = new Date(Date.now() + 3 * 3600 * 1000);
+w.refreshAfterDate = new Date(Date.now() + 2 * 3600 * 1000);
 
-const t = w.addText("Panoja");
-t.font = Font.boldSystemFont(12); t.textColor = ORO;
-w.addSpacer(4);
+function txt(st, s, size, color = TEXTO, peso = "regular") {
+  const t = st.addText(s);
+  t.font = peso === "bold" ? Font.boldSystemFont(size) : peso === "semi" ? Font.semiboldSystemFont(size) : Font.systemFont(size);
+  t.textColor = color; t.minimumScaleFactor = 0.6; t.lineLimit = 1;
+  return t;
+}
+function fila(st, izq, der, colorDer = TEXTO, size = 11) {
+  const r = st.addStack(); r.centerAlignContent();
+  txt(r, izq, size, GRIS); r.addSpacer(); txt(r, der, size, colorDer, "semi");
+  return r;
+}
+function linea(st, W, H) {
+  if (serie.length < 2) return;
+  const dc = new DrawContext(); dc.size = new Size(W, H); dc.opaque = false; dc.respectScreenScale = true;
+  const mn = Math.min(...serie), mx = Math.max(...serie), path = new Path();
+  serie.forEach((v, i) => {
+    const p = new Point((i * W) / (serie.length - 1), H - 3 - (mx > mn ? (v - mn) / (mx - mn) : 0.5) * (H - 6));
+    i ? path.addLine(p) : path.move(p);
+  });
+  dc.addPath(path); dc.setStrokeColor(ORO); dc.setLineWidth(2.5); dc.strokePath();
+  st.addImage(dc.getImage()).imageSize = new Size(W, H);
+}
+function barraMes(st, W) {
+  // gasto + ahorro sobre lo que ha entrado este mes
+  if (!mes || !mes.ing) return;
+  const H = 6, dc = new DrawContext(); dc.size = new Size(W, H); dc.opaque = false; dc.respectScreenScale = true;
+  const g = Math.min(1, mes.gas / mes.ing), a = Math.min(1 - g, Math.max(0, mes.aho) / mes.ing);
+  const rect = (x, wd, c) => { if (wd <= 0) return; const p = new Path(); p.addRoundedRect(new Rect(x, 0, wd, H), 3, 3); dc.addPath(p); dc.setFillColor(c); dc.fillPath(); };
+  rect(0, W, new Color("#24332C")); rect(0, W * g, ROJO); rect(W * g, W * a, AZUL);
+  st.addImage(dc.getImage()).imageSize = new Size(W, H);
+}
+const corto = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+const fCorta = (f) => `${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))}`;
+
+const cab = w.addStack(); cab.centerAlignContent();
+txt(cab, "Panoja", 12, ORO, "bold"); cab.addSpacer();
+if (fam !== "small" && mes) txt(cab, `${fCorta(mes.ini)} – ${fCorta(mes.fin)}`, 10, GRIS);
+w.addSpacer(3);
 
 if (error) {
-  const e = w.addText(error); e.font = Font.systemFont(12); e.textColor = ROJO;
+  txt(w, error, 12, ROJO).lineLimit = 3;
+} else if (fam === "small") {
+  txt(w, eurW(total), 22, TEXTO, "bold");
+  txt(w, signoW(cambio) + " hoy", 11, cambio >= 0 ? VERDE : ROJO, "semi");
+  w.addSpacer(6);
+  linea(w, 130, 28);
+  w.addSpacer();
+  if (mes) { txt(w, `Gastado ${eurW(mes.gas)}`, 10, GRIS); txt(w, `Ahorrado ${eurW(mes.aho)}`, 10, AZUL); }
 } else {
-  const tot = w.addText(eur(total));
-  tot.font = Font.boldSystemFont(fam === "small" ? 22 : 28); tot.textColor = TEXTO; tot.minimumScaleFactor = 0.6;
-  const c = w.addText(signo(cambio) + " último cierre");
-  c.font = Font.mediumSystemFont(11); c.textColor = cambio >= 0 ? VERDE : ROJO;
+  // Patrimonio
+  const top = w.addStack(); top.bottomAlignContent();
+  txt(top, eurW(total), fam === "large" ? 30 : 26, TEXTO, "bold"); top.addSpacer(8);
+  txt(top, signoW(cambio) + " hoy", 11, cambio >= 0 ? VERDE : ROJO, "semi"); top.addSpacer();
+  w.addSpacer(4);
 
-  if (fam !== "small") {
-    w.addSpacer(3);
-    const partes = [`Inversiones ${eur(inv)}`];
-    if (cartas) partes.push(`Cartas ${eur(cartas.valor)}`);
-    if (liq) partes.push(`Liquidez ${eur(liq)}`);
-    const d = w.addText(partes.join(" · "));
-    d.font = Font.systemFont(10); d.textColor = GRIS; d.minimumScaleFactor = 0.7; d.lineLimit = 1;
-  }
-
-  if (serie.length > 1) {
-    w.addSpacer(6);
-    const W = fam === "small" ? 140 : 300, H = fam === "small" ? 34 : 44;
-    const dc = new DrawContext(); dc.size = new Size(W, H); dc.opaque = false; dc.respectScreenScale = true;
-    const mn = Math.min(...serie), mx = Math.max(...serie), path = new Path();
-    serie.forEach((v, i) => {
-      const p = new Point((i * W) / (serie.length - 1), H - 3 - (mx > mn ? (v - mn) / (mx - mn) : 0.5) * (H - 6));
-      i ? path.addLine(p) : path.move(p);
-    });
-    dc.addPath(path); dc.setStrokeColor(ORO); dc.setLineWidth(2.5); dc.strokePath();
-    w.addImage(dc.getImage()).imageSize = new Size(W, H);
+  if (fam === "medium") {
+    const cuerpo = w.addStack(); cuerpo.topAlignContent();
+    const iz = cuerpo.addStack(); iz.layoutVertically(); iz.size = new Size(150, 0);
+    fila(iz, "Inversiones", eurW(inv), TEXTO, 10);
+    fila(iz, "Liquidez", eurW(liq), TEXTO, 10);
+    if (cartas) fila(iz, "Cartas", eurW(cartas.valor), TEXTO, 10);
+    iz.addSpacer(3); linea(iz, 150, 22);
+    cuerpo.addSpacer(14);
+    const de = cuerpo.addStack(); de.layoutVertically();
+    if (mes) {
+      txt(de, "Este mes", 10, ORO, "semi"); de.addSpacer(2);
+      fila(de, "Gastado", eurW(mes.gas), ROJO, 10);
+      fila(de, "Ahorrado", eurW(mes.aho), AZUL, 10);
+      fila(de, "Te queda", eurW(mes.libre), mes.libre >= 0 ? VERDE : ROJO, 10);
+      de.addSpacer(3); barraMes(de, 130);
+    }
+  } else {
+    linea(w, 310, 40);
+    w.addSpacer(8);
+    // Reparto
+    const ids = Object.keys(porActivo).filter((id) => porActivo[id] > 0.5).sort((a, b) => porActivo[b] - porActivo[a]);
+    const partes = ids.map((id) => [nombres[id] || id, porActivo[id]]).concat([["Liquidez", liq]]).concat(cartas ? [["Cartas Pokémon", cartas.valor]] : []);
+    const rep = w.addStack();
+    const c1 = rep.addStack(); c1.layoutVertically(); rep.addSpacer(16); const c2 = rep.addStack(); c2.layoutVertically();
+    partes.forEach(([n, v], i) => { const c = i < Math.ceil(partes.length / 2) ? c1 : c2; c.size = new Size(147, 0); fila(c, n, `${eurW(v)} · ${total ? Math.round((v / total) * 100) : 0}%`, TEXTO, 10); c.addSpacer(1); });
+    w.addSpacer(10);
+    // Mes
+    if (mes) {
+      const m = w.addStack(); m.centerAlignContent();
+      txt(m, "Este mes", 12, ORO, "bold"); m.addSpacer();
+      txt(m, `día ${mes.dt} de ${mes.dias} · hoy ${eurW(mes.hoyGas)}`, 10, GRIS);
+      w.addSpacer(4);
+      const k = w.addStack();
+      const kpi = (n, v, c) => { const s = k.addStack(); s.layoutVertically(); s.size = new Size(77, 0); txt(s, n, 9, GRIS); txt(s, eurW(v), 13, c, "bold"); };
+      kpi("Ingresos", mes.ing, VERDE); kpi("Gastado", mes.gas, ROJO); kpi("Ahorrado", mes.aho, AZUL); kpi("Te queda", mes.libre, mes.libre >= 0 ? TEXTO : ROJO);
+      w.addSpacer(5); barraMes(w, 310);
+      if (mes.cats.length) {
+        w.addSpacer(6);
+        txt(w, mes.cats.slice(0, 3).map(([c, v]) => `${c} ${eurW(v)}`).join(" · "), 10, GRIS);
+      }
+      if (mes.ultimos.length) {
+        w.addSpacer(6);
+        for (const x of mes.ultimos) {
+          const s = x.tipo === "ingreso" ? "+" : x.tipo === "ahorro" ? (x.retiro ? "←" : "→") : "−";
+          fila(w, `${fCorta(x.fecha)}  ${corto(x.nota || x.cat, 26)}`, `${s}${eurW(x.importe, 2)}`, x.tipo === "ingreso" ? VERDE : x.tipo === "ahorro" ? AZUL : TEXTO, 10);
+        }
+      }
+    }
   }
 }
 
 w.addSpacer();
-const pie = w.addText(fechaPrecios ? "Fondos a " + fechaPrecios.split("-").reverse().slice(0, 2).join("/") : "");
-pie.font = Font.systemFont(9); pie.textColor = GRIS;
+const pie = [fechaPrecios ? "Fondos a " + fCorta(fechaPrecios) : "", sinConexion ? "sin conexión: datos guardados" : ""].filter(Boolean).join(" · ");
+txt(w, pie, 8, GRIS);
 
-if (config.runsInWidget) Script.setWidget(w); else await w.presentMedium();
+if (config.runsInWidget) Script.setWidget(w);
+else if (fam === "small") await w.presentSmall(); else if (fam === "medium") await w.presentMedium(); else await w.presentLarge();
 Script.complete();

@@ -182,7 +182,7 @@ def main():
             r = fn()
             if r:
                 nuevo[nombre] = {**r, "fecha": hoy}
-                log(nombre, r)
+                log(f"{nombre}: saldo leído.")  # sin importes: el registro de la Action es público
         except Exception as e:
             fallos += 1
             log(f"{nombre}: error: {e}")

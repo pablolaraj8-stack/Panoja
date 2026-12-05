@@ -340,15 +340,16 @@
     <details class="card plegable">
       <summary><h3>Widget en la pantalla de inicio</h3></summary>
       <div class="form">
-      <p class="muted small">Tu patrimonio total (inversiones + liquidez + cartas de 9B), el cambio del último cierre y la gráfica del último mes. Se actualiza solo.</p>
+      <p class="muted small">Todo de un vistazo: patrimonio, cambio de hoy, reparto (fondos, bitcoin, liquidez, cartas), y tu mes de nómina a nómina: lo gastado, lo ahorrado, lo que te queda, en qué gastas más y los últimos movimientos. El grande lo enseña todo; el mediano, lo principal.</p>
       <ol class="pasos small">
         <li>Instala <b>Scriptable</b> (App Store, gratis).</li>
         <li>Toca <b>Copiar el código</b>.</li>
         <li>En Scriptable: <b>＋</b>, pega el código y llámalo «Panoja».</li>
-        <li>Mantén pulsada la pantalla de inicio → <b>Editar → Añadir widget</b> → Scriptable → tamaño mediano.</li>
+        <li>Mantén pulsada la pantalla de inicio → <b>Editar → Añadir widget</b> → Scriptable → tamaño <b>grande</b> (o mediano).</li>
         <li>Mantén pulsado el widget → <b>Editar widget</b> → Script: <b>Panoja</b>.</li>
       </ol>
       <button id="b-widget" class="btn" type="button">Copiar el código</button>
+      <p class="nota">Solo hay que copiarlo una vez: el widget descarga solo las mejoras de Panoja.</p>
       <textarea id="t-widget" class="hidden" readonly rows="4"></textarea>
       <p class="nota" id="nota-widget"></p>
       </div>
@@ -438,6 +439,7 @@
   </form>
 </dialog>
 
-<script src="app.js"></script>
+<script src="nucleo.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>

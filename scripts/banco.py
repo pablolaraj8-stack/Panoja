@@ -172,6 +172,33 @@ def duplicado(n: dict, existentes: list[dict], recurrentes: list[dict]) -> bool:
     return False
 
 
+PREF_SALDO = ["ITAV", "CLAV", "ITBD", "XPCD", "CLBD", "OPBD", "OTHR"]
+
+
+def leer_saldos(cuentas: list[dict]) -> dict | None:
+    """Saldo de cada cuenta (para que la liquidez de Panoja sea automática). Si falla, no estropea la sincronización."""
+    out = []
+    for c in cuentas:
+        try:
+            bs = eb("GET", f"/accounts/{c['uid']}/balances").get("balances") or []
+        except Exception as e:  # noqa: BLE001
+            log(f"saldo de {c.get('nombre') or c['uid'][:6]}: {e}")
+            continue
+        if not bs:
+            continue
+        bs.sort(key=lambda x: PREF_SALDO.index(x.get("balance_type")) if x.get("balance_type") in PREF_SALDO else 99)
+        a = bs[0].get("balance_amount") or {}
+        try:
+            saldo = round(float(a.get("amount")), 2)
+        except (TypeError, ValueError):
+            continue
+        out.append({"uid": c["uid"], "nombre": c.get("nombre") or "", "moneda": a.get("currency") or c.get("moneda") or "EUR", "saldo": saldo})
+    if not out:
+        return None
+    log(f"saldo leído de {len(out)} cuenta(s).")  # sin importes: el registro de la Action es público
+    return {"fecha": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "cuentas": out}
+
+
 def sincronizar() -> None:
     b = nube_rpc("panoja_banco_get", {"p_token": clave()}) or {}
     if b.get("estado") != "conectado" or not b.get("session_id"):
@@ -214,7 +241,8 @@ def sincronizar() -> None:
             banco_set({"error": msg[:300]})
         raise
     todos_ids = (list(b.get("ids") or []) + vistos)[-3000:]
-    banco_set({"ids": todos_ids, "desde": (hoy - dt.timedelta(days=7)).isoformat(),
+    saldos = leer_saldos(b.get("cuentas") or [])
+    banco_set({**({"saldos": saldos} if saldos else {}), "ids": todos_ids, "desde": (hoy - dt.timedelta(days=7)).isoformat(),
                "ultima": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "error": None}, nuevos)
     log(f"{len(nuevos)} movimiento(s) nuevo(s); {len(vistos) - len(nuevos)} ya estaban apuntados.")
 

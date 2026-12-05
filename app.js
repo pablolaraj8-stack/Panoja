@@ -1,4 +1,10 @@
 "use strict";
+// index.html antiguo en caché sin nucleo.js: recarga una vez para coger la versión nueva
+if (typeof totalesMes !== "function") {
+  if (!sessionStorage.getItem("panoja:recarga")) { sessionStorage.setItem("panoja:recarga", "1"); location.reload(); }
+  throw new Error("Falta nucleo.js");
+}
+sessionStorage.removeItem("panoja:recarga");
 /* Panoja — seguimiento personal del portfolio.
    Precios: data/precios/<id>.json (los descarga la Action cada día).
    Tus datos (movimientos, plan, liquidez): solo en este dispositivo (localStorage). */
@@ -20,18 +26,6 @@ let rango = 0;
 
 // ------------------------------------------------------------ utilidades
 
-function hoy() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-function sumarDias(f, n) {
-  const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-function fechaCorta(f) {
-  const [y, m, d] = f.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: y === new Date().getFullYear() ? undefined : "2-digit" });
-}
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function signo(n, fmt = eur) { return (n > 0 ? "+" : n < 0 ? "−" : "") + fmt.format(Math.abs(n)); }
@@ -52,7 +46,7 @@ function cargar() {
 }
 function sumaCuentas() { return (datos.cuentas || []).reduce((t, c) => t + (Number(c.saldo) || 0), 0); }
 function guardar(repintar = true) {
-  if (Array.isArray(datos.cuentas)) datos.liquidez = Math.round(sumaCuentas() * 100) / 100;
+  if (Array.isArray(datos.cuentas)) datos.liquidez = liquidez();
   datos.actualizado = Date.now();
   try { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
   catch (e) { alert("No se han podido guardar los datos en este dispositivo."); }
@@ -318,7 +312,7 @@ function pintar() {
 function pintarResumen(c) {
   const vacio = !datos.movimientos.length && !datos.plan.length;
   $("#vacio").classList.toggle("hidden", !vacio);
-  const liq = Number(datos.liquidez) || 0;
+  const liq = liquidez();
   const cartas = NB9 ? NB9.valor : 0;
   $("#total").textContent = eur.format(c.valor + liq + cartas);
   const g = c.valor - c.coste;
@@ -347,7 +341,7 @@ function pintarResumen(c) {
   vig.forEach((r) => { obj[r.activo] = (obj[r.activo] || 0) + Number(r.importe) / totPlan; });
   // Reparto de todo el patrimonio: cada parte en € y en % del total.
   // El objetivo (del plan) es sobre las inversiones: la rayita se coloca en su sitio equivalente del total.
-  const liqR = Number(datos.liquidez) || 0, cartasR = NB9 ? NB9.valor : 0;
+  const liqR = liquidez(), cartasR = NB9 ? NB9.valor : 0;
   const totalR = c.valor + liqR + cartasR;
   const filasR = c.filas.filter((x) => x.valor || obj[x.id]).map((x) => ({ nombre: x.corto || x.nombre, v: x.valor, o: obj[x.id], inv: true }));
   if (cartasR) filasR.push({ nombre: "Cartas Pokémon", v: cartasR, color: "#7FD1A8" });
@@ -741,22 +735,34 @@ $("#b-key-ap")?.addEventListener("click", () => { if (NUBE) copiar(NUBE.key, "ap
 $("#b-clave-ap")?.addEventListener("click", () => { if (datos.nube) copiar(datos.nube.token, "Clave copiada."); else alert("Primero activa la sincronización en la nube."); });
 
 // ---- widget de Scriptable
-let WIDGET_SRC = null;
-fetch("widget.js", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).then((t) => { WIDGET_SRC = t; }).catch(() => {});
+// El widget es un cargador pequeño: lleva tus claves y descarga nucleo.js + widget.js de la web en cada actualización.
+// Así, cuando Panoja mejora el widget, no tienes que volver a copiar nada.
 function codigoWidget() {
   const base = location.origin + location.pathname.replace(/[^/]*$/, "");
-  const { movimientos, plan, liquidez, nueveb } = datos;
-  const D = NUBE && datos.nube
-    ? { base, nube: { url: NUBE.url, key: NUBE.key, token: datos.nube.token } }
-    : { base, datos: { movimientos, plan, liquidez, nueveb: nueveb || null } };
-  return `// Panoja — generado ${hoy()}\nconst D = ${JSON.stringify(D)};\n\n${WIDGET_SRC}`;
+  const { vapid, push, nube, ...resto } = datos;
+  const D = NUBE && datos.nube ? { base, nube: { url: NUBE.url, key: NUBE.key, token: datos.nube.token } } : { base, datos: resto };
+  return `// Panoja — widget (se actualiza solo). Generado ${hoy()}. No compartas este código: lleva tu clave.
+const D = ${JSON.stringify(D)};
+const fmP = FileManager.local();
+async function codigoP(n) {
+  const ruta = fmP.joinPath(fmP.documentsDirectory(), "panoja-" + n);
+  try {
+    const r = new Request(D.base + n + "?t=" + Date.now()); r.timeoutInterval = 15;
+    const t = await r.loadString();
+    if (r.response.statusCode === 200 && t.length > 200) { fmP.writeString(ruta, t); return t; }
+  } catch (e) {}
+  return fmP.fileExists(ruta) ? fmP.readString(ruta) : "";
+}
+const NP = await codigoP("nucleo.js"), WP = await codigoP("widget.js");
+if (!NP || !WP) { const w = new ListWidget(); w.addText("Panoja: sin conexión"); Script.setWidget(w); Script.complete(); }
+else await new (Object.getPrototypeOf(async function () {}).constructor)("D", NP + "\\n" + WP)(D);
+`;
 }
 $("#b-widget")?.addEventListener("click", () => {
-  if (!WIDGET_SRC) { alert("Aún no se ha descargado el widget. Comprueba la conexión y vuelve a intentarlo."); return; }
   const code = codigoWidget(), ta = $("#t-widget");
   const mostrar = () => { ta.value = code; ta.classList.remove("hidden"); ta.focus(); ta.select(); alert("No se ha podido copiar solo: el código está seleccionado en el recuadro, cópialo a mano."); };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(code).then(() => { ta.classList.add("hidden"); alert("Código copiado. Pégalo en Scriptable."); }, mostrar);
+    navigator.clipboard.writeText(code).then(() => { ta.classList.add("hidden"); alert("Código copiado. Pégalo en Scriptable (sustituye al anterior)."); }, mostrar);
   } else mostrar();
 });
 
@@ -861,7 +867,7 @@ function pintarRenta(c) {
 // ------------------------------------------------------------ objetivos, emergencia, caída
 
 function baseObjetivo(c, base) {
-  const liq = Number(datos.liquidez) || 0;
+  const liq = liquidez();
   return base === "inversiones" ? c.valor : base === "liquidez" ? liq : c.valor + liq;
 }
 function mesesHasta(actual, meta, C, R) {
@@ -895,7 +901,7 @@ function pintarObjetivos(c) {
 function pintarEmergencia() {
   const f = $("#c-emerg");
   const med = mediasMensuales();
-  const g = Number(datos.gastosMes) || (med ? Math.round(med.gas) : 0), mo = Number(datos.mesesEmergencia) || 6, liq = Number(datos.liquidez) || 0;
+  const g = Number(datos.gastosMes) || (med ? Math.round(med.gas) : 0), mo = Number(datos.mesesEmergencia) || 6, liq = liquidez();
   const ig = f.querySelector("[name=gastos]");
   if (document.activeElement !== ig) { ig.value = Number(datos.gastosMes) || ""; ig.placeholder = med ? `${Math.round(med.gas)} (tu media)` : ""; }
   if (document.activeElement !== f.querySelector("[name=meses]")) f.querySelector("[name=meses]").value = mo;
@@ -1028,7 +1034,7 @@ function escenariosPiso(p) {
 
 function pintarPiso(c) {
   const p = pisoDef(), f = $("#f-piso");
-  const ahorroAuto = Math.round(c.valor + (Number(datos.liquidez) || 0)), mesAuto = aportacionMensual();
+  const ahorroAuto = Math.round(c.valor + liquidez()), mesAuto = aportacionMensual();
   for (const k of ["precio", "edad", "brutos", "netos", "interes", "plazo"]) if (document.activeElement !== f[k]) f[k].value = p[k];
   f.tipo.value = p.tipo; f.compradores.value = String(p.compradores);
   if (document.activeElement !== f.ahorro) { f.ahorro.value = p.ahorro ?? ""; f.ahorro.placeholder = `${ahorroAuto} (Panoja)`; }
@@ -1082,7 +1088,7 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-obj-piso]");
   if (!t) return;
   const c = cartera(), p = pisoDef();
-  const pp = { ...p, ahorro: p.ahorro ?? Math.round(c.valor + (Number(datos.liquidez) || 0)) };
+  const pp = { ...p, ahorro: p.ahorro ?? Math.round(c.valor + liquidez()) };
   const esc1 = escenariosPiso(pp).E.find((x) => x.id === t.dataset.objPiso);
   const nombre = `Piso · ${esc1.nombre}`;
   datos.objetivos = (datos.objetivos || []).filter((o) => !o.nombre.startsWith("Piso · "));
@@ -1135,13 +1141,17 @@ function pintarAyudas() {
 // ------------------------------------------------------------ cuentas y liquidez
 
 function pintarCuentas() {
-  const cs = datos.cuentas || [];
-  $("#lista-cuentas").innerHTML = cs.map((c) => `<div class="mov"><div class="izq"><div class="t">${esc(c.nombre)}</div>
-      <div class="muted small">${Number(c.tae) ? `${String(c.tae).replace(".", ",")} % TAE · ≈ ${eur.format(c.saldo * c.tae / 100 / 12)}/mes` : "sin intereses"}</div></div>
+  const cs = datos.cuentas || [], auto = cuentasAuto();
+  const filasAuto = auto.map((c) => `<div class="mov"><div class="izq"><div class="t">${esc(c.nombre)}<span class="tag" style="color:var(--verde)">automático</span></div>
+      <div class="muted small">Se actualiza solo cada mañana${c.fecha ? ` · ${esc(fechaCorta(c.fecha.slice(0, 10)))}` : ""}</div></div>
+      <b>${eur.format(c.saldo)}</b></div>`).join("");
+  $("#lista-cuentas").innerHTML = filasAuto + cs.map((c) => { const sust = cuentaSustituida(c, auto);
+    return `<div class="mov"${sust ? ' style="opacity:.45"' : ""}><div class="izq"><div class="t">${esc(c.nombre)}</div>
+      <div class="muted small">${sust ? "No se suma: la sustituye el saldo automático" : Number(c.tae) ? `${String(c.tae).replace(".", ",")} % TAE · ≈ ${eur.format(c.saldo * c.tae / 100 / 12)}/mes` : "sin intereses"}</div></div>
       <div style="display:flex;align-items:center"><input class="cuenta-saldo" type="number" step="0.01" inputmode="decimal" value="${c.saldo}" data-saldo="${esc(c.id)}"> <span class="muted" style="margin-left:4px">€</span>
-      <button class="x" type="button" data-quitar-cuenta="${esc(c.id)}">✕</button></div></div>`).join("");
-  const anual = cs.reduce((t, c) => t + (Number(c.saldo) || 0) * (Number(c.tae) || 0) / 100, 0);
-  $("#intereses").innerHTML = cs.length ? `Total: <b>${eur.format(sumaCuentas())}</b>${anual ? ` · intereses ≈ ${eur.format(anual)}/año (te retienen un 19 % y van a la base del ahorro de la Renta)` : ""}` : "";
+      <button class="x" type="button" data-quitar-cuenta="${esc(c.id)}">✕</button></div></div>`; }).join("");
+  const anual = cs.filter((c) => !cuentaSustituida(c, auto)).reduce((t, c) => t + (Number(c.saldo) || 0) * (Number(c.tae) || 0) / 100, 0);
+  $("#intereses").innerHTML = cs.length || auto.length ? `Total: <b>${eur.format(liquidez())}</b>${anual ? ` · intereses ≈ ${eur.format(anual)}/año (te retienen un 19 % y van a la base del ahorro de la Renta)` : ""}` : "";
 }
 $("#f-cuenta")?.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -1164,25 +1174,7 @@ document.addEventListener("click", (e) => {
 
 // ------------------------------------------------------------ gastos e ingresos
 
-const CATS_BASE = {
-  gasto: ["Vivienda", "Comida", "Transporte", "Ocio", "Suscripciones", "Compras", "Cartas", "Salud", "Formación", "Viajes", "Regalos", "Traspasos", "Otros"],
-  ingreso: ["Nómina", "Ventas", "Extra", "Traspasos", "Otros"],
-  ahorro: ["Inversión", "Hucha", "Fondo de emergencia", "Piso", "Otros"],
-};
 const NOMBRE_TIPO = { gasto: "Gastos", ingreso: "Ingresos", ahorro: "Ahorro" };
-// "Traspasos": dinero que mueves entre tus propias cuentas; no cuenta como gasto, ingreso ni ahorro.
-// "Ahorro": lo que apartas (inversiones, hucha, fondo de emergencia). Si vuelve a tu cuenta, es una retirada y resta.
-const NO_CUENTA = "Traspasos";
-// Categorías = las de serie (menos las que ocultes) + las tuyas. "Otros" siempre queda, al final.
-function catsDe(tipo) {
-  const ocultas = (datos.catsOcultas || {})[tipo] || [], propias = (datos.catsPropias || {})[tipo] || [];
-  const l = CATS_BASE[tipo].filter((k) => k !== "Otros" && !ocultas.includes(k)).concat(propias.filter((k) => k !== "Otros"));
-  return [...new Set(l), "Otros"];
-}
-const CATS = { get gasto() { return catsDe("gasto"); }, get ingreso() { return catsDe("ingreso"); }, get ahorro() { return catsDe("ahorro"); } };
-// Sentido del dinero: "out" sale de tu cuenta (gasto o apartas), "in" entra (ingreso o retiras ahorro)
-const sentidoDe = (x) => (x.sentido || (x.tipo === "ingreso" || x.retiro ? "in" : "out"));
-const tipoBase = (sent) => (sent === "in" ? "ingreso" : "gasto");
 const PALETA = ["#E07A5F", "#3D9970", "#C9A227", "#6C8EBF", "#D16BA5", "#8E7DBE", "#5BC0BE", "#E4A672", "#9BC53D", "#FF8C61"];
 function colorCat(k) { if (COLOR_CAT[k]) return COLOR_CAT[k]; let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETA[h % PALETA.length]; }
 function nuevaCategoria(tipo) {
@@ -1198,69 +1190,6 @@ function nuevaCategoria(tipo) {
 }
 let gMes = hoy().slice(0, 7), gTipo = "gasto", gCat = null, verRecFin = false;
 
-function mesTexto(ym) { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("es-ES", { month: "long", year: "numeric" }); }
-function mesMas(ym, n) { let [y, m] = ym.split("-").map(Number); m += n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return `${y}-${String(m).padStart(2, "0")}`; }
-function finMes(ym) { const [y, m] = ym.split("-").map(Number); return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; }
-
-// Apuntes de un mes: los sueltos + los fijos que tocan ese mes (hasta hoy)
-// Apuntes que llegan de fuera (banco y Apple Pay): no se tocan; tus cambios van aparte
-function externos() {
-  const borr = new Set(datos.extBorrados || []), cats = datos.extCats || {};
-  return (datos.externos || []).filter((x) => x && x.fecha && !borr.has(x.id)).map((x) => {
-    const c = cats[x.id], sent = x.tipo === "ingreso" ? "in" : "out";
-    let tipo = tipoBase(sent), cat = "Otros";
-    if (c) { tipo = (datos.extTipos || {})[x.id] || tipo; cat = c; }
-    else { const g = clasificar(x.comercio, sent); if (g) ({ tipo, cat } = g); }
-    const imp = (datos.extImportes || {})[x.id];
-    return { ...x, importe: imp ?? x.importe, importeBanco: imp != null ? x.importe : null, tipo, sentido: sent, retiro: tipo === "ahorro" && sent === "in", ext: true, auto: true, revisado: !!c, cat, nota: x.comercio || "" };
-  });
-}
-// Tu mes va de nómina a nómina: si la nómina llega a final de mes (a partir del día que elijas),
-// ella y todo lo que apuntes desde ese día cuentan para el mes siguiente
-function diaNomina() { const d = datos.diaNomina; return d === 0 ? 0 : Number(d) || 25; }
-function corteNomina(lista) {
-  const dn = diaNomina(); if (!dn) return null;
-  return lista.filter((x) => x.tipo === "ingreso" && x.cat === "Nómina" && Number(x.fecha.slice(8, 10)) >= dn).map((x) => x.fecha).sort()[0] || null;
-}
-// Mes en el que cuenta una fecha (para saltar al mes correcto al apuntar)
-function mesDe(fecha) {
-  const ym = fecha.slice(0, 7), c = corteNomina(apuntesDelCalendario(ym));
-  return c && fecha >= c ? mesMas(ym, 1) : ym;
-}
-function apuntesMes(ym) {
-  const cal = apuntesDelCalendario(ym), prev = apuntesDelCalendario(mesMas(ym, -1));
-  const corte = corteNomina(cal), cortePrev = corteNomina(prev);
-  return cal.filter((x) => !corte || x.fecha < corte)
-    .concat(cortePrev ? prev.filter((x) => x.fecha >= cortePrev).map((x) => ({ ...x, adelantada: true })) : [])
-    .sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
-}
-// Días que abarca tu mes (de nómina a nómina si está activado)
-function periodoMes(ym) {
-  const corte = corteNomina(apuntesDelCalendario(ym)), cortePrev = corteNomina(apuntesDelCalendario(mesMas(ym, -1)));
-  return [cortePrev || `${ym}-01`, corte ? sumarDias(corte, -1) : finMes(ym)];
-}
-function textoPeriodo(ym) {
-  const [a, b] = periodoMes(ym);
-  return a === `${ym}-01` && b === finMes(ym) ? "" : `${fechaCorta(a)} – ${fechaCorta(b)}`;
-}
-function apuntesDelCalendario(ym) {
-  const h = hoy(), out = (datos.dinero || []).filter((x) => x.fecha.startsWith(ym)).concat(externos().filter((x) => x.fecha.startsWith(ym)));
-  for (const r of datos.recurrentes || []) {
-    const [y, m] = ym.split("-").map(Number);
-    const dia = Math.min(Number(r.dia) || 1, new Date(y, m, 0).getDate());
-    const f = `${ym}-${String(dia).padStart(2, "0")}`;
-    if (f < r.desde || (r.hasta && f > r.hasta) || f > h || (r.omitidas || []).includes(f)) continue;
-    out.push({ id: `rec:${r.id}:${f}`, rec: r.id, fecha: f, tipo: r.tipo, importe: r.importe, cat: r.cat, nota: r.nota });
-  }
-  return out;
-}
-function totalesMes(ym) {
-  const a = apuntesMes(ym);
-  const suma = (tipo) => a.filter((x) => x.tipo === tipo && x.cat !== NO_CUENTA).reduce((t, x) => t + (x.retiro ? -x.importe : x.importe), 0);
-  const ing = suma("ingreso"), gas = suma("gasto"), aho = suma("ahorro");
-  // aho: lo que has apartado de verdad; libre: lo que te ha sobrado y sigue en la cuenta
-  return { a, ing, gas, aho, libre: ing - gas - aho, tasa: ing ? aho / ing : null };
-}
 // Media de los últimos meses completos con apuntes (para el fondo de emergencia y el piso)
 function mediasMensuales(n = 3) {
   const ms = [];
@@ -1272,46 +1201,6 @@ function invertidoMes(ops, ym) {
   return ops.filter((o) => o.fecha.startsWith(ym)).reduce((t, o) => t + (o.tipo === "venta" ? -o.importe : o.importe), 0);
 }
 
-// ---- categorías automáticas para los pagos con Apple Pay
-const PALABRAS = {
-  Comida: ["mercadona", "carrefour", "lidl", "aldi", "alcampo", "eroski", "hipercor", "supercor", "ahorramas", "ahorramás", "dia ", "dia%", "consum", "bm ", "glovo", "just eat", "uber eats", "mcdonald", "burger king", "kfc", "telepizza", "domino", "starbucks", "foster", "goiko", "100 montaditos", "vips", "restaurante", "cafeter", "panader", "bar ", "taberna"],
-  Transporte: ["renfe", "metro de madrid", "metro ", "emt", "crtm", "cabify", "uber", "bolt", "freenow", "free now", "repsol", "cepsa", "galp", "shell", "bp ", "parking", "aparcamiento", "iryo", "ouigo", "blablacar", "alsa", "taxi"],
-  Suscripciones: ["netflix", "spotify", "apple.com", "icloud", "hbo", "disney", "prime video", "amazon prime", "youtube", "chatgpt", "openai", "anthropic", "claude", "playstation", "xbox", "nintendo", "dazn", "movistar plus"],
-  Compras: ["amazon", "zara", "primark", "decathlon", "ikea", "mediamarkt", "media markt", "fnac", "aliexpress", "shein", "el corte ingl", "pull&bear", "bershka", "h&m", "leroy merlin", "action ", "tiger"],
-  Cartas: ["cardmarket", "pokemon", "pokémon", "tcg", "game ", "juegos de mesa", "tcgplayer"],
-  Salud: ["farmacia", "dentist", "clinica", "clínica", "fisio", "gimnasio", "basic fit", "basic-fit", "altafit", "mcfit", "sanitas", "adeslas"],
-  Ocio: ["cine", "yelmo", "cinesa", "kinepolis", "ticketmaster", "entradas", "steam", "teatro", "museo", "bowling", "escape"],
-  Viajes: ["ryanair", "iberia", "vueling", "air europa", "easyjet", "booking", "airbnb", "hotel", "hostal"],
-  Formación: ["uoc", "udemy", "coursera", "domestika", "libreria", "librería", "casa del libro"],
-  Vivienda: ["endesa", "iberdrola", "naturgy", "totalenergies", "movistar", "vodafone", "orange", "digi", "yoigo", "pepephone", "canal de isabel", "lowi", "o2 "],
-};
-const PALABRAS_ING = {
-  Nómina: ["nomina", "nómina", "salary", "salario", "swatch", "payroll"],
-  Ventas: ["vinted", "wallapop", "cardmarket", "ebay", "milanuncios"],
-};
-const PALABRAS_AHORRO = {
-  Inversión: ["myinvestor", "trade republic", "kraken", "indexa", "finizens", "degiro", "interactive brokers", "bitpanda", "coinbase", "binance"],
-  Hucha: ["pocket", "hucha", "savings", "vault", "flexible cash", "cuenta remunerada"],
-};
-const PALABRAS_TRASPASO = ["top-up", "top up", "recarga", "to eur", "exchanged to", "transferencia propia", "traspaso"];
-const normCom = (c) => String(c || "").toLowerCase().replace(/\s+/g, " ").trim();
-// Reglas: "comercio" → "Cat" o "ahorro|Cat" (las de dinero que entra llevan "+" delante)
-const claveRegla = (n, sent) => (sent === "in" ? "+" : "") + n;
-const valorRegla = (tipo, cat) => (tipo === "ahorro" ? "ahorro|" + cat : cat);
-function leerRegla(v, sent) { if (!v) return null; const [a, b] = v.split("|"); return b ? { tipo: a, cat: b } : { tipo: tipoBase(sent), cat: a }; }
-// Devuelve { tipo, cat } para un movimiento según el comercio y si entra o sale dinero
-function clasificar(comercio, sent = "out") {
-  const n = normCom(comercio);
-  if (!n) return null;
-  const r = leerRegla((datos.reglasCat || {})[claveRegla(n, sent)], sent);
-  if (r && CATS[r.tipo] && CATS[r.tipo].includes(r.cat)) return r;
-  const t = n + " ";
-  for (const [cat, ps] of Object.entries(PALABRAS_AHORRO)) if (ps.some((p) => t.includes(p)) && CATS.ahorro.includes(cat)) return { tipo: "ahorro", cat };
-  const base = tipoBase(sent);
-  if (PALABRAS_TRASPASO.some((p) => t.includes(p)) && CATS[base].includes(NO_CUENTA)) return { tipo: base, cat: NO_CUENTA };
-  for (const [cat, ps] of Object.entries(sent === "in" ? PALABRAS_ING : PALABRAS)) if (ps.some((p) => t.includes(p)) && CATS[base].includes(cat)) return { tipo: base, cat };
-  return null;
-}
 // Una vez: lo que antes marcaste como Traspasos hacia inversiones o hucha pasa a Ahorro
 function migrarAhorro() {
   if (datos.migAhorro) return;
@@ -1696,7 +1585,7 @@ function pintarMes(c) {
     rows.push(`<div class="kv"><span>Has apartado</span><span class="${g.aho < 0 ? "neg" : "aho"}">${eur0.format(g.aho)}</span></div>`);
     if (g.tasa != null) rows.push(`<div class="kv"><span>Tasa de ahorro</span><span class="${claseSigno(g.tasa)}">${pct.format(g.tasa)}</span></div>`);
   }
-  const viejas = (datos.cuentas || []).filter((x) => !x.revisado || x.revisado < `${hoy().slice(0, 7)}-01`);
+  const viejas = (datos.cuentas || []).filter((x) => !cuentaSustituida(x)).filter((x) => !x.revisado || x.revisado < `${hoy().slice(0, 7)}-01`);
   if (viejas.length) rows.push(`<p class="nota">¿Siguen igual tus saldos? Revisa ${viejas.map((x) => esc(x.nombre)).join(", ")} en Ajustes.</p>`);
   $("#mes-res").innerHTML = rows.join("");
 }
