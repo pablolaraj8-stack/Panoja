@@ -172,6 +172,19 @@ def duplicado(n: dict, existentes: list[dict], recurrentes: list[dict]) -> bool:
     return False
 
 
+def movimientos_cuenta(uid: str, desde: str):
+    ck = None
+    for _ in range(80):
+        q = {"date_from": desde, "transaction_status": "BOOK"}
+        if ck:
+            q["continuation_key"] = ck
+        r = eb("GET", f"/accounts/{uid}/transactions", query=q)
+        yield from r.get("transactions") or []
+        ck = r.get("continuation_key")
+        if not ck:
+            break
+
+
 PREF_SALDO = ["ITAV", "CLAV", "ITBD", "XPCD", "CLBD", "OPBD", "OTHR"]
 
 
@@ -215,24 +228,36 @@ def sincronizar() -> None:
     hoy = dt.date.today()
     desde = b.get("desde") or (hoy - dt.timedelta(days=60)).isoformat()
     nuevos, vistos = [], []
+    # De qué cuenta es cada movimiento (para apartar las cuentas compartidas). La primera vez se rellena hacia atrás.
+    ids_cuenta = {k: list(v) for k, v in (b.get("idsCuenta") or {}).items()}
     try:
+        if not b.get("mapaCuentas"):
+            for c in b.get("cuentas") or []:
+                l = ids_cuenta.setdefault(c["uid"], [])
+                for dias in (400, 89):  # pasados 5 min del permiso, el banco solo deja ver ~90 días
+                    try:
+                        for t in movimientos_cuenta(c["uid"], (hoy - dt.timedelta(days=dias)).isoformat()):
+                            n = a_apunte(t)
+                            if n and n["id"] not in l:
+                                l.append(n["id"])
+                        break
+                    except RuntimeError as e:
+                        log(f"historial de {dias} días no disponible: {str(e)[:120]}")
+            log("movimientos asignados a su cuenta.")
         for c in b.get("cuentas") or []:
-            ck = None
-            for _ in range(50):
-                q = {"date_from": desde, "transaction_status": "BOOK"}
-                if ck:
-                    q["continuation_key"] = ck
-                r = eb("GET", f"/accounts/{c['uid']}/transactions", query=q)
-                for t in r.get("transactions") or []:
-                    n = a_apunte(t)
-                    if not n or not n["fecha"] or n["id"] in ids:
-                        continue
-                    ids.add(n["id"]); vistos.append(n["id"])
-                    if not duplicado(n, existentes, recurrentes):
-                        nuevos.append(n)
-                ck = r.get("continuation_key")
-                if not ck:
-                    break
+            l = ids_cuenta.setdefault(c["uid"], [])
+            for t in movimientos_cuenta(c["uid"], desde):
+                n = a_apunte(t)
+                if not n or not n["fecha"]:
+                    continue
+                if n["id"] not in l:
+                    l.append(n["id"])
+                if n["id"] in ids:
+                    continue
+                n["cuenta"] = c["uid"]
+                ids.add(n["id"]); vistos.append(n["id"])
+                if not duplicado(n, existentes, recurrentes):
+                    nuevos.append(n)
     except RuntimeError as e:
         msg = str(e)
         if any(x in msg for x in ("401", "403", "EXPIRED", "expired", "Session")):
@@ -242,7 +267,7 @@ def sincronizar() -> None:
         raise
     todos_ids = (list(b.get("ids") or []) + vistos)[-3000:]
     saldos = leer_saldos(b.get("cuentas") or [])
-    banco_set({**({"saldos": saldos} if saldos else {}), "ids": todos_ids, "desde": (hoy - dt.timedelta(days=7)).isoformat(),
+    banco_set({**({"saldos": saldos} if saldos else {}), "idsCuenta": {k: v[-3000:] for k, v in ids_cuenta.items()}, "mapaCuentas": True, "ids": todos_ids, "desde": (hoy - dt.timedelta(days=7)).isoformat(),
                "ultima": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "error": None}, nuevos)
     log(f"{len(nuevos)} movimiento(s) nuevo(s); {len(vistos) - len(nuevos)} ya estaban apuntados.")
 

@@ -229,7 +229,7 @@
     <details class="card plegable">
       <summary><h3>Cuentas y liquidez</h3></summary>
       <form id="f-cuenta" class="form">
-      <p class="muted small">Tu dinero disponible: cuenta nómina, cuenta remunerada, fondo de emergencia… Actualiza el saldo cuando cambie.</p>
+      <p class="muted small">Tu dinero disponible: cuenta nómina, cuenta remunerada, fondo de emergencia… Las del banco se actualizan solas. Toca <b>Compartida</b> en la cuenta que tienes con tu pareja: irá aparte y no sumará a tu liquidez, a tu patrimonio ni a tus gastos.</p>
       <div id="lista-cuentas"></div>
       <div class="fila">
         <label>Nombre<input name="nombre" placeholder="Trade Republic" required></label>
@@ -246,7 +246,9 @@
     <details class="card plegable">
       <summary><h3>Cartas de 9Bolsillos</h3></summary>
       <form id="f-9b" class="form">
-      <p class="muted small">Suma el valor de tu colección al patrimonio. En 9B ve a Ajustes → Widget → <b>Copiar el código</b> y pégalo aquí (vale el código entero o solo la dirección).</p>
+      <p class="muted small">Muestra el valor de tu colección junto a tus activos. En 9B ve a Ajustes → Widget → <b>Copiar el código</b> y pégalo aquí (vale el código entero o solo la dirección).</p>
+      <label class="check"><input type="checkbox" id="i-cartas-suman"> Sumar las cartas al patrimonio y al gráfico</label>
+      <p class="nota" style="margin-top:2px">Desmarcado: las ves aparte (en Inversiones, en el reparto y en el widget), pero no cuentan en el total, porque su precio de mercado no es dinero que tengas.</p>
       <label>Código o dirección del widget<input name="url" autocomplete="off" placeholder="https://…/w/….json"></label>
       <div id="estado-9b" class="muted small" style="margin:-4px 0 10px"></div>
       <div class="fila">
@@ -439,7 +441,7 @@
   </form>
 </dialog>
 
-<script src="nucleo.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="nucleo.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>

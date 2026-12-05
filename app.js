@@ -313,8 +313,8 @@ function pintarResumen(c) {
   const vacio = !datos.movimientos.length && !datos.plan.length;
   $("#vacio").classList.toggle("hidden", !vacio);
   const liq = liquidez();
-  const cartas = NB9 ? NB9.valor : 0;
-  $("#total").textContent = eur.format(c.valor + liq + cartas);
+  const cartas = NB9 ? NB9.valor : 0, comun = liquidezComun();
+  $("#total").textContent = eur.format(c.valor + liq + (cartasSuman() ? cartas : 0));
   const g = c.valor - c.coste;
   $("#ganancia").className = "ganancia " + claseSigno(g);
   $("#ganancia").innerHTML = c.coste ? `${signo(g)} (${signo(g / c.coste, pct)}) <span class="muted" style="font-weight:400">· invertido ${eur0.format(c.coste)}</span>` : "";
@@ -322,7 +322,8 @@ function pintarResumen(c) {
   const partes = [];
   if (c.coste) partes.push(`Último cierre: <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
   if (liq) partes.push(`Liquidez ${eur0.format(liq)}`);
-  if (NB9) partes.push(`Cartas ${eur0.format(cartas)}`);
+  if (NB9) partes.push(`Cartas ${eur0.format(cartas)}${cartasSuman() ? "" : " aparte"}`);
+  if (comun) partes.push(`En común ${eur0.format(comun)} aparte`);
   $("#dia").innerHTML = partes.join(" · ");
   const t = tir(c.ops, c.valor, c.h), anos = anosDesde(c.ops);
   $("#tir").innerHTML = t != null && anos >= 0.25
@@ -341,11 +342,15 @@ function pintarResumen(c) {
   vig.forEach((r) => { obj[r.activo] = (obj[r.activo] || 0) + Number(r.importe) / totPlan; });
   // Reparto de todo el patrimonio: cada parte en € y en % del total.
   // El objetivo (del plan) es sobre las inversiones: la rayita se coloca en su sitio equivalente del total.
-  const liqR = liquidez(), cartasR = NB9 ? NB9.valor : 0;
-  const totalR = c.valor + liqR + cartasR;
+  const liqR = liquidez(), cartasR = NB9 ? NB9.valor : 0, comunR = liquidezComun();
+  const totalR = c.valor + liqR + (cartasSuman() ? cartasR : 0);
   const filasR = c.filas.filter((x) => x.valor || obj[x.id]).map((x) => ({ nombre: x.corto || x.nombre, v: x.valor, o: obj[x.id], inv: true }));
-  if (cartasR) filasR.push({ nombre: "Cartas Pokémon", v: cartasR, color: "#7FD1A8" });
+  if (cartasR && cartasSuman()) filasR.push({ nombre: "Cartas Pokémon", v: cartasR, color: "#7FD1A8" });
   if (liqR) filasR.push({ nombre: "Liquidez", v: liqR, color: "#8FA399" });
+  // Aparte: se ven, pero no forman parte del total
+  const aparte = [];
+  if (cartasR && !cartasSuman()) aparte.push(["Cartas Pokémon", cartasR, "valor de mercado en 9B"]);
+  if (comunR) aparte.push(["Ahorro en común", comunR, "cuentas compartidas"]);
   $("#reparto").innerHTML = totalR ? filasR.map((x) => {
     const parte = x.v / totalR, enInv = c.valor ? x.v / c.valor : 0;
     const marca = x.o != null ? x.o * (c.valor / totalR) : null;
@@ -357,7 +362,9 @@ function pintarResumen(c) {
       <div class="barra"><i style="width:${(parte * 100).toFixed(1)}%${x.color ? `;background:${x.color}` : ""}"></i>${marca != null ? `<b style="left:calc(${(marca * 100).toFixed(1)}% - 1px)"></b>` : ""}</div>
       ${sub ? `<div class="muted small" style="margin-top:3px">${sub}</div>` : ""}
     </div>`;
-  }).join("") + (totPlan ? `<p class="muted small">Los % son sobre todo tu patrimonio. La rayita blanca marca dónde debería estar cada fondo según tu aportación mensual.</p>` : "")
+  }).join("")
+    + (aparte.length ? `<p class="muted small" style="margin:12px 0 4px">Aparte (no suman al total)</p>` + aparte.map(([n, v, d]) => `<div class="rep-cab" style="margin-bottom:6px"><span>${esc(n)} <span class="muted small">· ${esc(d)}</span></span><b>${eur0.format(v)}</b></div>`).join("") : "")
+    + (totPlan ? `<p class="muted small">Los % son sobre todo tu patrimonio. La rayita blanca marca dónde debería estar cada fondo según tu aportación mensual.</p>` : "")
     : `<p class="muted small">Sin datos todavía.</p>`;
 }
 
@@ -425,11 +432,11 @@ function cartasEn() {
 function pintarGrafico(s) {
   const el = $("#grafico");
   if (rango) { const desde = sumarDias(hoy(), -rango); s = s.filter((p) => p.f >= desde); }
-  const conCartas = datos.graficoCartas !== false && Object.keys(datos.cartas || {}).length > 0;
+  const conCartas = cartasSuman() && datos.graficoCartas !== false && Object.keys(datos.cartas || {}).length > 0;
   const cEn = cartasEn();
   s = s.map((p) => { const ca = conCartas ? cEn(p.f) : 0; return { ...p, cartas: ca, total: p.valor + ca }; });
   const hayCartas = s.some((p) => p.cartas > 0);
-  $("#l-cartas").classList.toggle("hidden", !Object.keys(datos.cartas || {}).length);
+  $("#l-cartas").classList.toggle("hidden", !cartasSuman() || !Object.keys(datos.cartas || {}).length);
   $("#l-cartas").classList.toggle("off", !conCartas);
   if (s.length < 2) { el.innerHTML = `<p class="muted small" style="padding-top:70px;text-align:center">El gráfico aparecerá cuando haya movimientos.</p>`; return; }
   const W = el.clientWidth || 340, H = el.clientHeight || 190, pad = 6;
@@ -1142,17 +1149,29 @@ function pintarAyudas() {
 
 function pintarCuentas() {
   const cs = datos.cuentas || [], auto = cuentasAuto();
-  const filasAuto = auto.map((c) => `<div class="mov"><div class="izq"><div class="t">${esc(c.nombre)}<span class="tag" style="color:var(--verde)">automático</span></div>
-      <div class="muted small">Se actualiza solo cada mañana${c.fecha ? ` · ${esc(fechaCorta(c.fecha.slice(0, 10)))}` : ""}</div></div>
-      <b>${eur.format(c.saldo)}</b></div>`).join("");
+  if ($("#i-cartas-suman")) $("#i-cartas-suman").checked = cartasSuman();
+  const btnComp = (c) => `<button type="button" class="chip-comp${esCompartida(c) ? " on" : ""}" data-compartida="${esc(c.id)}">${esCompartida(c) ? "Compartida ✓" : "Compartida"}</button>`;
+  const filasAuto = auto.map((c) => `<div class="mov"${esCompartida(c) ? ' style="opacity:.6"' : ""}><div class="izq"><div class="t">${esc(c.nombre)}<span class="tag" style="color:var(--verde)">automático</span></div>
+      <div class="muted small">${esCompartida(c) ? "Aparte: no suma a tu liquidez ni a tus gastos" : `Se actualiza solo cada mañana${c.fecha ? ` · ${esc(fechaCorta(c.fecha.slice(0, 10)))}` : ""}`}</div></div>
+      <div style="display:flex;align-items:center;gap:8px">${btnComp(c)}<b>${eur.format(c.saldo)}</b></div></div>`).join("");
   $("#lista-cuentas").innerHTML = filasAuto + cs.map((c) => { const sust = cuentaSustituida(c, auto);
     return `<div class="mov"${sust ? ' style="opacity:.45"' : ""}><div class="izq"><div class="t">${esc(c.nombre)}</div>
-      <div class="muted small">${sust ? "No se suma: la sustituye el saldo automático" : Number(c.tae) ? `${String(c.tae).replace(".", ",")} % TAE · ≈ ${eur.format(c.saldo * c.tae / 100 / 12)}/mes` : "sin intereses"}</div></div>
-      <div style="display:flex;align-items:center"><input class="cuenta-saldo" type="number" step="0.01" inputmode="decimal" value="${c.saldo}" data-saldo="${esc(c.id)}"> <span class="muted" style="margin-left:4px">€</span>
+      <div class="muted small">${sust ? "No se suma: la sustituye el saldo automático" : esCompartida(c) ? "Aparte: compartida, no suma a tu liquidez" : Number(c.tae) ? `${String(c.tae).replace(".", ",")} % TAE · ≈ ${eur.format(c.saldo * c.tae / 100 / 12)}/mes` : "sin intereses"}</div></div>
+      <div style="display:flex;align-items:center">${sust ? "" : btnComp(c)}<input class="cuenta-saldo" type="number" step="0.01" inputmode="decimal" value="${c.saldo}" data-saldo="${esc(c.id)}"> <span class="muted" style="margin-left:4px">€</span>
       <button class="x" type="button" data-quitar-cuenta="${esc(c.id)}">✕</button></div></div>`; }).join("");
   const anual = cs.filter((c) => !cuentaSustituida(c, auto)).reduce((t, c) => t + (Number(c.saldo) || 0) * (Number(c.tae) || 0) / 100, 0);
-  $("#intereses").innerHTML = cs.length || auto.length ? `Total: <b>${eur.format(liquidez())}</b>${anual ? ` · intereses ≈ ${eur.format(anual)}/año (te retienen un 19 % y van a la base del ahorro de la Renta)` : ""}` : "";
+  const comun = liquidezComun();
+  $("#intereses").innerHTML = cs.length || auto.length ? `Tuya: <b>${eur.format(liquidez())}</b>${comun ? ` · en común: <b>${eur.format(comun)}</b>` : ""}${anual ? ` · intereses ≈ ${eur.format(anual)}/año (te retienen un 19 % y van a la base del ahorro de la Renta)` : ""}` : "";
 }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-compartida]"); if (!b) return;
+  e.preventDefault();
+  const id = b.dataset.compartida, l = new Set(datos.cuentasCompartidas || []);
+  l.has(id) ? l.delete(id) : l.add(id);
+  datos.cuentasCompartidas = [...l];
+  guardar();
+});
+$("#i-cartas-suman")?.addEventListener("change", (e) => { datos.cartasSuman = e.target.checked; guardar(); });
 $("#f-cuenta")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target, saldo = leerNum(f.saldo.value);

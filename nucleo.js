@@ -40,8 +40,9 @@ function finMes(ym) { const [y, m] = ym.split("-").map(Number); return `${ym}-${
 // Apuntes de un mes: los sueltos + los fijos que tocan ese mes (hasta hoy)
 // Apuntes que llegan de fuera (banco y Apple Pay): no se tocan; tus cambios van aparte
 function externos() {
-  const borr = new Set(datos.extBorrados || []), cats = datos.extCats || {};
-  return (datos.externos || []).filter((x) => x && x.fecha && !borr.has(x.id)).map((x) => {
+  const borr = new Set(datos.extBorrados || []), cats = datos.extCats || {}, comp = idsCompartidos();
+  const compCuenta = new Set((datos.cuentasCompartidas || []).filter((id) => id.startsWith("auto:")).map((id) => id.slice(5)));
+  return (datos.externos || []).filter((x) => x && x.fecha && !borr.has(x.id) && !comp.has(x.id) && !(x.cuenta && compCuenta.has(x.cuenta))).map((x) => {
     const c = cats[x.id], sent = x.tipo === "ingreso" ? "in" : "out";
     let tipo = tipoBase(sent), cat = "Otros";
     if (c) { tipo = (datos.extTipos || {})[x.id] || tipo; cat = c; }
@@ -154,9 +155,26 @@ function cuentaSustituida(c, auto = cuentasAuto()) {
   const n = normCom(c.nombre);
   return auto.some((a) => a.fuente && n.includes(a.fuente.split(" ")[0]));
 }
-function liquidez() {
+// Cuentas compartidas (p. ej. el ahorro con tu pareja): van aparte, no suman a tu liquidez ni a tu patrimonio
+const esCompartida = (c) => (datos.cuentasCompartidas || []).includes(c.id);
+function todasLasCuentas() {
   const auto = cuentasAuto();
-  const manual = (datos.cuentas || []).filter((c) => !cuentaSustituida(c, auto)).reduce((t, c) => t + (Number(c.saldo) || 0), 0);
-  if (!Array.isArray(datos.cuentas) && !auto.length) return Number(datos.liquidez) || 0;
-  return Math.round((manual + auto.reduce((t, c) => t + c.saldo, 0)) * 100) / 100;
+  return auto.concat((datos.cuentas || []).filter((c) => !cuentaSustituida(c, auto)).map((c) => ({ ...c, saldo: Number(c.saldo) || 0 })));
 }
+function liquidez() {
+  if (!Array.isArray(datos.cuentas) && !cuentasAuto().length) return Number(datos.liquidez) || 0;
+  return Math.round(todasLasCuentas().filter((c) => !esCompartida(c)).reduce((t, c) => t + c.saldo, 0) * 100) / 100;
+}
+function liquidezComun() {
+  return Math.round(todasLasCuentas().filter(esCompartida).reduce((t, c) => t + c.saldo, 0) * 100) / 100;
+}
+// Movimientos del banco que son de una cuenta compartida: no cuentan en tus gastos e ingresos
+function idsCompartidos() {
+  const b = datos.banco || {}, s = new Set();
+  for (const id of datos.cuentasCompartidas || []) {
+    if (!id.startsWith("auto:") || id === "auto:kraken") continue;
+    for (const x of (b.idsCuenta || {})[id.slice(5)] || []) s.add(x);
+  }
+  return s;
+}
+const cartasSuman = () => datos.cartasSuman === true;
