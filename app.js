@@ -193,12 +193,21 @@ function valorar(st, f) {
   return { valor, coste };
 }
 
+// Saldo real de bitcoin que deja la Action (Kraken por API, Ledger por xpub)
+function criptoReal() {
+  const c = datos.banco && datos.banco.cripto; if (!c) return null;
+  const fuentes = Object.entries(c).filter(([, v]) => v && typeof v.btc === "number");
+  if (!fuentes.length) return null;
+  return { total: fuentes.reduce((t, [, v]) => t + v.btc, 0), fuentes, fecha: fuentes.map(([, v]) => v.fecha).sort()[0], eur: c.kraken && c.kraken.eur };
+}
+const NOMBRE_FUENTE = { kraken: "Kraken", ledger: "Ledger" };
 function cartera() {
   const ops = operaciones(), st = {};
   for (const o of ops) aplicar(st, o);
-  const h = hoy();
+  const h = hoy(), cr = criptoReal();
   const filas = ACTIVOS.map((a) => {
-    const s = st[a.id] || { u: 0, coste: 0, pend: 0 };
+    let s = st[a.id] || { u: 0, coste: 0, pend: 0 };
+    if (cr && a.id === "btc") s = { ...s, uCalc: s.u, u: cr.total, real: cr };
     const ul = ultimo(a.id);
     const valor = (ul ? s.u * ul.precio : 0) + s.pend;
     const cambio = ul && ul.previo != null ? s.u * (ul.precio - ul.previo) : 0;
@@ -473,10 +482,12 @@ function pintarActivos(c) {
     const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
     const gp = x.coste ? signo(x.gan / x.coste, pct) : "";
     const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h);
-    return `<details class="fila-act"><summary><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div><div class="muted small">${esc(x.isin || (x.tipo === "cripto" ? "Kraken" : ""))}</div></div>
+    return `<details class="fila-act"><summary><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div><div class="muted small">${esc(x.isin || (x.real ? x.real.fuentes.map(([k]) => NOMBRE_FUENTE[k] || k).join(" + ") : x.tipo === "cripto" ? "Kraken" : ""))}</div></div>
       <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(x.gan)}">${signo(x.gan, eur0)}${gp ? ` · ${gp}` : ""}</span></div></summary>
       <div class="grid">
         <div><span>Unidades</span>${num.format(x.u)}</div>
+        ${x.real ? `<div style="grid-column:1/-1"><span>Saldo real · ${esc(fechaCorta(x.real.fecha))}</span>${x.real.fuentes.map(([k, v]) => `${NOMBRE_FUENTE[k] || esc(k)} ${num.format(v.btc)}${v.error ? ' <em class="neg">(sin actualizar)</em>' : ""}`).join(" · ")}${x.real.eur ? ` · ${eur.format(x.real.eur)} en euros en Kraken` : ""}
+          ${Math.abs(x.uCalc - x.u) > Math.max(1e-8, x.u * 0.01) ? `<div class="muted small" style="margin-top:4px">Según tus compras tendrías ${num.format(x.uCalc)}. Panoja usa el saldo real; la diferencia suelen ser comisiones de retirada o recompensas.</div>` : ""}</div>` : ""}
         <div><span>Precio</span>${pr}</div>
         <div><span>Invertido</span>${eur.format(x.coste)}</div>
         <div><span>Ganancia</span><em class="${claseSigno(x.gan)}">${signo(x.gan)}</em></div>

@@ -101,6 +101,16 @@ try {
     }
     return v;
   })();
+  // Saldo real de bitcoin (Kraken + Ledger) en vez del calculado con tus compras
+  const cr = (D.datos.banco || {}).cripto;
+  const real = cr ? Object.values(cr).filter((v) => v && typeof v.btc === "number").reduce((t, v) => t + v.btc, 0) : null;
+  if (real != null && Object.values(cr).some((v) => v && typeof v.btc === "number") && P.btc) {
+    let uCalc = 0; for (const o of ops) if (o.activo === "btc") uCalc += o.tipo === "venta" ? -o.u : o.u;
+    const dif = real - uCalc;
+    serieInv = serieInv.map((v, i) => v + dif * (precioEn("btc", sumarDias(h, i - 30)) || 0));
+    inv = serieInv[serieInv.length - 1];
+    const pb = P.btc; if (pb.v.length >= 2) invAyer += dif * (pb.v[pb.v.length - 1] - pb.v[pb.v.length - 2]);
+  }
 } catch (e) { error = "No se han podido leer los precios de Panoja."; }
 
 if (D.datos.nueveb) {

@@ -62,6 +62,22 @@ jobs:
             echo "Banco: sin configurar"
           fi
 
+      - name: Saldo de Kraken y Ledger
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          PANOJA_CLAVE: ${{ secrets.PANOJA_CLAVE }}
+          KRAKEN_KEY: ${{ secrets.KRAKEN_KEY }}
+          KRAKEN_SECRET: ${{ secrets.KRAKEN_SECRET }}
+          LEDGER_XPUB: ${{ secrets.LEDGER_XPUB }}
+        run: |
+          if [ -n "$KRAKEN_KEY$LEDGER_XPUB" ]; then
+            [ -n "$LEDGER_XPUB" ] && pip install --quiet bip_utils
+            python scripts/cripto.py
+          else
+            echo "Cripto: sin configurar"
+          fi
+
       - name: Avisos al móvil
         continue-on-error: true
         timeout-minutes: 5
