@@ -1426,6 +1426,51 @@ function pintarCategorias() {
 }
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-ir-mes]"); if (g) { gMes = g.dataset.irMes; pintarGastos(cartera()); } });
 
+function filaApunte(x) {
+  const titulo = x.nota || x.cat;
+  const tags = `${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}`;
+  return `<div class="mov"${x.rec ? ` data-editar-rec="${esc(x.rec)}" style="cursor:pointer"` : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}>
+    <i class="punto" style="background:${colorCat(x.cat)}"></i>
+    <div class="izq"><div class="t">${esc(titulo)}</div><div class="muted small">${x.nota ? esc(x.cat) : ""}${tags}</div></div>
+    <div style="display:flex;align-items:center;margin-left:auto">${importeAp(x)}
+    <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`;
+}
+function diaLargo(f) {
+  const [y, m, d] = f.split("-").map(Number), dt = new Date(y, m - 1, d);
+  if (f === hoy()) return "Hoy";
+  if (f === sumarDias(hoy(), -1)) return "Ayer";
+  const s = dt.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "short" });
+  return s[0].toUpperCase() + s.slice(1);
+}
+function listaPorDia(a) {
+  const dias = [];
+  a.forEach((x) => { const u = dias[dias.length - 1]; if (u && u.f === x.fecha) u.a.push(x); else dias.push({ f: x.fecha, a: [x] }); });
+  return dias.map((d) => {
+    const g = d.a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA).reduce((t, x) => t + x.importe, 0);
+    const i = d.a.filter((x) => x.tipo === "ingreso" && x.cat !== NO_CUENTA).reduce((t, x) => t + x.importe, 0);
+    const ah = d.a.filter((x) => x.tipo === "ahorro").reduce((t, x) => t + (x.retiro ? -x.importe : x.importe), 0);
+    return `<div class="dia" id="dia-${d.f}"><div class="dia-cab"><span>${diaLargo(d.f)}</span><span>${i ? `<b class="pos">+${eur.format(i)}</b> ` : ""}${Math.round(ah) ? `<b class="aho">→${eur.format(ah)}</b> ` : ""}${g ? `<b>−${eur.format(g)}</b>` : ""}</span></div>${d.a.map(filaApunte).join("")}</div>`;
+  }).join("");
+}
+function barrasDias(a, ym) {
+  // El periodo puede ir de nómina a nómina (p. ej. 27 nov – 26 dic)
+  const [y, m] = ym.split("-").map(Number), finMes = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
+  const corte = corteNomina(apuntesDelCalendario(ym));
+  const ini = a.reduce((mn, x) => (x.fecha < mn ? x.fecha : mn), `${ym}-01`), fin = corte ? sumarDias(corte, -1) : finMes;
+  const dias = []; for (let f = ini; f <= fin; f = sumarDias(f, 1)) dias.push(f);
+  const por = {}; a.forEach((x) => { if (x.tipo === "gasto" && x.cat !== NO_CUENTA) por[x.fecha] = (por[x.fecha] || 0) + x.importe; });
+  const vals = dias.map((f) => por[f] || 0), max = Math.max(...vals, 1), h = hoy(), total = vals.reduce((t, v) => t + v, 0);
+  const pasados = dias.filter((f) => f <= h).length;
+  const barras = dias.map((f, k) => `<button type="button" class="bd${f === h ? " hoy" : ""}${f > h ? " fut" : ""}" data-ir-dia="${f}" title="${fechaCorta(f)}: ${eur.format(vals[k])}"><i style="height:${vals[k] ? Math.max(4, vals[k] / max * 100) : 0}%"></i></button>`).join("");
+  const et = (f) => esc(fechaCorta(f));
+  return `<div class="barras-dias">${barras}</div><div class="bd-eje"><span>${et(dias[0])}</span><span>${et(dias[Math.floor(dias.length / 2)])}</span><span>${et(dias[dias.length - 1])}</span></div>
+    ${pasados && total ? `<p class="muted small" style="margin:4px 0 8px">Media ${eur.format(total / pasados)}/día · día más caro ${eur.format(Math.max(...vals))}</p>` : ""}`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ir-dia]"); if (!b) return;
+  const el = document.getElementById("dia-" + b.dataset.irDia);
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("brilla"); setTimeout(() => el.classList.remove("brilla"), 1200); }
+});
 function pintarGastos(c) {
   categorizarAuto();
   const mt = mesTexto(gMes); $("#g-mes").textContent = mt[0].toUpperCase() + mt.slice(1);
@@ -1443,10 +1488,7 @@ function pintarGastos(c) {
     ${t.a.length && Math.round(t.libre) ? `<p class="muted small" style="margin:6px 0 0">${t.libre > 0 ? `Te quedan <b>${eur0.format(t.libre)}</b> en la cuenta sin gastar ni apartar.` : `Has gastado y apartado <b class="neg">${eur0.format(-t.libre)}</b> más de lo que ha entrado.`}</p>` : ""}
     ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
     ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
-  $("#g-lista").innerHTML = t.a.length ? t.a.map((x) => `<div class="mov"${x.rec ? ` data-editar-rec="${esc(x.rec)}" style="cursor:pointer"` : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}><div class="izq"><div class="t">${esc(x.cat)}${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}</div>
-      <div class="muted small">${fechaCorta(x.fecha)}${x.nota ? " · " + esc(x.nota) : ""}</div></div>
-      <div style="display:flex;align-items:center">${importeAp(x)}
-      <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`).join("") : `<p class="muted small">Nada apuntado.</p>`;
+  $("#g-lista").innerHTML = t.a.length ? barrasDias(t.a, gMes) + listaPorDia(t.a) : `<p class="muted small">Nada apuntado.</p>`;
   { const rs = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()); sumTxt("sum-rec", rs.length ? `${rs.length} · ${signo(rs.reduce((t, r) => t + (r.tipo === "ingreso" ? r.importe : -r.importe), 0), eur0)}/mes` : ""); }
   const recAct = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()), recFin = (datos.recurrentes || []).filter((r) => r.hasta && r.hasta < hoy());
   const recVer = verRecFin ? recAct.concat(recFin) : recAct;

@@ -184,3 +184,18 @@ dialog.hoja { margin: auto auto 0; width: 100%; max-width: 560px; border-radius:
 .fila-nomina { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; margin-top: 14px; }
 .fila-nomina input { width: 56px; padding: 6px 8px; font: inherit; font-size: 16px; color: var(--texto); background: var(--bg); border: 1px solid var(--linea); border-radius: 8px; text-align: center; }
 #cat-orig a { color: var(--oro); }
+
+.dia { margin-top: 6px; border-radius: 12px; transition: background .4s; scroll-margin-top: 70px; }
+.dia.brilla { background: var(--linea); }
+.dia-cab { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 2px 4px; font-size: 13px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--linea); }
+.dia-cab b { color: var(--texto); font-weight: 700; }
+.dia-cab b.pos { color: var(--verde); }
+.dia .mov { justify-content: flex-start; }
+.punto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.mov .izq .tag:first-child { margin-left: 0; }
+.barras-dias { display: flex; align-items: flex-end; gap: 2px; height: 70px; margin-top: 4px; }
+.bd { flex: 1; height: 100%; display: flex; align-items: flex-end; background: none; border: 0; padding: 0; cursor: pointer; }
+.bd i { display: block; width: 100%; background: #F2766B; border-radius: 3px 3px 1px 1px; opacity: .75; }
+.bd.hoy i { opacity: 1; }
+.bd.fut i { opacity: .25; }
+.bd-eje { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 3px; }
