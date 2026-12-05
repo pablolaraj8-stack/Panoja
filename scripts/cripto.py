@@ -80,11 +80,11 @@ def cambiar_version(k: str, a: str) -> str:
     return Base58Encoder.CheckEncode(VERSIONES[a] + raw[4:])
 
 
-def direcciones(xpub: str):
+def direcciones(xpub: str, solo: str | None = None):
     """Generadores de direcciones por tipo. Ledger Live enseña "xpub" aunque la cuenta sea Native SegWit: probamos los tres."""
     from bip_utils import Bip44, Bip49, Bip84, Bip44Coins, Bip49Coins, Bip84Coins, Bip44Changes
     pref = xpub[:4]
-    tipos = {"zpub": ["84"], "ypub": ["49"]}.get(pref, ["84", "49", "44"])
+    tipos = [solo] if solo else {"zpub": ["84"], "ypub": ["49"]}.get(pref, ["84", "49", "44"])
     clases = {"84": (Bip84, Bip84Coins.BITCOIN, "zpub"), "49": (Bip49, Bip49Coins.BITCOIN, "ypub"), "44": (Bip44, Bip44Coins.BITCOIN, "xpub")}
     for t in tipos:
         cls, coin, ver = clases[t]
@@ -98,7 +98,7 @@ def saldo_direccion(a: str) -> tuple[int, int]:
     err = None
     for base in EXPLORADORES:
         try:
-            d = http_json(f"{base}/address/{a}")
+            d = http_json(f"{base}/address/{a}", timeout=10)
             c, m = d["chain_stats"], d["mempool_stats"]
             return (c["funded_txo_sum"] - c["spent_txo_sum"] + m["funded_txo_sum"] - m["spent_txo_sum"],
                     c["tx_count"] + m["tx_count"])
@@ -106,6 +106,39 @@ def saldo_direccion(a: str) -> tuple[int, int]:
             err = e
             time.sleep(1)
     raise RuntimeError(f"no se pudo leer {a[:10]}…: {err}")
+
+
+def blockchair(xp: str, solo: str | None):
+    """Una sola consulta: Blockchair entiende xpub/ypub/zpub. Si falla, escaneamos dirección a dirección."""
+    claves = [cambiar_version(xp, {"84": "zpub", "49": "ypub", "44": "xpub"}[solo])] if solo else [xp] if xp[:4] != "xpub" else [cambiar_version(xp, "zpub"), cambiar_version(xp, "ypub"), xp]
+    total = usadas = 0
+    try:
+        for k in claves:
+            d = http_json(f"https://api.blockchair.com/bitcoin/dashboards/xpub/{k}?limit=0,0", timeout=30)["data"][k]["xpub"]
+            total += int(d.get("balance") or 0); usadas += int(d.get("address_count") or 0)
+        log(f"Ledger (Blockchair): {usadas} dirección(es) usadas.")
+        return total, usadas
+    except Exception as e:
+        log(f"Blockchair no responde ({e}); escaneo dirección a dirección.")
+        return None
+
+
+def escanear(xp: str, solo: str | None):
+    from concurrent.futures import ThreadPoolExecutor
+    total = usadas = 0
+    with ThreadPoolExecutor(8) as pool:
+        for tipo, gen in direcciones(xp, solo):
+            vacias, i = 0, 0
+            while vacias < HUECO and i < 1000:
+                lote = [gen(j) for j in range(i, i + HUECO)]
+                for sats, ntx in pool.map(saldo_direccion, lote):
+                    total += sats
+                    if ntx:
+                        usadas += 1; vacias = 0
+                    else:
+                        vacias += 1
+                i += HUECO
+    return total, usadas
 
 
 def ledger() -> dict:
@@ -117,19 +150,15 @@ def ledger() -> dict:
     xpubs = list(dict.fromkeys(re.findall(r"[xyz]pub[1-9A-HJ-NP-Za-km-z]{100,112}", bruto)))
     if not xpubs:
         raise RuntimeError(f"LEDGER_XPUB no contiene ninguna xpub válida (empieza por «{bruto.strip()[:4]}…», {len(bruto.strip())} caracteres)")
+    solo = "84" if ("native_segwit" in bruto or "84'" in bruto) else "49" if ("segwit" in bruto or "49'" in bruto) else "44" if ("legacy" in bruto or "44'" in bruto) else None
     total, usadas = 0, 0
     for xp in xpubs:
-        for tipo, gen in direcciones(xp):
-            vacias, i = 0, 0
-            while vacias < HUECO and i < 1000:
-                sats, ntx = saldo_direccion(gen(i))
-                total += sats
-                if ntx:
-                    usadas += 1; vacias = 0
-                else:
-                    vacias += 1
-                i += 1
-                time.sleep(0.15)
+        r = blockchair(xp, solo)
+        if r is not None:
+            total += r[0]; usadas += r[1]
+            continue
+        total_xp, us_xp = escanear(xp, solo)
+        total += total_xp; usadas += us_xp
     log(f"Ledger: {usadas} dirección(es) con movimientos.")
     return {"btc": round(total / 1e8, 8)}
 

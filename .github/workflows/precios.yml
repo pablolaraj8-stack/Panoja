@@ -64,7 +64,7 @@ jobs:
 
       - name: Saldo de Kraken y Ledger
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 10
         env:
           PANOJA_CLAVE: ${{ secrets.PANOJA_CLAVE }}
           KRAKEN_KEY: ${{ secrets.KRAKEN_KEY }}
