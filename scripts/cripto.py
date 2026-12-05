@@ -109,9 +109,14 @@ def saldo_direccion(a: str) -> tuple[int, int]:
 
 
 def ledger() -> dict:
-    xpubs = [x.strip() for x in (os.environ.get("LEDGER_XPUB") or "").replace("\n", ",").split(",") if x.strip()]
-    if not xpubs:
+    import re
+    bruto = os.environ.get("LEDGER_XPUB") or ""
+    if not bruto.strip():
         return {}
+    # Vale pegar la xpub sola o todo el bloque "Avanzado" de Ledger Live (JSON, comillas, espacios…)
+    xpubs = list(dict.fromkeys(re.findall(r"[xyz]pub[1-9A-HJ-NP-Za-km-z]{100,112}", bruto)))
+    if not xpubs:
+        raise RuntimeError(f"LEDGER_XPUB no contiene ninguna xpub válida (empieza por «{bruto.strip()[:4]}…», {len(bruto.strip())} caracteres)")
     total, usadas = 0, 0
     for xp in xpubs:
         for tipo, gen in direcciones(xp):
