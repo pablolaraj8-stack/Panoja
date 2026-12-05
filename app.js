@@ -1426,9 +1426,47 @@ function pintarCategorias() {
 }
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-ir-mes]"); if (g) { gMes = g.dataset.irMes; pintarGastos(cartera()); } });
 
+// Fijos detectados solos: mismo comercio, importe parecido, 1–2 veces al mes y en meses seguidos
+const claveFijo = (c) => normCom(c).replace(/[*#].*$/, "").replace(/\d+/g, "").replace(/[^a-zñáéíóúü ]/g, " ").replace(/\s+/g, " ").trim();
+let _fijosCache = null;
+function detectarFijos() {
+  const desde = mesMas(hoy().slice(0, 7), -5), ign = new Set(datos.fijosIgnorados || []);
+  const firma = JSON.stringify([(datos.externos || []).length, (datos.dinero || []).length, [...ign], datos.extCats, hoy()]);
+  if (_fijosCache && _fijosCache.firma === firma) return _fijosCache.v;
+  const yaRec = new Set((datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()).map((r) => claveFijo(r.nota)).filter(Boolean));
+  const grupos = {};
+  externos().concat((datos.dinero || []).filter((x) => x.comercio || x.nota))
+    .filter((x) => (x.tipo === "gasto" || x.tipo === "ingreso") && x.cat !== NO_CUENTA && x.fecha.slice(0, 7) >= desde)
+    .forEach((x) => { const c = claveFijo(x.comercio || x.nota); if (c.length < 3 || ign.has(c) || yaRec.has(c)) return; (grupos[x.tipo + "|" + c] ||= []).push(x); });
+  const out = [];
+  for (const [g, a] of Object.entries(grupos)) {
+    const porMes = {}; a.forEach((x) => { (porMes[x.fecha.slice(0, 7)] ||= []).push(x); });
+    const meses = Object.keys(porMes).sort();
+    if (meses.length < 2 || Object.values(porMes).some((l) => l.length > 2)) continue;
+    let seguidos = 1, mejor = 1;
+    for (let i = 1; i < meses.length; i++) { seguidos = meses[i] === mesMas(meses[i - 1], 1) ? seguidos + 1 : 1; mejor = Math.max(mejor, seguidos); }
+    if (mejor < 2) continue;
+    const imp = a.map((x) => x.importe).sort((p, q) => p - q), med = imp[Math.floor(imp.length / 2)];
+    if (!med || imp.some((v) => Math.abs(v - med) > Math.max(2, med * 0.2))) continue;
+    const ult = a.reduce((u, x) => (x.fecha > u.fecha ? x : u));
+    if (ult.fecha < sumarDias(hoy(), -45)) continue; // ya no se cobra
+    const dias = a.map((x) => Number(x.fecha.slice(8, 10))).sort((p, q) => p - q);
+    out.push({ clave: g.split("|").slice(1).join("|"), tipo: ult.tipo, nombre: ult.comercio || ult.nota, cat: ult.cat, importe: med, dia: dias[Math.floor(dias.length / 2)], meses: meses.length, ids: new Set(a.map((x) => x.id)) });
+  }
+  out.sort((p, q) => (p.tipo === q.tipo ? q.importe - p.importe : p.tipo === "ingreso" ? -1 : 1));
+  _fijosCache = { firma, v: out };
+  return out;
+}
+function idsFijos() { const s = new Set(); detectarFijos().forEach((f) => f.ids.forEach((i) => s.add(i))); return s; }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ignorar-fijo]"); if (!b) return;
+  e.stopPropagation();
+  datos.fijosIgnorados = [...new Set([...(datos.fijosIgnorados || []), b.dataset.ignorarFijo])];
+  guardar(); pintarGastos(cartera());
+});
 function filaApunte(x) {
   const titulo = x.nota || x.cat;
-  const tags = `${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}`;
+  const tags = `${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec || x.fijoAuto ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}`;
   return `<div class="mov"${x.rec ? ` data-editar-rec="${esc(x.rec)}" style="cursor:pointer"` : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}>
     <i class="punto" style="background:${colorCat(x.cat)}"></i>
     <div class="izq"><div class="t">${esc(titulo)}</div><div class="muted small">${x.nota ? esc(x.cat) : ""}${tags}</div></div>
@@ -1443,6 +1481,7 @@ function diaLargo(f) {
   return s[0].toUpperCase() + s.slice(1);
 }
 function listaPorDia(a) {
+  const fj = idsFijos(); a = a.map((x) => (fj.has(x.id) ? { ...x, fijoAuto: true } : x));
   const dias = [];
   a.forEach((x) => { const u = dias[dias.length - 1]; if (u && u.f === x.fecha) u.a.push(x); else dias.push({ f: x.fecha, a: [x] }); });
   return dias.map((d) => {
@@ -1489,7 +1528,9 @@ function pintarGastos(c) {
     ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
     ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
   $("#g-lista").innerHTML = t.a.length ? barrasDias(t.a, gMes) + listaPorDia(t.a) : `<p class="muted small">Nada apuntado.</p>`;
-  { const rs = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()); sumTxt("sum-rec", rs.length ? `${rs.length} · ${signo(rs.reduce((t, r) => t + (r.tipo === "ingreso" ? r.importe : -r.importe), 0), eur0)}/mes` : ""); }
+  { const rs = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()); const det = detectarFijos(), n = rs.length + det.length;
+    const tot = rs.reduce((t, r) => t + (r.tipo === "ingreso" ? r.importe : -r.importe), 0) + det.reduce((t, f) => t + (f.tipo === "ingreso" ? f.importe : -f.importe), 0);
+    sumTxt("sum-rec", n ? `${n} · ${signo(tot, eur0)}/mes` : ""); }
   const recAct = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()), recFin = (datos.recurrentes || []).filter((r) => r.hasta && r.hasta < hoy());
   const recVer = verRecFin ? recAct.concat(recFin) : recAct;
   $("#g-rec").innerHTML = (recVer.length ? recVer.map((r) => `<div class="mov"${r.hasta && r.hasta < hoy() ? ' style="opacity:.5"' : ` data-editar-rec="${esc(r.id)}" style="cursor:pointer"`}><div class="izq"><div class="t">${esc(r.cat)}${r.nota ? " · " + esc(r.nota) : ""}</div>
@@ -1497,6 +1538,14 @@ function pintarGastos(c) {
       <div style="display:flex;align-items:center">${importeAp(r)}
       ${r.hasta && r.hasta < hoy() ? "" : `<button class="x" type="button" data-fin-rec="${esc(r.id)}" title="Dejar de repetir">✕</button>`}</div></div>`).join("")
     : `<p class="muted small">Marca "Se repite cada mes" al apuntar la nómina, el alquiler o una suscripción y se apuntará sola.</p>`)
+    + (() => { const det = detectarFijos(); if (!det.length) return "";
+        const tot = det.reduce((t, f) => t + (f.tipo === "ingreso" ? f.importe : -f.importe), 0);
+        return `<p class="muted small" style="margin:14px 0 2px"><b>Detectados en tu banco</b> · se repiten cada mes · ${signo(tot, eur0)}/mes</p>`
+          + det.map((f) => `<div class="mov"><i class="punto" style="background:${colorCat(f.cat)}"></i><div class="izq" style="margin-left:10px"><div class="t">${esc(f.nombre)}</div>
+            <div class="muted small">${esc(f.cat)} · hacia el día ${f.dia} · ${f.meses} meses</div></div>
+            <div style="display:flex;align-items:center;margin-left:auto"><b class="${f.tipo === "ingreso" ? "pos" : ""}">${f.tipo === "ingreso" ? "+" : "−"}${eur.format(f.importe)}</b>
+            <button class="x" type="button" data-ignorar-fijo="${esc(f.clave)}" title="No es un fijo">✕</button></div></div>`).join("")
+          + `<p class="nota">Salen solos de tus movimientos: mismo comercio e importe parecido en meses seguidos. Toca ✕ si alguno no es un fijo.</p>`; })()
     + (recFin.length ? `<button class="ver-mas" type="button" data-ver-rec-fin>${verRecFin ? "Ocultar los que ya terminaron" : `Ver los que ya terminaron (${recFin.length})`}</button>` : "");
   pintarChips();
   pintarCategorias();
