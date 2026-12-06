@@ -291,9 +291,27 @@ function proyectar(V0, C, R, anos) {
 // ------------------------------------------------------------ pintar
 
 function sumTxt(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
+// Explicación diaria de por qué se ha movido cada activo (la escribe una tarea programada de Claude)
+let EXPLICA = null;
+function pintarPorque(c) {
+  const e = EXPLICA, card = $("#c-porque");
+  if (!e || !e.activos || !e.generado || Date.now() - Date.parse(e.generado) > 5 * 864e5) { card.classList.add("hidden"); return; }
+  const filas = c.filas.filter((x) => e.activos[x.id] && (x.u > 0 || x.valor > 0)).map((x) => {
+    const a = e.activos[x.id], pct = Number(a.cambio_pct) || 0;
+    const tuyo = x.ul && x.ul.fecha === a.fecha ? x.cambio : null;
+    return `<div class="porque-fila"><div class="rep-cab"><span><b>${esc(x.corto || x.nombre)}</b> <span class="muted small">${esc(fechaCorta(a.fecha))}</span></span>
+      <span><b class="${pct >= 0 ? "pos" : "neg"}">${pct >= 0 ? "+" : "−"}${Math.abs(pct).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} %</b>${tuyo != null && Math.abs(tuyo) >= 0.5 ? ` <span class="muted small">(${signo(tuyo, eur)})</span>` : ""}</span></div>
+      <p class="small" style="margin:4px 0 0">${esc(a.por_que || "")}</p></div>`;
+  });
+  if (!filas.length) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  $("#porque").innerHTML = (e.general ? `<p class="small" style="margin:0 0 8px">${esc(e.general)}</p>` : "") + filas.join("")
+    + ((e.fuentes || []).length ? `<p class="nota">Fuentes: ${e.fuentes.filter((f) => /^https?:\/\//.test(f.url || "")).slice(0, 4).map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a>`).join(" · ")}</p>` : "");
+}
 function pintar() {
   const c = cartera();
   pintarResumen(c);
+  pintarPorque(c);
   pintarObjetivos(c);
   pintarEmergencia();
   pintarCaida(c);
@@ -1729,6 +1747,7 @@ async function iniciar() {
     $("#estado-precios").textContent = `Precios ${d.toLocaleDateString("es-ES", { day: "numeric", month: "short" })}${fallos.length ? " · fallo: " + fallos.join(", ") : ""}`;
   } catch (e) { /* opcional */ }
   try { NUBE = await getJSON("config/nube.json"); } catch (e) { NUBE = null; }
+  try { EXPLICA = await getJSON("data/explicacion.json"); } catch (e) { EXPLICA = null; }
   await cargar9b();
   pintar();
   bajar();
