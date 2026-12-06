@@ -161,9 +161,15 @@ function todasLasCuentas() {
   const auto = cuentasAuto();
   return auto.concat((datos.cuentas || []).filter((c) => !cuentaSustituida(c, auto)).map((c) => ({ ...c, saldo: Number(c.saldo) || 0 })));
 }
+// Tu parte de una cuenta compartida (50 % si no dices otra cosa): esa parte sí es tuya y suma
+function parteMia(c) { const v = Number((datos.partesCompartidas || {})[c.id]); return Number.isFinite(v) && v >= 0 && v <= 100 ? v : 50; }
 function liquidez() {
   if (!Array.isArray(datos.cuentas) && !cuentasAuto().length) return Number(datos.liquidez) || 0;
-  return Math.round(todasLasCuentas().filter((c) => !esCompartida(c)).reduce((t, c) => t + c.saldo, 0) * 100) / 100;
+  return Math.round(todasLasCuentas().reduce((t, c) => t + (esCompartida(c) ? c.saldo * parteMia(c) / 100 : c.saldo), 0) * 100) / 100;
+}
+// Lo que es de tu pareja en las cuentas compartidas (no suma)
+function liquidezAjena() {
+  return Math.round(todasLasCuentas().filter(esCompartida).reduce((t, c) => t + c.saldo * (100 - parteMia(c)) / 100, 0) * 100) / 100;
 }
 function liquidezComun() {
   return Math.round(todasLasCuentas().filter(esCompartida).reduce((t, c) => t + c.saldo, 0) * 100) / 100;

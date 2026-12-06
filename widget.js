@@ -210,7 +210,7 @@ if (error) {
     fila(iz, "Inversiones", eurW(inv), TEXTO, 10);
     fila(iz, "Liquidez", eurW(liq), TEXTO, 10);
     if (cartas) fila(iz, conCartas ? "Cartas" : "Cartas (aparte)", eurW(cartas.valor), conCartas ? TEXTO : GRIS, 10);
-    if (comun) fila(iz, "En común (aparte)", eurW(comun), GRIS, 10);
+    if (comun) fila(iz, "En común (tu parte suma)", eurW(comun), GRIS, 10);
     iz.addSpacer(3); linea(iz, 150, 22);
     cuerpo.addSpacer(14);
     const de = cuerpo.addStack(); de.layoutVertically();
@@ -228,7 +228,7 @@ if (error) {
     const ids = Object.keys(porActivo).filter((id) => porActivo[id] > 0.5).sort((a, b) => porActivo[b] - porActivo[a]);
     const partes = ids.map((id) => [nombres[id] || id, porActivo[id], true]).concat([["Liquidez", liq, true]])
       .concat(cartas ? [[conCartas ? "Cartas Pokémon" : "Cartas (aparte)", cartas.valor, conCartas]] : [])
-      .concat(comun ? [["En común (aparte)", comun, false]] : []);
+      .concat(comun ? [["En común (tu parte suma)", comun, false]] : []);
     const rep = w.addStack();
     const c1 = rep.addStack(); c1.layoutVertically(); rep.addSpacer(16); const c2 = rep.addStack(); c2.layoutVertically();
     partes.forEach(([n, v, suma], i) => { const c = i < Math.ceil(partes.length / 2) ? c1 : c2; c.size = new Size(147, 0); fila(c, n, suma ? `${eurW(v)} · ${total ? Math.round((v / total) * 100) : 0}%` : eurW(v), suma ? TEXTO : GRIS, 10); c.addSpacer(1); });

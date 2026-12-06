@@ -323,7 +323,7 @@ function pintarResumen(c) {
   if (c.coste) partes.push(`Último cierre: <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
   if (liq) partes.push(`Liquidez ${eur0.format(liq)}`);
   if (NB9) partes.push(`Cartas ${eur0.format(cartas)}${cartasSuman() ? "" : " aparte"}`);
-  if (comun) partes.push(`En común ${eur0.format(comun)} aparte`);
+  if (comun) partes.push(`En común ${eur0.format(comun)} (tu parte ya suma)`);
   $("#dia").innerHTML = partes.join(" · ");
   const t = tir(c.ops, c.valor, c.h), anos = anosDesde(c.ops);
   $("#tir").innerHTML = t != null && anos >= 0.25
@@ -350,7 +350,7 @@ function pintarResumen(c) {
   // Aparte: se ven, pero no forman parte del total
   const aparte = [];
   if (cartasR && !cartasSuman()) aparte.push(["Cartas Pokémon", cartasR, "valor de mercado en 9B"]);
-  if (comunR) aparte.push(["Ahorro en común", comunR, "cuentas compartidas"]);
+  if (comunR) aparte.push(["Ahorro en común", comunR, `tu parte (${eur0.format(comunR - liquidezAjena())}) ya está en Liquidez`]);
   $("#reparto").innerHTML = totalR ? filasR.map((x) => {
     const parte = x.v / totalR, enInv = c.valor ? x.v / c.valor : 0;
     const marca = x.o != null ? x.o * (c.valor / totalR) : null;
@@ -1150,18 +1150,19 @@ function pintarAyudas() {
 function pintarCuentas() {
   const cs = datos.cuentas || [], auto = cuentasAuto();
   if ($("#i-cartas-suman")) $("#i-cartas-suman").checked = cartasSuman();
+  const inputParte = (c) => `Tuyo: <input class="parte-comp" type="number" min="0" max="100" step="1" inputmode="numeric" value="${parteMia(c)}" data-parte="${esc(c.id)}"> % = ${eur.format(c.saldo * parteMia(c) / 100)}`;
   const btnComp = (c) => `<button type="button" class="chip-comp${esCompartida(c) ? " on" : ""}" data-compartida="${esc(c.id)}">${esCompartida(c) ? "Compartida ✓" : "Compartida"}</button>`;
-  const filasAuto = auto.map((c) => `<div class="mov"${esCompartida(c) ? ' style="opacity:.6"' : ""}><div class="izq"><div class="t">${esc(c.nombre)}<span class="tag" style="color:var(--verde)">automático</span></div>
-      <div class="muted small">${esCompartida(c) ? "Aparte: no suma a tu liquidez ni a tus gastos" : `Se actualiza solo cada mañana${c.fecha ? ` · ${esc(fechaCorta(c.fecha.slice(0, 10)))}` : ""}`}</div></div>
+  const filasAuto = auto.map((c) => `<div class="mov"><div class="izq"><div class="t">${esc(c.nombre)}<span class="tag" style="color:var(--verde)">automático</span></div>
+      <div class="muted small">${esCompartida(c) ? `${inputParte(c)} · sus gastos no cuentan` : `Se actualiza solo cada mañana${c.fecha ? ` · ${esc(fechaCorta(c.fecha.slice(0, 10)))}` : ""}`}</div></div>
       <div style="display:flex;align-items:center;gap:8px">${btnComp(c)}<b>${eur.format(c.saldo)}</b></div></div>`).join("");
   $("#lista-cuentas").innerHTML = filasAuto + cs.map((c) => { const sust = cuentaSustituida(c, auto);
     return `<div class="mov"${sust ? ' style="opacity:.45"' : ""}><div class="izq"><div class="t">${esc(c.nombre)}</div>
-      <div class="muted small">${sust ? "No se suma: la sustituye el saldo automático" : esCompartida(c) ? "Aparte: compartida, no suma a tu liquidez" : Number(c.tae) ? `${String(c.tae).replace(".", ",")} % TAE · ≈ ${eur.format(c.saldo * c.tae / 100 / 12)}/mes` : "sin intereses"}</div></div>
+      <div class="muted small">${sust ? "No se suma: la sustituye el saldo automático" : esCompartida(c) ? inputParte(c) : Number(c.tae) ? `${String(c.tae).replace(".", ",")} % TAE · ≈ ${eur.format(c.saldo * c.tae / 100 / 12)}/mes` : "sin intereses"}</div></div>
       <div style="display:flex;align-items:center">${sust ? "" : btnComp(c)}<input class="cuenta-saldo" type="number" step="0.01" inputmode="decimal" value="${c.saldo}" data-saldo="${esc(c.id)}"> <span class="muted" style="margin-left:4px">€</span>
       <button class="x" type="button" data-quitar-cuenta="${esc(c.id)}">✕</button></div></div>`; }).join("");
   const anual = cs.filter((c) => !cuentaSustituida(c, auto)).reduce((t, c) => t + (Number(c.saldo) || 0) * (Number(c.tae) || 0) / 100, 0);
   const comun = liquidezComun();
-  $("#intereses").innerHTML = cs.length || auto.length ? `Tuya: <b>${eur.format(liquidez())}</b>${comun ? ` · en común: <b>${eur.format(comun)}</b>` : ""}${anual ? ` · intereses ≈ ${eur.format(anual)}/año (te retienen un 19 % y van a la base del ahorro de la Renta)` : ""}` : "";
+  $("#intereses").innerHTML = cs.length || auto.length ? `Tuya: <b>${eur.format(liquidez())}</b>${comun ? ` (incluye tu parte de lo común) · de tu pareja: ${eur.format(liquidezAjena())}` : ""}${anual ? ` · intereses ≈ ${eur.format(anual)}/año (te retienen un 19 % y van a la base del ahorro de la Renta)` : ""}` : "";
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-compartida]"); if (!b) return;
@@ -1169,6 +1170,12 @@ document.addEventListener("click", (e) => {
   const id = b.dataset.compartida, l = new Set(datos.cuentasCompartidas || []);
   l.has(id) ? l.delete(id) : l.add(id);
   datos.cuentasCompartidas = [...l];
+  guardar();
+});
+document.addEventListener("change", (e) => {
+  const i = e.target.closest("[data-parte]"); if (!i) return;
+  const v = Math.max(0, Math.min(100, Math.round(Number(i.value))));
+  datos.partesCompartidas = { ...(datos.partesCompartidas || {}), [i.dataset.parte]: Number.isFinite(v) ? v : 50 };
   guardar();
 });
 $("#i-cartas-suman")?.addEventListener("change", (e) => { datos.cartasSuman = e.target.checked; guardar(); });
