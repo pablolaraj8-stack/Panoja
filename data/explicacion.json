@@ -1,0 +1,31 @@
+{
+  "generado": "2026-12-07T04:35:00Z",
+  "general": "Semana de rebote en la tecnología y los chips, con un euro muy débil que suma a los fondos, mientras el bitcoin sigue digiriendo su gran caída.",
+  "activos": {
+    "msci-world": {
+      "fecha": "2026-12-03",
+      "previo": "2026-12-02",
+      "cambio_pct": 0.47,
+      "por_que": "Los semiconductores tiraron del mercado (Micron, Broadcom y AMD) y el Nasdaq 100 subió un 0,9 %, aunque el S&P 500 apenas se movió y el Dow cayó. El euro siguió cediendo frente al dólar, lo que añade rentabilidad al fondo en euros."
+    },
+    "emergentes": {
+      "fecha": "2026-12-03",
+      "previo": "2026-12-02",
+      "cambio_pct": 1.24,
+      "por_que": "Fuerte sesión en Asia tecnológica: Corea subió un 3,1 % y Taiwán un 1,8 % con SK Hynix y las fabricantes de chips al alza. China y Hong Kong flojearon, pero el tirón de los chips y el dólar fuerte dejaron el fondo claramente en verde."
+    },
+    "btc": {
+      "fecha": "2026-12-06",
+      "previo": "2026-12-05",
+      "cambio_pct": 2.31,
+      "por_que": "Rebote de fin de semana después del desplome provocado por el susto sobre la seguridad criptográfica, con casi 2.000 millones de dólares en liquidaciones y salidas récord de los ETF. Es un repunte técnico tras la capitulación, no un cambio de tendencia."
+    }
+  },
+  "fuentes": [
+    {"titulo": "Asian stocks are mixed as the Nvidia inquiry widens in the US", "url": "https://www.siasat.com/asian-stocks-are-mixed-as-the-nvidia-inquiry-widens-in-the-us-3592388/amp/"},
+    {"titulo": "S&P 500 y Nasdaq cierran al alza tras la comparecencia de Jensen Huang", "url": "https://stocktwits.com/news-articles/markets/equity/s-and-p-500-nasdaq-end-higher-as-investors-digest-jensen-huang-s-public-testimony-nvda-coin-ai-tsla-in-focus/cN5ddSUR9Ap"},
+    {"titulo": "El euro, cerca de mínimos de 20 meses por las expectativas de la Fed", "url": "https://www.mitrade.com/insights/news/live-news/article-1-2293909-20261204"},
+    {"titulo": "Los ETF de bitcoin pierden 716 millones en el mayor día de capitulación", "url": "https://theblock.co/news/markets/2026-12-04-bitcoin-etfs-shed-716-million-as-volume-spikes-amid-largest-capitulation-day-ever-450147"},
+    {"titulo": "Bitcoin rebota tras el susto sobre la criptografía", "url": "https://www.rttnews.com/3719499/bitcoin-rebounds-after-cryptography-worries.aspx"}
+  ]
+}
