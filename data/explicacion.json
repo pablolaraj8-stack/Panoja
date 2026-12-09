@@ -1,46 +1,31 @@
 {
-  "generado": "2026-12-08T07:24:03Z",
-  "general": "Los fondos reflejan aún el rebote tecnológico de mitad de semana con un euro débil, y el bitcoin recupera terreno al calmarse el miedo a que la IA rompa el cifrado, a las puertas de la reunión de la Fed.",
+  "generado": "2026-12-09T07:24:21Z",
+  "general": "El viernes 4 de diciembre se desinflaron las tecnológicas ligadas a la IA y arrastraron a las bolsas, sobre todo en Asia; el bitcoin, en cambio, se mantiene estable a la espera de la Fed.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-03",
-      "previo": "2026-12-02",
-      "cambio_pct": 0.47,
-      "por_que": "Los semiconductores tiraron del mercado (Micron, Broadcom y AMD) y el Nasdaq 100 subió un 0,9 %, aunque el S&P 500 apenas se movió y el Dow cayó. El euro siguió cediendo frente al dólar, lo que añade rentabilidad al fondo en euros."
+      "fecha": "2026-12-04",
+      "previo": "2026-12-03",
+      "cambio_pct": -1.28,
+      "por_que": "Las dudas sobre la rentabilidad de la IA, tras informaciones de que OpenAI no alcanza sus objetivos de ingresos, hundieron a Nvidia, Broadcom y AMD; el S&P 500 cedió en torno a un 1,4 % y el Nasdaq más. Europa aguantó y el euro, algo más firme tras un mal dato de empleo en EE. UU., restó un poco."
     },
     "emergentes": {
-      "fecha": "2026-12-03",
-      "previo": "2026-12-02",
-      "cambio_pct": 1.24,
-      "por_que": "Fuerte sesión en Asia tecnológica: Corea subió un 3,1 % y Taiwán un 1,8 % con SK Hynix y las fabricantes de chips al alza. China y Hong Kong flojearon, pero el tirón de los chips y el dólar fuerte dejaron el fondo claramente en verde."
+      "fecha": "2026-12-04",
+      "previo": "2026-12-03",
+      "cambio_pct": -2.40,
+      "por_que": "Caída fuerte por los chips: Corea se desplomó un 5 % (Samsung y SK Hynix, más de un 4 %) y Taiwán un 2,6 % por el miedo a que se frene la inversión en IA. India apenas cedió tras una subida de tipos mayor de lo esperado y la desconfianza por la caída del bitcoin restó apetito por el riesgo."
     },
     "btc": {
-      "fecha": "2026-12-07",
-      "previo": "2026-12-06",
-      "cambio_pct": 3.63,
-      "por_que": "Sigue el rebote: el comunicado conjunto de OpenAI y Anthropic, que descarta una amenaza inmediata para el cifrado, calmó el pánico y el precio se alejó de los mínimos del sábado. Las salidas de los ETF y la Fed del miércoles invitan a la prudencia."
+      "fecha": "2026-12-08",
+      "previo": "2026-12-07",
+      "cambio_pct": 0.55,
+      "por_que": "Ligera subida sin una noticia concreta: el bitcoin consolida el rebote del fin de semana, ya lejos de los mínimos de dos años, mientras el mercado espera la reunión de la Fed del miércoles, donde se teme otra subida de tipos."
     }
   },
   "fuentes": [
-    {
-      "titulo": "Asian stocks are mixed as the Nvidia inquiry widens in the US",
-      "url": "https://www.siasat.com/asian-stocks-are-mixed-as-the-nvidia-inquiry-widens-in-the-us-3592388/amp/"
-    },
-    {
-      "titulo": "S&P 500 y Nasdaq cierran al alza tras la comparecencia de Jensen Huang",
-      "url": "https://stocktwits.com/news-articles/markets/equity/s-and-p-500-nasdaq-end-higher-as-investors-digest-jensen-huang-s-public-testimony-nvda-coin-ai-tsla-in-focus/cN5ddSUR9Ap"
-    },
-    {
-      "titulo": "El euro, cerca de mínimos de 20 meses por las expectativas de la Fed",
-      "url": "https://www.mitrade.com/insights/news/live-news/article-1-2293909-20261204"
-    },
-    {
-      "titulo": "Crypto market December 7, 2026 (CryptoTicker)",
-      "url": "https://cryptoticker.io/en/crypto-market-december-7-2026/"
-    },
-    {
-      "titulo": "Bitcoin Rebounds From Two-Year Low as AI Labs Calm Fears (Altcoin Buzz)",
-      "url": "https://www.altcoinbuzz.io/bitcoin-rebound-ai-cryptography-fears"
-    }
+    {"titulo": "Nvidia and other AI stocks drag down Wall Street even as most stocks rise (AP / ADN)", "url": "https://www.adn.com/business-economy/2026/12/04/nvidia-other-ai-stocks-drag-down-wall-street-even-as-most-stocks-rise/"},
+    {"titulo": "S&P 500 ends week lower after Friday's 1.44% drop (Business Today)", "url": "https://www.businesstoday.com.my/2026/12/06/sp-500-ends-week-lower-after-fridays-1-44-drop/"},
+    {"titulo": "Asian markets, Friday 04 Dec 2026 (The Edge Malaysia)", "url": "https://theedgemalaysia.com/node/828482"},
+    {"titulo": "EUR/USD holds near lows as weak US jobs fail to dent Fed hike (StockWireX)", "url": "https://stockwirex.com/news/eur-usd-forecast-fed-hike-weak-payrolls-december-2026/"},
+    {"titulo": "Crypto market December 7, 2026 (CryptoTicker)", "url": "https://cryptoticker.io/en/crypto-market-december-7-2026/"}
   ]
 }
