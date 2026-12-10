@@ -1,31 +1,31 @@
 {
-  "generado": "2026-12-09T07:24:21Z",
-  "general": "El viernes 4 de diciembre se desinflaron las tecnológicas ligadas a la IA y arrastraron a las bolsas, sobre todo en Asia; el bitcoin, en cambio, se mantiene estable a la espera de la Fed.",
+  "generado": "2026-12-10T07:24:43Z",
+  "general": "El lunes 7 de diciembre volvieron las ventas en tecnológicas y chips por los problemas de Nvidia y las nuevas restricciones de exportación de EE. UU., mientras el bitcoin prolonga su rebote en plena semana de la Fed.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-04",
-      "previo": "2026-12-03",
-      "cambio_pct": -1.28,
-      "por_que": "Las dudas sobre la rentabilidad de la IA, tras informaciones de que OpenAI no alcanza sus objetivos de ingresos, hundieron a Nvidia, Broadcom y AMD; el S&P 500 cedió en torno a un 1,4 % y el Nasdaq más. Europa aguantó y el euro, algo más firme tras un mal dato de empleo en EE. UU., restó un poco."
+      "fecha": "2026-12-07",
+      "previo": "2026-12-04",
+      "cambio_pct": -1.05,
+      "por_que": "Wall Street encadenó otra sesión negativa: Tesla cayó tras romperse las conversaciones de fusión con SpaceX y Nvidia sufrió por el retraso de su informe trimestral. Europa cedió poco (Stoxx 600 −0,25 %), pero el euro se recuperó frente al dólar y restó algo más en euros."
     },
     "emergentes": {
-      "fecha": "2026-12-04",
-      "previo": "2026-12-03",
-      "cambio_pct": -2.40,
-      "por_que": "Caída fuerte por los chips: Corea se desplomó un 5 % (Samsung y SK Hynix, más de un 4 %) y Taiwán un 2,6 % por el miedo a que se frene la inversión en IA. India apenas cedió tras una subida de tipos mayor de lo esperado y la desconfianza por la caída del bitcoin restó apetito por el riesgo."
+      "fecha": "2026-12-07",
+      "previo": "2026-12-04",
+      "cambio_pct": -1.41,
+      "por_que": "Taiwán se desplomó cerca de un 5 % después de que Nvidia revisara envíos de chips controlados y se frenaran exportaciones de servidores de IA por las nuevas normas de EE. UU. Corea y Shanghái cedieron algo; Hong Kong subió y amortiguó la caída, y el euro más firme restó."
     },
     "btc": {
-      "fecha": "2026-12-08",
-      "previo": "2026-12-07",
-      "cambio_pct": 0.55,
-      "por_que": "Ligera subida sin una noticia concreta: el bitcoin consolida el rebote del fin de semana, ya lejos de los mínimos de dos años, mientras el mercado espera la reunión de la Fed del miércoles, donde se teme otra subida de tipos."
+      "fecha": "2026-12-09",
+      "previo": "2026-12-08",
+      "cambio_pct": 1.93,
+      "por_que": "Sin una noticia concreta del día: el bitcoin siguió rebotando desde los mínimos de dos años del fin de semana, una vez calmados los temores sobre la seguridad cuántica, en la jornada en que la Fed decidía sobre tipos con una subida ya descontada."
     }
   },
   "fuentes": [
-    {"titulo": "Nvidia and other AI stocks drag down Wall Street even as most stocks rise (AP / ADN)", "url": "https://www.adn.com/business-economy/2026/12/04/nvidia-other-ai-stocks-drag-down-wall-street-even-as-most-stocks-rise/"},
-    {"titulo": "S&P 500 ends week lower after Friday's 1.44% drop (Business Today)", "url": "https://www.businesstoday.com.my/2026/12/06/sp-500-ends-week-lower-after-fridays-1-44-drop/"},
-    {"titulo": "Asian markets, Friday 04 Dec 2026 (The Edge Malaysia)", "url": "https://theedgemalaysia.com/node/828482"},
-    {"titulo": "EUR/USD holds near lows as weak US jobs fail to dent Fed hike (StockWireX)", "url": "https://stockwirex.com/news/eur-usd-forecast-fed-hike-weak-payrolls-december-2026/"},
-    {"titulo": "Crypto market December 7, 2026 (CryptoTicker)", "url": "https://cryptoticker.io/en/crypto-market-december-7-2026/"}
+    {"titulo": "Tech turmoil drags stocks lower ahead of Fed decision (Finviz)", "url": "https://finviz.com/news/430860/tech-turmoil-drags-stocks-lower-ahead-of-fed-decision"},
+    {"titulo": "Asian Stocks Mixed as AI Jitters Linger, Fed Awaited (Dow Jones / Morningstar)", "url": "https://www.morningstar.com/news/dow-jones/20261207389/asian-stocks-mixed-as-ai-jitters-linger-fed-awaited-update"},
+    {"titulo": "Bolsas europeas, 7 de diciembre (Money Times)", "url": "https://moneytimes.com.br/europa-7-12-26-lils"},
+    {"titulo": "Euro finds support as traders assess Fed and ECB tightening prospects (Mitrade)", "url": "https://www.mitrade.com/insights/news/live-news/article-1-2300551-20261207"},
+    {"titulo": "Bitcoin regains ground as investors weigh quantum risks, Fed decision (Cointelegraph)", "url": "https://cointelegraph.com/news/bitcoin-regains-ground-investors-weigh-quantum-risks-fed-decision"}
   ]
 }
