@@ -1,31 +1,31 @@
 {
-  "generado": "2026-12-10T07:24:43Z",
-  "general": "El lunes 7 de diciembre volvieron las ventas en tecnológicas y chips por los problemas de Nvidia y las nuevas restricciones de exportación de EE. UU., mientras el bitcoin prolonga su rebote en plena semana de la Fed.",
+  "generado": "2026-12-10T17:11:20Z",
+  "general": "El martes 8 de diciembre las bolsas rebotaron con moderación tras el lunes bajista, mientras que el bitcoin ha vuelto a caer con fuerza después de que la Fed subiera los tipos.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-07",
-      "previo": "2026-12-04",
-      "cambio_pct": -1.05,
-      "por_que": "Wall Street encadenó otra sesión negativa: Tesla cayó tras romperse las conversaciones de fusión con SpaceX y Nvidia sufrió por el retraso de su informe trimestral. Europa cedió poco (Stoxx 600 −0,25 %), pero el euro se recuperó frente al dólar y restó algo más en euros."
+      "fecha": "2026-12-08",
+      "previo": "2026-12-07",
+      "cambio_pct": 0.27,
+      "por_que": "Día de rebote tímido: el S&P 500 ganó un 0,5 % y el Nasdaq un 0,8 % gracias a Microsoft, Apple y el software, aunque Nvidia encadenó su quinta caída. Europa apenas se movió y el euro estable frente al dólar no alteró el resultado en euros."
     },
     "emergentes": {
-      "fecha": "2026-12-07",
-      "previo": "2026-12-04",
-      "cambio_pct": -1.41,
-      "por_que": "Taiwán se desplomó cerca de un 5 % después de que Nvidia revisara envíos de chips controlados y se frenaran exportaciones de servidores de IA por las nuevas normas de EE. UU. Corea y Shanghái cedieron algo; Hong Kong subió y amortiguó la caída, y el euro más firme restó."
+      "fecha": "2026-12-08",
+      "previo": "2026-12-07",
+      "cambio_pct": 0.30,
+      "por_que": "Ligera recuperación tras el desplome del lunes: Corea subió en torno a un 2 %, Shanghái un 1 % y Hong Kong casi un 1 %, pero Taiwán solo rebotó un 0,2 % con los chips todavía presionados por las restricciones de exportación de EE. UU."
     },
     "btc": {
-      "fecha": "2026-12-09",
-      "previo": "2026-12-08",
-      "cambio_pct": 1.93,
-      "por_que": "Sin una noticia concreta del día: el bitcoin siguió rebotando desde los mínimos de dos años del fin de semana, una vez calmados los temores sobre la seguridad cuántica, en la jornada en que la Fed decidía sobre tipos con una subida ya descontada."
+      "fecha": "2026-12-10",
+      "previo": "2026-12-09",
+      "cambio_pct": -5.07,
+      "por_que": "Volvieron las ventas tras la subida de tipos de la Fed del miércoles (hasta el 4–4,25 %, con dos alzas más previstas para 2027) y una inflación del 3,7 % que deja poco margen para relajar. El mercado sigue frágil tras el desplome del día 5 por los temores cuánticos."
     }
   },
   "fuentes": [
-    {"titulo": "Tech turmoil drags stocks lower ahead of Fed decision (Finviz)", "url": "https://finviz.com/news/430860/tech-turmoil-drags-stocks-lower-ahead-of-fed-decision"},
-    {"titulo": "Asian Stocks Mixed as AI Jitters Linger, Fed Awaited (Dow Jones / Morningstar)", "url": "https://www.morningstar.com/news/dow-jones/20261207389/asian-stocks-mixed-as-ai-jitters-linger-fed-awaited-update"},
-    {"titulo": "Bolsas europeas, 7 de diciembre (Money Times)", "url": "https://moneytimes.com.br/europa-7-12-26-lils"},
-    {"titulo": "Euro finds support as traders assess Fed and ECB tightening prospects (Mitrade)", "url": "https://www.mitrade.com/insights/news/live-news/article-1-2300551-20261207"},
-    {"titulo": "Bitcoin regains ground as investors weigh quantum risks, Fed decision (Cointelegraph)", "url": "https://cointelegraph.com/news/bitcoin-regains-ground-investors-weigh-quantum-risks-fed-decision"}
+    {"titulo": "Stock market closing report, 8 de diciembre de 2026 (STL.News)", "url": "https://www.stl.news/stock-market-closing-report-december-8-2026/"},
+    {"titulo": "Asian markets up, European indices trading flat (News On AIR)", "url": "https://newsonair.gov.in/asian-markets-up-european-indices-trading-flat/"},
+    {"titulo": "EUR/USD holds 1.0874 into Fed (TradingNews)", "url": "https://www.tradingnews.com/news/eur-usd-holds-10874-off-10789-low-break-of-10919-opens-11000-usd-target-into-fed"},
+    {"titulo": "Bitcoin price slips below $48K as selling pressure returns (crypto.news)", "url": "https://crypto.news/bitcoin-price-slips-below-48k-as-selling-pressure-returns"},
+    {"titulo": "Bitcoin falls below $41,000 for the first time since 2024 (Crypto Briefing)", "url": "https://www.cryptobriefing.com/bitcoin-falls-below-41000-first-time-since-2024/"}
   ]
 }
