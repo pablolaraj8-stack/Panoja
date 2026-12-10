@@ -202,3 +202,43 @@ function estadoPresupuestos(ym, hasta) {
 }
 // ---- otros activos que apuntas a mano (Trade Republic, acciones, un depósito…): valor actual
 function valorOtros() { return (datos.otros || []).reduce((t, x) => t + (Number(x.valor) || 0), 0); }
+// ---- cargos raros: un fijo que sube, un fijo nuevo o un pago mucho más grande de lo normal
+const claveFijo = (c) => normCom(c).replace(/[*#].*$/, "").replace(/\d+/g, "").replace(/[^a-zñáéíóúü ]/g, " ").replace(/\s+/g, " ").trim();
+function mediana(a) { const s = [...a].sort((p, q) => p - q); return s.length ? s[Math.floor(s.length / 2)] : 0; }
+function rarezas(dias = 30) {
+  const h = hoy(), desde = sumarDias(h, -dias), ini = sumarDias(h, -200), ign = new Set(datos.rarezasIgnoradas || []);
+  const gastos = externos().concat((datos.dinero || []).filter((x) => x.comercio || x.nota))
+    .filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA && x.fecha >= ini && x.fecha <= h);
+  const grupos = {};
+  for (const x of gastos) { const k = claveFijo(x.comercio || x.nota); if (k.length >= 3) (grupos[k] ||= []).push(x); }
+  const out = [], enFijo = new Set();
+  for (const [k, a] of Object.entries(grupos)) {
+    a.sort((p, q) => (p.fecha < q.fecha ? -1 : 1));
+    const ult = a[a.length - 1], prev = a.slice(0, -1);
+    const mesesPrev = [...new Set(prev.map((x) => x.fecha.slice(0, 7)))];
+    const estable = (l) => { const m = mediana(l.map((x) => x.importe)); return m > 0 && l.every((x) => Math.abs(x.importe - m) <= Math.max(0.3, m * 0.03)); };
+    // Fijo que sube: al menos 2 meses con el mismo importe y el último cargo es más caro
+    if (mesesPrev.length >= 2 && prev.length <= mesesPrev.length * 2 && estable(prev) && ult.fecha.slice(0, 7) !== prev[prev.length - 1].fecha.slice(0, 7)) {
+      prev.forEach((x) => enFijo.add(x.id)); enFijo.add(ult.id);
+      const antes = mediana(prev.map((x) => x.importe));
+      if (ult.importe > antes + Math.max(0.5, antes * 0.03) && ult.fecha >= desde)
+        out.push({ tipo: "subida", id: ult.id, fecha: ult.fecha, nombre: ult.comercio || ult.nota, cat: ult.cat, importe: ult.importe, antes });
+      continue;
+    }
+    // Fijo nuevo: justo dos cargos parecidos en dos meses seguidos y nada antes
+    if (a.length === 2 && mesMas(a[0].fecha.slice(0, 7), 1) === ult.fecha.slice(0, 7) && Math.abs(ult.importe - a[0].importe) <= Math.max(1, a[0].importe * 0.1)) {
+      a.forEach((x) => enFijo.add(x.id));
+      if (ult.fecha >= desde) out.push({ tipo: "nuevo", id: ult.id, fecha: ult.fecha, nombre: ult.comercio || ult.nota, cat: ult.cat, importe: ult.importe });
+    }
+  }
+  // Pago grande: si ya has pagado antes en ese sitio, 3 veces lo normal allí; si no, 5 veces tu pago típico (mínimo 100–150 €)
+  const tipico = mediana(gastos.filter((x) => x.fecha >= sumarDias(h, -120)).map((x) => x.importe));
+  for (const x of gastos) {
+    if (x.fecha < desde || enFijo.has(x.id) || x.rec || x.cat === "Vivienda") continue;
+    const k = claveFijo(x.comercio || x.nota), otros = (grupos[k] || []).filter((y) => y.id !== x.id);
+    const umbral = otros.length >= 2 ? Math.max(100, mediana(otros.map((y) => y.importe)) * 3) : Math.max(150, tipico * 5);
+    if (x.importe < umbral) continue;
+    out.push({ tipo: "grande", id: x.id, fecha: x.fecha, nombre: x.comercio || x.nota || x.cat, cat: x.cat, importe: x.importe, tipico });
+  }
+  return out.filter((r) => !ign.has(r.id)).sort((p, q) => (p.fecha < q.fecha ? 1 : -1));
+}

@@ -6,6 +6,8 @@ Lee tus datos de Supabase con tu clave (secreto PANOJA_CLAVE) y, según tus pref
   - ejecutada:  ya hay precio del día de una aportación (para Ajustar con las participaciones reales)
   - caida:      tu cartera cruza un -10 %, -20 % o -30 % desde máximos (sin contar aportaciones)
   - resumen:    el día 1, resumen del mes anterior y recordatorio de revisar saldos
+  - rarezas:    un fijo que te cobra más, un cargo fijo nuevo o un pago mucho más grande de lo normal
+                 (se avisa una vez por movimiento; lo avisado se guarda en banco.rarezasAvisadas)
   - presupuesto: una categoría llega al 80 % o al 100 % de su tope del mes (se avisa una vez por nivel;
                  lo ya avisado se guarda en tu Supabase, en banco.presuAvisos)
 
@@ -286,6 +288,33 @@ def presupuestos(d: dict) -> tuple[list[dict], dict | None]:
     return avisos, (nuevo if nuevo != previo else None)
 
 
+def rarezas(d: dict) -> tuple[list[dict], list | None]:
+    """Cargos raros de los últimos días (misma lógica que la app, con node)."""
+    if not (d.get("avisos") or {}).get("rarezas", True):
+        return [], None
+    import subprocess
+    try:
+        r = subprocess.run(["node", str(RAIZ / "scripts" / "rarezas.js")], input=json.dumps(d), capture_output=True,
+                           text=True, timeout=60, env={**os.environ, "TZ": "Europe/Madrid"})
+        items = json.loads(r.stdout)
+    except Exception as e:  # noqa: BLE001
+        print("Avisos: no se pudieron revisar los cargos:", type(e).__name__, str(e)[:200])
+        return [], None
+    ya = list((d.get("banco") or {}).get("rarezasAvisadas") or [])
+    nuevos = [x for x in items if x["id"] not in ya]
+    if not nuevos:
+        return [], None
+    avisos = []
+    for x in nuevos[:3]:
+        if x["tipo"] == "subida":
+            avisos.append({"title": f"{x['nombre']} te cobra más", "body": f"{eur(x['importe'], 2)} el {fcorta(x['fecha'])}; antes, {eur(x['antes'], 2)}.", "tag": "raro-" + x["id"]})
+        elif x["tipo"] == "nuevo":
+            avisos.append({"title": "Nuevo cargo fijo", "body": f"{x['nombre']}: {eur(x['importe'], 2)} dos meses seguidos. ¿Es una suscripción que quieres mantener?", "tag": "raro-" + x["id"]})
+        else:
+            avisos.append({"title": "Pago grande", "body": f"{x['nombre']}: {eur(x['importe'], 2)} el {fcorta(x['fecha'])}. Mucho más de lo normal; ¿lo reconoces?", "tag": "raro-" + x["id"]})
+    return avisos, (ya + [x["id"] for x in nuevos])[-150:]
+
+
 def enviar(d: dict, avisos: list[dict]) -> None:
     from py_vapid import Vapid01
     from pywebpush import WebPushException, webpush
@@ -321,20 +350,26 @@ def main() -> int:
     nombres = {x["id"]: x.get("corto") or x["nombre"] for x in conf["activos"]}
     avisos = decidir(d, P, P_prev, nombres, hoy)
     av_presu, estado_presu = presupuestos(d)
-    avisos += av_presu
+    av_raro, estado_raro = rarezas(d)
+    avisos += av_presu + av_raro
     if os.environ.get("AVISO_PRUEBA") == "1":
         avisos.append({"title": "Panoja", "body": "Aviso de prueba desde GitHub: todo funciona.", "tag": "prueba"})
     if not avisos:
         print("Avisos: hoy no hay nada que avisar.")
         return 0
     enviar(d, avisos)
+    guardar = {}
     if estado_presu is not None:
+        guardar["presuAvisos"] = estado_presu
+    if estado_raro is not None:
+        guardar["rarezasAvisadas"] = estado_raro
+    if guardar:
         try:
             sys.path.insert(0, str(Path(__file__).resolve().parent))
             from banco import nube_rpc, clave  # noqa: E402
-            nube_rpc("panoja_extra_set", {"p_token": clave(), "p_banco": {"presuAvisos": estado_presu}, "p_nuevos": []})
+            nube_rpc("panoja_extra_set", {"p_token": clave(), "p_banco": guardar, "p_nuevos": []})
         except Exception as e:  # noqa: BLE001
-            print("Avisos: no se pudo guardar qué presupuestos se han avisado:", type(e).__name__, str(e)[:200])
+            print("Avisos: no se pudo guardar qué se ha avisado:", type(e).__name__, str(e)[:200])
     return 0
 
 

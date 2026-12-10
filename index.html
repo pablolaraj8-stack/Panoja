@@ -17,7 +17,7 @@
 <body>
 <header class="top">
   <h1>Panoja</h1>
-  <span id="estado-precios" class="muted small"></span>
+  <span class="top-der"><span id="estado-precios" class="muted small"></span><button id="b-privado" class="b-privado" type="button" aria-label="Ocultar cifras" aria-pressed="false"></button></span>
 </header>
 
 <main>
@@ -142,7 +142,10 @@
       <summary><h3>Presupuesto</h3><span class="sum" id="sum-presu"></span></summary>
       <div id="presu"></div>
     </details>
-    <div class="card"><h3>Apuntes</h3><div id="g-lista"></div></div>
+    <div class="card hidden" id="c-raro"><h3>Cargos a revisar</h3><div id="raro"></div></div>
+    <div class="card"><div class="seccion-cab" style="margin:0 0 8px"><h3 style="margin:0">Apuntes</h3></div>
+      <input id="g-buscar" class="buscar" type="search" placeholder="Buscar: Mercadona, Cardmarket, Ocio…" autocomplete="off">
+      <div id="g-lista"></div></div>
     <details class="card plegable " id="c-rec">
       <summary><h3>Fijos de cada mes</h3><span class="sum" id="sum-rec"></span></summary>
       <div id="g-rec"></div>
@@ -336,6 +339,7 @@
       <label class="check"><input type="checkbox" data-aviso="aportacion" checked> El día de tu aportación mensual</label>
       <label class="check"><input type="checkbox" data-aviso="ejecutada" checked> Cuando ya hay precio de tu aportación (para Ajustar)</label>
       <label class="check"><input type="checkbox" data-aviso="caida" checked> Si tu cartera cae un 10 % o más desde máximos</label>
+      <label class="check"><input type="checkbox" data-aviso="rarezas" checked> Cargos raros: una suscripción que sube, un cargo fijo nuevo o un pago mucho más grande de lo normal</label>
       <label class="check"><input type="checkbox" data-aviso="presupuesto" checked> Si una categoría llega al 80 % de su presupuesto o te pasas</label>
       <label class="check"><input type="checkbox" data-aviso="resumen" checked> Resumen el día 1 (y recordatorio de revisar tus saldos)</label>
       <div class="fila" style="margin-top:6px">
@@ -484,7 +488,7 @@
   </form>
 </dialog>
 
-<script src="nucleo.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="nucleo.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>

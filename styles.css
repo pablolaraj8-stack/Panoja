@@ -242,3 +242,25 @@ dialog.hoja { margin: auto auto 0; width: 100%; max-width: 560px; border-radius:
 .rep-cab b, .kv span:last-child, .fila-act .der b { font-variant-numeric: tabular-nums; }
 .sum .pos, .sum .neg { font-weight: 600; }
 .mov-inv .t .tag { margin-left: 6px; }
+
+/* previsión, buscador, cargos raros, modo privado */
+.prevision { margin-top: 10px; background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.prevision > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 14px; }
+.prevision > summary::-webkit-details-marker { display: none; }
+.prevision > summary b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.prevision[open] > summary { margin-bottom: 6px; }
+.prevision em { font-style: normal; font-size: 12px; }
+.buscar { width: 100%; margin: 0 0 10px; }
+.ico-raro { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 14px; margin-right: 10px; }
+.ico-raro.subida { color: #F2766B; background: rgba(242,118,107,.15); }
+.ico-raro.nuevo { color: var(--oro); background: rgba(233,196,106,.15); }
+.ico-raro.grande { color: #F7931A; background: rgba(247,147,26,.15); }
+.top-der { display: flex; align-items: center; gap: 10px; }
+.b-privado { background: none; border: 0; color: var(--muted); width: 30px; height: 30px; padding: 4px; display: grid; place-items: center; }
+.b-privado svg { width: 22px; height: 22px; }
+body.privado .total, body.privado .ganancia, body.privado #dia, body.privado .rep-cab span:last-child, body.privado .kv span:last-child,
+body.privado .g-kpis b, body.privado .dona svg text, body.privado .dona-ley b, body.privado .fila-act .der, body.privado .mov > b,
+body.privado .mov b, body.privado .dia-cab span:last-child, body.privado .sum, body.privado .tip, body.privado .tip-patri,
+body.privado .prevision summary b, body.privado .grid, body.privado #presu .muted, body.privado .porque-fila .muted, body.privado .muted.small b, body.privado .rep .muted.small, body.privado .ico-raro + .izq .small {
+  filter: blur(7px); transition: filter .2s; user-select: none; }
+body.privado .grafico svg, body.privado .g-barras { opacity: .35; }

@@ -1470,7 +1470,6 @@ function pintarCategorias() {
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-ir-mes]"); if (g) { gMes = g.dataset.irMes; pintarGastos(cartera()); } });
 
 // Fijos detectados solos: mismo comercio, importe parecido, 1–2 veces al mes y en meses seguidos
-const claveFijo = (c) => normCom(c).replace(/[*#].*$/, "").replace(/\d+/g, "").replace(/[^a-zñáéíóúü ]/g, " ").replace(/\s+/g, " ").trim();
 let _fijosCache = null;
 function detectarFijos() {
   const desde = mesMas(hoy().slice(0, 7), -5), ign = new Set(datos.fijosIgnorados || []);
@@ -1570,8 +1569,11 @@ function pintarGastos(c) {
     </div>
     ${t.a.length && Math.round(t.libre) ? `<p class="muted small" style="margin:6px 0 0">${t.libre > 0 ? `Te quedan <b>${eur0.format(t.libre)}</b> en la cuenta sin gastar ni apartar.` : `Has gastado y apartado <b class="neg">${eur0.format(-t.libre)}</b> más de lo que ha entrado.`}</p>` : ""}
     ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
+    ${htmlPrevision(prevision(gMes))}
     ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
-  $("#g-lista").innerHTML = t.a.length ? barrasDias(t.a, gMes) + listaPorDia(t.a) : `<p class="muted small">Nada apuntado.</p>`;
+  if (gBuscar.length >= 2) pintarBusqueda();
+  else $("#g-lista").innerHTML = t.a.length ? barrasDias(t.a, gMes) + listaPorDia(t.a) : `<p class="muted small">Nada apuntado.</p>`;
+  pintarRarezas();
   { const rs = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()); const det = detectarFijos(), n = rs.length + det.length;
     const tot = rs.reduce((t, r) => t + (r.tipo === "ingreso" ? r.importe : -r.importe), 0) + det.reduce((t, f) => t + (f.tipo === "ingreso" ? f.importe : -f.importe), 0);
     sumTxt("sum-rec", n ? `${n} · ${signo(tot, eur0)}/mes` : ""); }
@@ -2049,6 +2051,121 @@ document.addEventListener("click", (e) => {
 
 // El botón ＋ se aparta al bajar y vuelve al subir
 { let yAnt = 0; addEventListener("scroll", () => { const y = scrollY, f = $(".fab"); if (f) f.classList.toggle("oculto", y > yAnt + 4 && y > 80); if (Math.abs(y - yAnt) > 4) yAnt = y; }, { passive: true }); }
+
+// ------------------------------------------------------------ previsión de fin de mes
+
+// Fechas de un día del mes que caen dentro de tu periodo (de nómina a nómina puede abarcar dos meses)
+function fechasDia(dia, ini, fin) {
+  const out = [];
+  for (const ym of [...new Set([ini.slice(0, 7), fin.slice(0, 7)])]) {
+    const f = `${ym}-${String(Math.min(Number(dia) || 1, Number(finMes(ym).slice(8)))).padStart(2, "0")}`;
+    if (f >= ini && f <= fin) out.push(f);
+  }
+  return out;
+}
+function prevision(ym) {
+  if (ym !== mesDe(hoy())) return null;
+  const h = hoy(), [ini] = periodoMes(ym), fin = finEstimado(ym);
+  if (h >= fin) return null;
+  const t = totalesMes(ym), pend = [], idsMes = new Set(t.a.map((x) => x.id));
+  for (const r of datos.recurrentes || []) {
+    if (r.tipo === "ingreso" && r.cat === "Nómina") continue;
+    for (const f of fechasDia(r.dia, ini, fin)) if (f > h && f >= r.desde && (!r.hasta || f <= r.hasta) && !(r.omitidas || []).includes(f)) pend.push({ nombre: r.nota || r.cat, tipo: r.tipo, cat: r.cat, importe: Number(r.importe) || 0, fecha: f });
+  }
+  for (const fj of detectarFijos()) {
+    if (fj.cat === "Nómina" || [...fj.ids].some((i) => idsMes.has(i))) continue;
+    const f = fechasDia(fj.dia, ini, fin).find((x) => x > h);
+    if (f) pend.push({ nombre: fj.nombre, tipo: fj.tipo, cat: fj.cat, importe: fj.importe, fecha: f });
+  }
+  pend.sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
+  const fij = idsFijos();
+  const varGas = t.a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA && !x.rec && !fij.has(x.id)).reduce((s, x) => s + x.importe, 0);
+  const van = diasEntre(ini, h) + 1, quedan = diasEntre(h, fin);
+  let ritmo = van >= 4 ? varGas / van : null;
+  if (ritmo == null) { const m = mediasMensuales(); ritmo = m ? m.gas / 30 * 0.6 : 0; } // al principio de mes: tu media (sin fijos, aprox.)
+  const pg = pend.filter((x) => x.tipo === "gasto").reduce((s, x) => s + x.importe, 0);
+  const pa = pend.filter((x) => x.tipo === "ahorro").reduce((s, x) => s + x.importe, 0);
+  const pi = pend.filter((x) => x.tipo === "ingreso").reduce((s, x) => s + x.importe, 0);
+  const gasVar = ritmo * quedan;
+  return { final: t.libre - pg - pa + pi - gasVar, ahora: t.libre, pend, pg, pa, pi, gasVar, ritmo, quedan, fin };
+}
+function htmlPrevision(p) {
+  if (!p) return "";
+  return `<details class="prevision"><summary><span>Previsión a fin de mes <em class="muted">(${esc(fechaCorta(p.fin))})</em></span><b class="${p.final >= 0 ? "pos" : "neg"}">${p.final >= 0 ? "" : "−"}${eur0.format(Math.abs(p.final))}</b></summary>
+    <div class="kv"><span>Te quedan hoy</span><span>${eur0.format(p.ahora)}</span></div>
+    ${p.pg ? `<div class="kv"><span>Fijos que faltan</span><span class="neg">−${eur0.format(p.pg)}</span></div>` : ""}
+    ${p.pa ? `<div class="kv"><span>Ahorro que falta</span><span class="aho">−${eur0.format(p.pa)}</span></div>` : ""}
+    ${p.pi ? `<div class="kv"><span>Ingresos que faltan</span><span class="pos">+${eur0.format(p.pi)}</span></div>` : ""}
+    <div class="kv"><span>Día a día (${eur.format(p.ritmo)}/día × ${p.quedan} días)</span><span class="neg">−${eur0.format(p.gasVar)}</span></div>
+    ${p.pend.length ? `<p class="muted small" style="margin:8px 0 2px">Fijos pendientes</p>` + p.pend.map((x) => `<div class="kv small"><span>${esc(fechaCorta(x.fecha))} · ${esc(x.nombre)}</span><span>${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</span></div>`).join("") : ""}
+    <p class="nota">Lo que te quedaría en la cuenta sin gastar ni apartar al cobrar la próxima nómina, si sigues al ritmo de este mes (sin contar los fijos).</p></details>`;
+}
+
+// ------------------------------------------------------------ buscador de apuntes
+
+let gBuscar = "";
+function todosLosApuntes() {
+  const fechas = (datos.dinero || []).concat(externos()).map((x) => x.fecha).concat((datos.recurrentes || []).map((r) => r.desde)).filter(Boolean).sort();
+  if (!fechas.length) return [];
+  const out = [];
+  for (let ym = fechas[0].slice(0, 7), fin = hoy().slice(0, 7); ym <= fin; ym = mesMas(ym, 1)) out.push(...apuntesDelCalendario(ym));
+  return out;
+}
+function pintarBusqueda() {
+  const q = normCom(gBuscar).normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const sinTilde = (t) => normCom(t).normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const a = todosLosApuntes().filter((x) => sinTilde(`${x.nota || ""} ${x.comercio || ""} ${x.cat}`).includes(q)).sort((p, r) => (p.fecha < r.fecha ? 1 : -1));
+  const gas = a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA), y = hoy().slice(0, 4);
+  const tot = gas.reduce((s, x) => s + x.importe, 0), totY = gas.filter((x) => x.fecha.startsWith(y)).reduce((s, x) => s + x.importe, 0);
+  const meses = gas.length ? diasEntre(gas[gas.length - 1].fecha.slice(0, 7) + "-01", hoy()) / 30.44 : 0;
+  const ing = a.filter((x) => x.tipo === "ingreso" && x.cat !== NO_CUENTA).reduce((s, x) => s + x.importe, 0);
+  $("#g-lista").innerHTML = a.length ? `<div class="g-kpis" style="margin-bottom:10px">
+      <div><span>${gas.length} pago${gas.length === 1 ? "" : "s"}</span><b class="neg">${eur0.format(tot)}</b></div>
+      <div><span>En ${y}</span><b>${eur0.format(totY)}</b></div>
+      <div><span>Al mes</span><b>${eur0.format(meses >= 1 ? tot / meses : tot)}</b></div></div>
+      ${ing ? `<p class="muted small" style="margin:0 0 8px">Además, ${eur0.format(ing)} de ingresos con «${esc(gBuscar)}».</p>` : ""}
+      ${listaPorDia(a.slice(0, 80))}${a.length > 80 ? `<p class="nota">Se ven los 80 más recientes de ${a.length}.</p>` : ""}`
+    : `<p class="muted small">Nada con «${esc(gBuscar)}».</p>`;
+}
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "g-buscar") return;
+  gBuscar = e.target.value.trim();
+  if (gBuscar.length >= 2) pintarBusqueda(); else pintarGastos(cartera());
+});
+
+// ------------------------------------------------------------ cargos raros
+
+function pintarRarezas() {
+  const card = $("#c-raro"); if (!card) return;
+  const rs = rarezas(45);
+  card.classList.toggle("hidden", !rs.length);
+  if (!rs.length) return;
+  const txt = (r) => (r.tipo === "subida" ? `Antes ${eur.format(r.antes)} · <span class="neg">+${eur.format(r.importe - r.antes)}</span>`
+    : r.tipo === "nuevo" ? "Fijo nuevo: dos meses seguidos" : `Mucho más de lo normal (sueles pagar ${eur0.format(r.tipico)})`);
+  $("#raro").innerHTML = rs.map((r) => `<div class="mov" data-editar-ap="${esc(r.id)}" style="cursor:pointer">
+      <span class="ico-raro ${r.tipo}">${r.tipo === "subida" ? "↗" : r.tipo === "nuevo" ? "＋" : "!"}</span>
+      <div class="izq"><div class="t">${esc(r.nombre)}</div><div class="muted small">${esc(fechaCorta(r.fecha))} · ${txt(r)}</div></div>
+      <div style="display:flex;align-items:center;margin-left:auto"><b>−${eur.format(r.importe)}</b><button class="x" type="button" data-ok-raro="${esc(r.id)}" title="Está bien">✓</button></div></div>`).join("")
+    + `<p class="nota">Toca ✓ si está bien y desaparece. Si tienes los avisos activados, te llegan al móvil en cuanto los ve el banco.</p>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ok-raro]"); if (!b) return;
+  e.stopPropagation();
+  datos.rarezasIgnoradas = [...new Set([...(datos.rarezasIgnoradas || []), b.dataset.okRaro])].slice(-300);
+  guardar(false); pintarRarezas();
+}, true);
+
+// ------------------------------------------------------------ modo privado (solo en este dispositivo)
+
+function ponPrivado(on) {
+  document.body.classList.toggle("privado", on);
+  try { localStorage.setItem("panoja:privado", on ? "1" : ""); } catch (e) {}
+  const b = $("#b-privado"); if (b) { b.setAttribute("aria-pressed", on); b.innerHTML = on ? OJO_NO : OJO; }
+}
+const OJO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const OJO_NO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`;
+$("#b-privado")?.addEventListener("click", () => ponPrivado(!document.body.classList.contains("privado")));
+try { ponPrivado(localStorage.getItem("panoja:privado") === "1"); } catch (e) { ponPrivado(false); }
 
 // ------------------------------------------------------------ arranque
 
