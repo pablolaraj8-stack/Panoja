@@ -592,6 +592,7 @@ function ir(v) {
   $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.ir === v));
   window.scrollTo(0, 0);
   if (v === "resumen") pintar(); // el gráfico necesita el ancho visible
+  if (v === "ventas") pintarVentas();
 }
 
 document.addEventListener("click", (e) => {
@@ -927,9 +928,12 @@ function datosRenta(c, y) {
   const Gf = fondos.reduce((t, v) => t + v.gan, 0), Gc = cripto.reduce((t, v) => t + v.gan, 0);
   const ints = interesesAno(y), I = ints.reduce((t, x) => t + x.importe, 0);
   // Ganancias y pérdidas se compensan entre sí; si salen negativas, compensan hasta el 25 % de los intereses
-  const gp = Gf + Gc, comp = gp < 0 ? Math.min(-gp, 0.25 * I) : 0;
+  // Ventas de objetos (cartas, relojes…): solo cuentan las ganancias, y las pérdidas de lo comprado para vender
+  const Gv = (datos.ventas || []).filter((v) => v.fecha.startsWith(y)).reduce((t, v) => t + calcVenta(v).cuenta, 0);
+  const baseDe = (g) => { const cp = g < 0 ? Math.min(-g, 0.25 * I) : 0; return Math.max(0, g) + I - cp; };
+  const gp = Gf + Gc + Gv, comp = gp < 0 ? Math.min(-gp, 0.25 * I) : 0;
   const base = Math.max(0, gp) + I - comp, perdida = gp < 0 ? -gp - comp : 0;
-  return { y, ventas, fondos, cripto, Gf, Gc, ints, I, base, perdida, imp: impuestoAhorro(base) };
+  return { y, ventas, fondos, cripto, Gf, Gc, Gv, ints, I, base, baseSinVentas: baseDe(Gf + Gc), perdida, imp: impuestoAhorro(base) };
 }
 function pintarRenta(c) {
   const h = hoy(), yAct = Number(h.slice(0, 4));
@@ -949,6 +953,7 @@ function pintarRenta(c) {
     ${linea("Venta de fondos", "Ganancias y pérdidas · casillas 0310–0316", d.Gf)}
     ${linea("Venta de bitcoin", "Monedas virtuales · casilla 1800 y siguientes", d.Gc)}
     ${linea("Intereses de cuentas", "Capital mobiliario · casilla 0027", d.I)}
+    ${d.Gv || (datos.ventas || []).some((v) => v.fecha.startsWith(rentaAno)) ? linea("Ventas de cartas, relojes…", "Otros elementos patrimoniales · casilla 1624 y siguientes", d.Gv) : ""}
     <div class="kv fuerte"><span>Base del ahorro</span><span>${eur.format(d.base)}</span></div>
     <div class="kv"><span>Impuesto aprox. (19–30 %)</span><span><b>${eur.format(d.imp)}</b></span></div>
     ${d.perdida ? `<p class="nota">Te quedan <b>${eur.format(d.perdida)}</b> de pérdidas para compensar con ganancias de los 4 años siguientes (casillas 0391–0396). Declara la venta aunque pierdas, o las perderás.</p>` : ""}
@@ -2050,7 +2055,7 @@ document.addEventListener("click", (e) => {
 });
 
 // El botón ＋ se aparta al bajar y vuelve al subir
-{ let yAnt = 0; addEventListener("scroll", () => { const y = scrollY, f = $(".fab"); if (f) f.classList.toggle("oculto", y > yAnt + 4 && y > 80); if (Math.abs(y - yAnt) > 4) yAnt = y; }, { passive: true }); }
+{ let yAnt = 0; addEventListener("scroll", () => { const y = scrollY; $$(".fab").forEach((f) => f.classList.toggle("oculto", y > yAnt + 4 && y > 80)); if (Math.abs(y - yAnt) > 4) yAnt = y; }, { passive: true }); }
 
 // ------------------------------------------------------------ previsión de fin de mes
 
@@ -2166,6 +2171,224 @@ const OJO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const OJO_NO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`;
 $("#b-privado")?.addEventListener("click", () => ponPrivado(!document.body.classList.contains("privado")));
 try { ponPrivado(localStorage.getItem("panoja:privado") === "1"); } catch (e) { ponPrivado(false); }
+
+// ------------------------------------------------------------ ventas (cartas, relojes, ropa…) y Hacienda
+
+// Ganancia de una venta para Hacienda: (precio − gastos de venta) − (coste + gastos de compra).
+// Si era para ti y pierdes, Hacienda no deja restar esa pérdida (es "consumo"); si lo compraste para vender o invertir, sí.
+function calcVenta(v) {
+  const transm = (Number(v.precio) || 0) - (Number(v.gastosVenta) || 0);
+  const sinCoste = v.coste === "" || v.coste == null;
+  const adq = sinCoste ? 0 : (Number(v.coste) || 0) + (Number(v.gastosCompra) || 0);
+  const gan = transm - adq;
+  const cuenta = gan > 0 ? gan : v.uso === "reventa" ? gan : 0;
+  return { transm, adq, gan, cuenta, sinCoste };
+}
+function ventasAno(y) { return (datos.ventas || []).filter((v) => v.fecha.startsWith(String(y))); }
+// Lo que añaden tus ventas al impuesto: impuesto con ventas − impuesto sin ellas (el resto de tu Renta igual)
+function impuestoVentas(y) {
+  const c = cartera(), d = datosRenta(c, String(y));
+  return { base: d.base, conVentas: d.imp, sinVentas: impuestoAhorro(d.baseSinVentas), extra: d.imp - impuestoAhorro(d.baseSinVentas), Gv: d.Gv };
+}
+
+let vtAno = null, vtBuscar = "", vtEdit = null, vtUso = "personal", vtTickets = [];
+function pintarVentas() {
+  if (!$("#v-ventas")) return;
+  const todas = datos.ventas || [], yAct = hoy().slice(0, 4);
+  const anos = [...new Set(todas.map((v) => v.fecha.slice(0, 4)).concat(yAct))].sort().slice(-4);
+  if (!vtAno || !anos.includes(vtAno)) vtAno = yAct;
+  const vs = ventasAno(vtAno), cs = vs.map(calcVenta);
+  const vendido = vs.reduce((s, v) => s + (Number(v.precio) || 0), 0), benef = cs.reduce((s, c) => s + c.gan, 0);
+  const iv = impuestoVentas(vtAno);
+  $("#vt-anos").innerHTML = anos.map((a) => `<button type="button" data-vt-ano="${a}" class="${a === vtAno ? "on" : ""}">${a}</button>`).join("");
+  $("#vt-kpis").innerHTML = `<div><span>${vs.length} venta${vs.length === 1 ? "" : "s"}</span><b>${eur0.format(vendido)}</b></div>
+    <div><span>Beneficio</span><b class="${claseSigno(benef)}">${signo(benef, eur0)}</b></div>
+    <div><span>A Hacienda</span><b class="${iv.extra > 0.5 ? "neg" : ""}">${eur0.format(Math.max(0, iv.extra))}</b></div>`;
+  const sin = vs.filter((v) => calcVenta(v).sinCoste), sinTicket = vs.filter((v) => calcVenta(v).gan > 0 && !(v.tickets || []).length);
+  const perdNo = cs.filter((c, i) => c.gan < 0 && vs[i].uso !== "reventa").reduce((s, c) => s + c.gan, 0);
+  $("#vt-hacienda").innerHTML = `<div class="kv"><span>Ganancias que declaras<br><em class="muted small">Casilla 1624 y siguientes (otros elementos patrimoniales)</em></span><span class="${claseSigno(iv.Gv)}">${signo(iv.Gv)}</span></div>
+    ${perdNo ? `<div class="kv"><span>Pérdidas que no cuentan<br><em class="muted small">Cosas tuyas vendidas por menos de lo que costaron</em></span><span class="muted">${eur.format(perdNo)}</span></div>` : ""}
+    <div class="kv"><span>Te pedirán por tus ventas<br><em class="muted small">${iv.Gv > 0 ? `Del ${pct.format(iv.extra / iv.Gv)} de media, según el resto de tu Renta del ahorro` : "Solo tributa lo que ganas"}</em></span><span><b>${eur.format(Math.max(0, iv.extra))}</b></span></div>
+    ${sin.length ? `<p class="nota neg">⚠️ ${sin.length} venta${sin.length > 1 ? "s" : ""} sin precio de compra: cuentan enteras como ganancia. Apunta lo que te costaron.</p>` : ""}
+    ${sinTicket.length ? `<p class="nota">📷 ${sinTicket.length} venta${sinTicket.length > 1 ? "s" : ""} con ganancia sin justificante. Si Hacienda pregunta, el ticket de compra demuestra cuánto pagaste.</p>` : ""}
+    <div class="fila" style="margin-top:10px"><button class="btn btn-sec" type="button" data-copiar-ventas>Copiar para la Renta</button><button class="btn btn-sec" type="button" data-compartir-tickets>Justificantes</button></div>`;
+  pintarDac7(vs);
+  pintarListaVentas();
+  $("#c-tickets-sql").classList.toggle("hidden", !(NUBE && datos.nube) || datos.ticketsNube !== false);
+}
+// DAC7: las plataformas informan a Hacienda de quien hace 30 ventas o más, o vende 2.000 € o más, en un año
+function pintarDac7(vs) {
+  const por = {};
+  for (const v of vs) { if (["En mano", "Otra"].includes(v.plataforma)) continue; const o = (por[v.plataforma] ||= { n: 0, v: 0 }); o.n++; o.v += Number(v.precio) || 0; }
+  const ent = Object.entries(por).sort((a, b) => b[1].v - a[1].v);
+  const avisan = ent.filter(([, o]) => o.n >= 30 || o.v >= 2000);
+  sumTxt("sum-dac7", avisan.length ? `<span class="neg">${avisan.map(([k]) => esc(k)).join(", ")} informa${avisan.length > 1 ? "n" : ""}</span>` : ent.length ? "nadie informa aún" : "");
+  $("#dac7").innerHTML = (ent.length ? ent.map(([k, o]) => {
+    const p = Math.max(o.n / 30, o.v / 2000), on = p >= 1;
+    return `<div class="rep"><div class="rep-cab"><span>${esc(k)}</span><span><b>${o.n}</b> <span class="muted">/ 30 ventas · </span><b>${eur0.format(o.v)}</b> <span class="muted">/ 2.000 €</span></span></div>
+      <div class="barra"><i style="width:${Math.min(100, p * 100).toFixed(1)}%;background:${on ? "#F2766B" : p >= 0.7 ? "#E9C46A" : "#4CC38A"}"></i></div>
+      <div class="muted small" style="margin-top:3px">${on ? `<span class="neg">${esc(k)} enviará tus ventas de ${vtAno} a Hacienda</span> (modelo 238, en enero).` : `Informará si llegas a 30 ventas o a 2.000 €.`}</div></div>`;
+  }).join("") : `<p class="muted small">Aún no hay ventas en plataformas este año.</p>`)
+    + `<p class="nota">Desde 2024, Vinted, Wallapop, eBay y compañía avisan a Hacienda de quien vende <b>30 veces o más, o 2.000 € o más</b> al año en su plataforma (norma DAC7). Que informen no significa que debas pagar: solo tributa lo que ganas. Pero Hacienda verá tus ventas y puede pedirte que justifiques lo que pagaste.</p>`
+    + (vs.filter((v) => v.uso === "reventa" && calcVenta(v).gan > 0).length >= 25 ? `<p class="nota neg">Muchas ventas con beneficio de cosas compradas para vender: si es habitual, Hacienda puede considerarlo una actividad económica (alta de autónomo e IVA). Consúltalo con un asesor.</p>` : "");
+}
+function pintarListaVentas() {
+  const q = normCom(vtBuscar);
+  let vs = (vtBuscar.length >= 2 ? datos.ventas || [] : ventasAno(vtAno)).slice().sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+  if (q.length >= 2) vs = vs.filter((v) => normCom(`${v.articulo} ${v.cat} ${v.plataforma} ${v.nota || ""}`).includes(q));
+  $("#vt-lista").innerHTML = vs.length ? vs.map((v) => {
+    const c = calcVenta(v), nt = (v.tickets || []).length;
+    return `<div class="mov mov-inv" data-ver-venta="${esc(v.id)}">
+      <span class="ico-mov" style="--c:${colorVenta(v.cat)}">${ICO_CAT[v.cat] || "•"}</span>
+      <div class="izq"><div class="t">${esc(v.articulo)}</div>
+        <div class="muted small">${esc(fechaCorta(v.fecha))} · ${esc(v.plataforma)}${nt ? ` · 📎${nt}` : c.gan > 0 ? ' · <span class="neg">sin ticket</span>' : ""}${c.sinCoste ? ' · <span class="neg">sin coste</span>' : ""}</div></div>
+      <div class="der" style="text-align:right"><b>${eur.format(v.precio)}</b><div class="small ${claseSigno(c.gan)}">${signo(c.gan)}</div></div></div>`;
+  }).join("") : `<p class="muted small">${vtBuscar.length >= 2 ? "Nada con esa búsqueda." : "Aún no has apuntado ventas este año. Toca ＋ al vender algo: lo que vendes, lo que te costó y la foto del ticket."}</p>`;
+}
+const ICO_CAT = { Cartas: "🃏", Sellado: "📦", Relojes: "⌚", Ropa: "👕", "Electrónica": "📱", Otros: "•" };
+const colorVenta = (k) => ({ Cartas: "#F7931A", Sellado: "#B388EB", Relojes: "#E9C46A", Ropa: "#5BC0BE", "Electrónica": "#5FA8D3" })[k] || "#8FA399";
+
+// ---- formulario
+function abrirVenta(id) {
+  const f = $("#f-venta"), v = (datos.ventas || []).find((x) => x.id === id);
+  vtEdit = v ? v.id : null; f.reset();
+  $("#vt-tit").textContent = v ? "Venta" : "Nueva venta";
+  $("#vt-borrar").classList.toggle("hidden", !v);
+  f.fecha.value = hoy();
+  if (v) for (const k of ["articulo", "cat", "plataforma", "fecha", "precio", "gastosVenta", "fechaCompra", "coste", "gastosCompra", "nota"]) if (f[k] && v[k] != null) f[k].value = v[k];
+  vtUso = v ? v.uso || "personal" : "personal"; vtTickets = v ? [...(v.tickets || [])] : [];
+  pintarUso(); pintarTicketsForm(); calcForm();
+  $("#d-venta").showModal();
+}
+function pintarUso() {
+  $$("#vt-uso [data-uso]").forEach((b) => b.classList.toggle("on", b.dataset.uso === vtUso));
+  $("#vt-uso-txt").textContent = vtUso === "personal" ? "Cosas que compraste para usar tú. Si las vendes con pérdida, esa pérdida no se puede restar en la Renta." : "Cartas, relojes o sellado comprados para vender o como inversión. Las pérdidas sí se restan de tus ganancias.";
+}
+function leerForm() {
+  const f = $("#f-venta"), n = (x) => (x.value === "" ? "" : Math.round(parseFloat(x.value.replace(",", ".")) * 100) / 100);
+  return { articulo: f.articulo.value.trim(), cat: f.cat.value, plataforma: f.plataforma.value, fecha: f.fecha.value, precio: n(f.precio) || 0, gastosVenta: n(f.gastosVenta) || 0,
+    fechaCompra: f.fechaCompra.value, coste: n(f.coste), gastosCompra: n(f.gastosCompra) || 0, uso: vtUso, nota: f.nota.value.trim(), tickets: vtTickets };
+}
+function calcForm() {
+  const v = leerForm(), c = calcVenta(v);
+  $("#vt-calc").innerHTML = !v.precio ? "" : c.sinCoste ? `<span>Sin precio de compra</span><span class="neg">todo cuenta: ${eur.format(c.transm)}</span>`
+    : `<span>${c.gan >= 0 ? "Ganas" : "Pierdes"}</span><span class="${claseSigno(c.gan)}">${signo(c.gan)}${c.gan < 0 && v.uso !== "reventa" ? ' <em class="muted small">(no cuenta)</em>' : ""}</span>`;
+}
+async function pintarTicketsForm() {
+  const el = $("#vt-tickets");
+  el.innerHTML = vtTickets.map((t) => `<button type="button" class="mini-ticket" data-ver-ticket="${esc(t)}"><img alt="" data-tk="${esc(t)}"></button>`).join("");
+  for (const t of vtTickets) { const src = await leerTicket(t); const im = el.querySelector(`img[data-tk="${CSS.escape(t)}"]`); if (im && src) im.src = src; }
+}
+$("#f-venta")?.addEventListener("input", calcForm);
+$("#f-venta")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = leerForm(); if (!v.articulo || !v.fecha) return;
+  datos.ventas ||= [];
+  if (vtEdit) Object.assign(datos.ventas.find((x) => x.id === vtEdit), v); else datos.ventas.push({ id: uid(), ...v });
+  vtAno = v.fecha.slice(0, 4);
+  $("#d-venta").close(); guardar(); pintarVentas();
+});
+$("#vt-borrar")?.addEventListener("click", async () => {
+  if (!vtEdit || !confirm("¿Borrar esta venta y sus justificantes?")) return;
+  const v = datos.ventas.find((x) => x.id === vtEdit);
+  for (const t of v.tickets || []) borrarTicket(t);
+  datos.ventas = datos.ventas.filter((x) => x.id !== vtEdit);
+  $("#d-venta").close(); guardar(); pintarVentas();
+});
+$("#vt-foto")?.addEventListener("change", async (e) => {
+  for (const file of e.target.files) {
+    try { const id = "tk" + uid(); await guardarTicket(id, await comprimirImagen(file)); vtTickets.push(id); } catch (err) { alert("No se pudo leer la foto"); }
+  }
+  e.target.value = ""; pintarTicketsForm();
+  if (vtEdit) { const v = datos.ventas.find((x) => x.id === vtEdit); v.tickets = [...vtTickets]; guardar(false); }
+});
+document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-nueva-venta]")) { abrirVenta(null); return; }
+  const vv = e.target.closest("[data-ver-venta]"); if (vv) { abrirVenta(vv.dataset.verVenta); return; }
+  const u = e.target.closest("[data-uso]"); if (u) { vtUso = u.dataset.uso; pintarUso(); calcForm(); return; }
+  const a = e.target.closest("[data-vt-ano]"); if (a) { vtAno = a.dataset.vtAno; pintarVentas(); return; }
+  const t = e.target.closest("[data-ver-ticket]"); if (t) { verTicket(t.dataset.verTicket); return; }
+  if (e.target.closest("[data-copiar-ventas]")) copiarVentas();
+  if (e.target.closest("[data-compartir-tickets]")) compartirTickets();
+});
+document.addEventListener("input", (e) => { if (e.target.id === "vt-buscar") { vtBuscar = e.target.value.trim(); pintarListaVentas(); } });
+
+function copiarVentas() {
+  const vs = ventasAno(vtAno).filter((v) => calcVenta(v).cuenta !== 0).sort((a, b) => (a.fecha < b.fecha ? -1 : 1)), iv = impuestoVentas(vtAno);
+  const t = [`Ventas ${vtAno} — Renta, casilla 1624 y siguientes (otros elementos patrimoniales)`,
+    ...vs.map((v) => { const c = calcVenta(v); return `· ${v.articulo}: transmisión ${v.fecha} por ${eur.format(c.transm)}; adquisición ${v.fechaCompra || "¿?"} por ${eur.format(c.adq)} → ${signo(c.cuenta)}`; }),
+    `Total ganancias: ${signo(iv.Gv)} · impuesto aprox. por las ventas: ${eur.format(Math.max(0, iv.extra))}`].join("\n");
+  copiar(t, "Copiado");
+}
+async function compartirTickets() {
+  const vs = ventasAno(vtAno).filter((v) => (v.tickets || []).length);
+  if (!vs.length) { alert(`No hay justificantes en ${vtAno}`); return; }
+  const files = [];
+  for (const v of vs) for (const [i, t] of (v.tickets || []).entries()) {
+    const src = await leerTicket(t); if (!src) continue;
+    const b = await (await fetch(src)).blob();
+    files.push(new File([b], `${v.fecha} ${v.articulo.replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 40)}${i ? ` ${i + 1}` : ""}.jpg`, { type: "image/jpeg" }));
+  }
+  if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title: `Justificantes ${vtAno}` }); } catch (e) {} return; }
+  for (const f of files) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }
+}
+
+// ---- fotos de tickets: comprimidas en el móvil, guardadas en este dispositivo (IndexedDB) y en tu Supabase si está tickets.sql
+function comprimirImagen(file) {
+  return new Promise((ok, mal) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.72));
+    };
+    img.onerror = mal; img.src = url;
+  });
+}
+let _idb;
+function idb() {
+  return (_idb ||= new Promise((ok, mal) => {
+    const r = indexedDB.open("panoja", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("tickets");
+    r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+  }));
+}
+async function idbOp(modo, fn) { const db = await idb(); return new Promise((ok, mal) => { const tx = db.transaction("tickets", modo), r = fn(tx.objectStore("tickets")); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => mal(tx.error); }); }
+async function guardarTicket(id, data) {
+  await idbOp("readwrite", (s) => s.put(data, id));
+  if (NUBE && datos.nube) {
+    try { await rpc("panoja_ticket_set", { p_token: datos.nube.token, p_id: id, p_data: data }); if (datos.ticketsNube === false) { datos.ticketsNube = true; guardarLocal(); } }
+    catch (e) { datos.ticketsNube = false; guardarLocal(); }
+  }
+}
+async function leerTicket(id) {
+  try { const v = await idbOp("readonly", (s) => s.get(id)); if (v) return v; } catch (e) {}
+  if (NUBE && datos.nube) { try { const d = await rpc("panoja_ticket_get", { p_token: datos.nube.token, p_id: id }); if (d) { idbOp("readwrite", (s) => s.put(d, id)).catch(() => {}); return d; } } catch (e) {} }
+  return null;
+}
+async function borrarTicket(id) {
+  try { await idbOp("readwrite", (s) => s.delete(id)); } catch (e) {}
+  if (NUBE && datos.nube) rpc("panoja_ticket_del", { p_token: datos.nube.token, p_id: id }).catch(() => {});
+}
+let tkVisto = null;
+async function verTicket(id) {
+  tkVisto = id; $("#ticket-img").src = ""; $("#d-ticket").showModal();
+  const src = await leerTicket(id); $("#ticket-img").src = src || "";
+  if (!src) alert("No encuentro esta foto en este dispositivo ni en la nube");
+}
+$("#ticket-compartir")?.addEventListener("click", async () => {
+  const src = $("#ticket-img").src; if (!src) return;
+  const f = new File([await (await fetch(src)).blob()], "justificante.jpg", { type: "image/jpeg" });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) {} }
+  else { const a = document.createElement("a"); a.href = src; a.download = f.name; a.click(); }
+});
+$("#ticket-quitar")?.addEventListener("click", () => {
+  if (!tkVisto || !confirm("¿Quitar este justificante?")) return;
+  vtTickets = vtTickets.filter((t) => t !== tkVisto); borrarTicket(tkVisto);
+  if (vtEdit) { const v = datos.ventas.find((x) => x.id === vtEdit); v.tickets = [...vtTickets]; guardar(false); }
+  $("#d-ticket").close(); pintarTicketsForm();
+});
 
 // ------------------------------------------------------------ arranque
 

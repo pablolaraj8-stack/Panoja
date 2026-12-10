@@ -205,6 +205,27 @@
   </section>
 
   <!-- AJUSTES -->
+  <section id="v-ventas" class="vista">
+    <div class="card">
+      <div class="rangos" id="vt-anos"></div>
+      <div class="g-kpis" id="vt-kpis"></div>
+      <div id="vt-hacienda"></div>
+    </div>
+    <details class="card plegable" id="c-dac7">
+      <summary><h3>Lo que ve Hacienda</h3><span class="sum" id="sum-dac7"></span></summary>
+      <div id="dac7"></div>
+    </details>
+    <div class="card"><h3>Ventas</h3>
+      <input id="vt-buscar" class="buscar" type="search" placeholder="Buscar: Charizard, Swatch, Vinted…" autocomplete="off">
+      <div id="vt-lista"></div>
+    </div>
+    <div class="card hidden" id="c-tickets-sql">
+      <h3>Guardar las fotos en la nube</h3>
+      <p class="muted small">Las fotos de tickets se guardan en este móvil. Para tenerlas también en la nube (y no perderlas si cambias de móvil), ejecuta una vez el archivo <b>tickets.sql</b> en Supabase → SQL Editor, igual que hiciste con nube.sql.</p>
+    </div>
+    <button class="fab" type="button" data-nueva-venta aria-label="Apuntar una venta">＋</button>
+  </section>
+
   <section id="v-ajustes" class="vista">
     <details class="card plegable">
       <summary><h3>Posición actual / inicial</h3></summary>
@@ -422,9 +443,48 @@
   <button data-ir="resumen" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 7"/></svg>Resumen</button>
   <button data-ir="activos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg>Inversiones</button>
   <button data-ir="gastos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Gastos</button>
+  <button data-ir="ventas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Ventas</button>
   <button data-ir="piso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Piso</button>
   <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Ajustes</button>
 </nav>
+
+<dialog id="d-venta" class="hoja">
+    <form id="f-venta" class="form">
+      <div class="hoja-cab"><h3 id="vt-tit">Nueva venta</h3><button type="button" class="x" data-cerrar>✕</button></div>
+      <label>Qué has vendido<input name="articulo" required autocomplete="off" placeholder="Charizard ex 199/165, Swatch MoonSwatch…"></label>
+      <div class="fila">
+        <label>Tipo<select name="cat"><option>Cartas</option><option>Sellado</option><option>Relojes</option><option>Ropa</option><option>Electrónica</option><option>Otros</option></select></label>
+        <label>Dónde<select name="plataforma"><option>Vinted</option><option>Wallapop</option><option>Cardmarket</option><option>eBay</option><option>Chrono24</option><option>Milanuncios</option><option>En mano</option><option>Otra</option></select></label>
+      </div>
+      <p class="sub-form">La venta</p>
+      <div class="fila">
+        <label>Fecha<input type="date" name="fecha" required></label>
+        <label>Precio (€)<input type="number" name="precio" step="0.01" min="0" inputmode="decimal" required></label>
+      </div>
+      <label>Gastos de la venta (€) <span class="muted">comisión, envío que pagas tú</span><input type="number" name="gastosVenta" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
+      <p class="sub-form">Lo que te costó</p>
+      <div class="fila">
+        <label>Fecha de compra<input type="date" name="fechaCompra"></label>
+        <label>Precio (€)<input type="number" name="coste" step="0.01" min="0" inputmode="decimal" placeholder="¿?"></label>
+      </div>
+      <label>Gastos de la compra (€) <span class="muted">envío, comisión</span><input type="number" name="gastosCompra" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
+      <div class="seg" id="vt-uso"><button type="button" data-uso="personal" class="on">Era para mí</button><button type="button" data-uso="reventa">Comprado para vender o invertir</button></div>
+      <p class="muted small" id="vt-uso-txt"></p>
+      <p class="sub-form">Justificantes</p>
+      <div class="tickets" id="vt-tickets"></div>
+      <label class="btn btn-sec subir-ticket">📷 Añadir foto del ticket o la factura<input type="file" accept="image/*" multiple hidden id="vt-foto"></label>
+      <label>Nota <span class="muted">(opcional)</span><input name="nota" autocomplete="off" placeholder="Comprador, número de pedido…"></label>
+      <div class="kv fuerte" id="vt-calc"></div>
+      <button class="btn">Guardar</button>
+      <button class="btn btn-sec btn-borrar hidden" type="button" id="vt-borrar">Borrar venta</button>
+    </form>
+</dialog>
+
+<dialog id="d-ticket" class="hoja ticket-ver">
+  <div class="hoja-cab"><h3>Justificante</h3><button type="button" class="x" data-cerrar>✕</button></div>
+  <img id="ticket-img" alt="Justificante">
+  <div class="fila"><button class="btn btn-sec" type="button" id="ticket-compartir">Compartir o guardar</button><button class="btn btn-sec btn-borrar" type="button" id="ticket-quitar">Quitar</button></div>
+</dialog>
 
 <dialog id="d-mov" class="hoja">
     <form id="f-mov" class="form">
@@ -488,7 +548,7 @@
   </form>
 </dialog>
 
-<script src="nucleo.js?v=34"></script>
-<script src="app.js?v=34"></script>
+<script src="nucleo.js?v=35"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>
