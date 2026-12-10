@@ -184,3 +184,21 @@ function idsCompartidos() {
   return s;
 }
 const cartasSuman = () => datos.cartasSuman === true;
+
+// ---- presupuesto por categoría: tope de gasto al mes (de nómina a nómina)
+function gastoPorCat(ym, hasta) {
+  const o = {};
+  for (const x of totalesMes(ym).a) {
+    if (x.tipo !== "gasto" || x.cat === NO_CUENTA || (hasta && x.fecha > hasta)) continue;
+    o[x.cat] = (o[x.cat] || 0) + (Number(x.importe) || 0);
+  }
+  return o;
+}
+function estadoPresupuestos(ym, hasta) {
+  const P = datos.presupuestos || {}, g = gastoPorCat(ym, hasta);
+  return Object.entries(P).filter(([, v]) => Number(v) > 0)
+    .map(([cat, tope]) => ({ cat, tope: Number(tope), gastado: g[cat] || 0, p: (g[cat] || 0) / Number(tope) }))
+    .sort((a, b) => b.p - a.p);
+}
+// ---- otros activos que apuntas a mano (Trade Republic, acciones, un depósito…): valor actual
+function valorOtros() { return (datos.otros || []).reduce((t, x) => t + (Number(x.valor) || 0), 0); }

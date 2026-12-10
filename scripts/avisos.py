@@ -6,6 +6,8 @@ Lee tus datos de Supabase con tu clave (secreto PANOJA_CLAVE) y, según tus pref
   - ejecutada:  ya hay precio del día de una aportación (para Ajustar con las participaciones reales)
   - caida:      tu cartera cruza un -10 %, -20 % o -30 % desde máximos (sin contar aportaciones)
   - resumen:    el día 1, resumen del mes anterior y recordatorio de revisar saldos
+  - presupuesto: una categoría llega al 80 % o al 100 % de su tope del mes (se avisa una vez por nivel;
+                 lo ya avisado se guarda en tu Supabase, en banco.presuAvisos)
 
 No guarda estado: cada aviso se decide comparando hoy con ayer, así que no se repite.
 Uso: python3 scripts/avisos.py --prev /tmp/precios_prev   (carpeta con los precios antes de la descarga)
@@ -252,6 +254,38 @@ def decidir(d: dict, P: Precios, P_prev: Precios, nombres: dict, hoy: str) -> li
     return avisos
 
 
+def presupuestos(d: dict) -> tuple[list[dict], dict | None]:
+    """Avisos de presupuesto. Calcula con nucleo.js (node) para contar igual que la app."""
+    if not (d.get("avisos") or {}).get("presupuesto", True) or not any(float(v or 0) > 0 for v in (d.get("presupuestos") or {}).values()):
+        return [], None
+    import subprocess
+    try:
+        r = subprocess.run(["node", str(RAIZ / "scripts" / "presupuesto.js")], input=json.dumps(d), capture_output=True,
+                           text=True, timeout=60, env={**os.environ, "TZ": "Europe/Madrid"})
+        res = json.loads(r.stdout)
+    except Exception as e:  # noqa: BLE001
+        print("Avisos: no se pudo calcular el presupuesto:", type(e).__name__, str(e)[:200])
+        return [], None
+    ym = res["ym"]
+    previo = {k: v for k, v in ((d.get("banco") or {}).get("presuAvisos") or {}).items() if k.startswith(ym + "|")}
+    nuevo, pasados, llenos = dict(previo), [], []
+    for x in res["items"]:
+        nivel = 100 if x["p"] >= 1 else 80 if x["p"] >= 0.8 else 0
+        k = f"{ym}|{x['cat']}"
+        if nivel > int(previo.get(k) or 0):
+            nuevo[k] = nivel
+            (pasados if nivel == 100 else llenos).append(x)
+    avisos = []
+    if pasados:
+        avisos.append({"title": "Te has pasado del presupuesto",
+                       "body": "; ".join(f"{x['cat']}: {eur(x['gastado'])} de {eur(x['tope'])}" for x in pasados) + ".", "tag": "presupuesto"})
+    if llenos:
+        avisos.append({"title": "Presupuesto casi agotado",
+                       "body": "; ".join(f"{x['cat']}: llevas {eur(x['gastado'])} de {eur(x['tope'])} ({round(x['p'] * 100)} %)" for x in llenos)
+                       + ". Aún queda mes.", "tag": "presupuesto80"})
+    return avisos, (nuevo if nuevo != previo else None)
+
+
 def enviar(d: dict, avisos: list[dict]) -> None:
     from py_vapid import Vapid01
     from pywebpush import WebPushException, webpush
@@ -286,12 +320,21 @@ def main() -> int:
     conf = json.loads((RAIZ / "config" / "activos.json").read_text(encoding="utf-8"))
     nombres = {x["id"]: x.get("corto") or x["nombre"] for x in conf["activos"]}
     avisos = decidir(d, P, P_prev, nombres, hoy)
+    av_presu, estado_presu = presupuestos(d)
+    avisos += av_presu
     if os.environ.get("AVISO_PRUEBA") == "1":
         avisos.append({"title": "Panoja", "body": "Aviso de prueba desde GitHub: todo funciona.", "tag": "prueba"})
     if not avisos:
         print("Avisos: hoy no hay nada que avisar.")
         return 0
     enviar(d, avisos)
+    if estado_presu is not None:
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from banco import nube_rpc, clave  # noqa: E402
+            nube_rpc("panoja_extra_set", {"p_token": clave(), "p_banco": {"presuAvisos": estado_presu}, "p_nuevos": []})
+        except Exception as e:  # noqa: BLE001
+            print("Avisos: no se pudo guardar qué presupuestos se han avisado:", type(e).__name__, str(e)[:200])
     return 0
 
 

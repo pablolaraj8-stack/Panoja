@@ -98,7 +98,9 @@ async function bajar() {
   try {
     const d = await rpc("panoja_get", { p_token: datos.nube.token });
     if (d && (d.actualizado || 0) > (datos.actualizado || 0)) {
+      const fotos = unirFotos(d.fotos, datos.fotos);
       datos = migrar({ movimientos: [], plan: [], liquidez: 0, ...d, nube: datos.nube });
+      datos.fotos = fotos;
       try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {}
       await cargar9b();
       pintar();
@@ -207,12 +209,17 @@ function cartera() {
     const cambio = ul && ul.previo != null ? s.u * (ul.precio - ul.previo) : 0;
     return { ...a, ...s, valor, ul, cambio, gan: valor - s.coste };
   });
+  for (const o of datos.otros || []) {
+    const v = Number(o.valor) || 0, inv = Number(o.invertido) || 0;
+    filas.push({ id: "otro:" + o.id, otro: o, nombre: o.nombre, corto: o.nombre, tipo: "otro", u: 0, coste: inv, pend: 0, valor: v, ul: null, cambio: 0, gan: v - inv });
+  }
   const valor = filas.reduce((t, x) => t + x.valor, 0);
   const coste = filas.reduce((t, x) => t + x.coste, 0);
   return { ops, filas, valor, coste, h };
 }
 
 function serie(ops) {
+  if (!ops.length && (datos.otros || []).length) ops = [{ fecha: (datos.otros || []).map((o) => o.fecha || hoy()).sort()[0], activo: "_", tipo: "compra", importe: 0, u: 0 }];
   if (!ops.length) return [];
   const st = {}, out = [];
   let i = 0, f = ops[0].fecha;
@@ -222,6 +229,10 @@ function serie(ops) {
     while (i < ops.length && ops[i].fecha <= f) { const o = ops[i++]; neto += o.tipo === "venta" ? -o.importe : o.importe; aplicar(st, o); }
     out.push({ f, neto, ...valorar(st, f) });
     f = sumarDias(f, 1);
+  }
+  for (const o of datos.otros || []) {
+    const v = Number(o.valor) || 0, inv = Number(o.invertido) || 0, desde = o.fecha || hoy();
+    for (const p of out) if (p.f >= desde) { p.valor += v; p.coste += inv; p.neto += inv; }
   }
   return out;
 }
@@ -310,7 +321,11 @@ function pintarPorque(c) {
 }
 function pintar() {
   const c = cartera();
+  hacerFoto(c);
   pintarResumen(c);
+  { const s = serie(c.ops); pintarPatrimonio(c, s); pintarAno(c, s); }
+  pintarAlertaPresu();
+  pintarOtros();
   pintarPorque(c);
   pintarObjetivos(c);
   pintarEmergencia();
@@ -343,7 +358,7 @@ function pintarResumen(c) {
   if (NB9) partes.push(`Cartas ${eur0.format(cartas)}${cartasSuman() ? "" : " aparte"}`);
   if (comun) partes.push(`En común ${eur0.format(comun)} (tu parte ya suma)`);
   $("#dia").innerHTML = partes.join(" · ");
-  const t = tir(c.ops, c.valor, c.h), anos = anosDesde(c.ops);
+  const t = tir(c.ops, c.valor - valorOtros(), c.h), anos = anosDesde(c.ops);
   $("#tir").innerHTML = t != null && anos >= 0.25
     ? `Rentabilidad anualizada (TIR): <span class="${claseSigno(t)}">${signo(t, pct)}</span>${anos < 1 ? " · menos de 1 año, orientativa" : ""}`
     : "";
@@ -497,7 +512,7 @@ function pintarGrafico(s) {
 
 function pintarActivos(c) {
   const enPlan = new Set(datos.plan.map((r) => r.activo));
-  const filas = c.filas.filter((x) => x.u > 1e-9 || x.pend || x.coste || enPlan.has(x.id)).map((x) => {
+  const filas = c.filas.filter((x) => !x.otro && (x.u > 1e-9 || x.pend || x.coste || enPlan.has(x.id))).map((x) => {
     const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
     const gp = x.coste ? signo(x.gan / x.coste, pct) : "";
     const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h);
@@ -514,6 +529,13 @@ function pintarActivos(c) {
         ${x.pend ? `<div><span>Pendiente de precio</span>${eur.format(x.pend)}</div>` : ""}
       </div></details>`;
   });
+  for (const x of c.filas.filter((f) => f.otro)) {
+    const o = x.otro, dias = diasEntre(o.act || o.fecha || hoy(), hoy());
+    filas.push(`<details class="fila-act"><summary><div><div class="t" style="font-weight:600">${esc(x.nombre)}</div><div class="muted small">${esc(o.donde || "A mano")}</div></div>
+      <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(x.gan)}">${signo(x.gan, eur0)}${x.coste ? ` · ${signo(x.gan / x.coste, pct)}` : ""}</span></div></summary>
+      <div class="grid"><div><span>Invertido</span>${eur.format(x.coste)}</div><div><span>Actualizado</span>${fechaCorta(o.act || o.fecha)}${dias > 35 ? ' <em class="neg">(revísalo)</em>' : ""}</div>
+      <div style="grid-column:1/-1"><button class="btn btn-sec" type="button" data-valor-otro="${esc(o.id)}">Actualizar valor</button></div></div></details>`);
+  }
   if (NB9) filas.push(`<details class="fila-act"><summary><div><div class="t" style="font-weight:600">Cartas Pokémon</div><div class="muted small">9Bolsillos · ${esc(NB9.fecha_txt || "")}</div></div>
       <div class="der"><b>${eur0.format(NB9.valor)}</b><span class="small ${claseSigno(NB9.mes)}">${signo(NB9.mes || 0, eur0)} en un mes</span></div></summary>
       <div class="grid"><div><span>Último cambio</span><em class="${claseSigno(NB9.cambio)}">${signo(NB9.cambio || 0)}</em></div></div></details>`);
@@ -874,20 +896,71 @@ function informeRenta(ops) {
   return ventas;
 }
 
-function pintarRenta(c) {
-  const ventas = informeRenta(c.ops);
-  if (!ventas.length) { sumTxt("sum-renta", "Nada que declarar"); $("#renta").innerHTML = `<p class="muted small">No has vendido nada: no hay ganancias que declarar por tus fondos ni por BTC.</p>`; return; }
-  const porAno = {};
-  ventas.forEach((v) => (porAno[v.fecha.slice(0, 4)] ||= []).push(v));
-  { const y = Object.keys(porAno).sort().pop(), tot = porAno[y].reduce((t, v) => t + v.gan, 0); sumTxt("sum-renta", `${y}: <span class="${claseSigno(tot)}">${signo(tot)}</span>`); }
-  $("#renta").innerHTML = Object.keys(porAno).sort().reverse().map((y) => {
-    const vs = porAno[y], tot = vs.reduce((t, v) => t + v.gan, 0);
-    return `<div class="kv fuerte" style="border-top:0;margin-top:0"><span>Renta ${y}</span><span class="${claseSigno(tot)}">${signo(tot)}</span></div>
-      ${vs.map((v) => `<div class="mov"><div class="izq"><div class="t">${esc(corto(v.activo))} · ${fechaCorta(v.fecha)}</div>
-        <div class="muted small">${num.format(v.u)} u. · transmisión ${eur.format(v.transm)} · adquisición ${eur.format(v.adq)}</div></div>
-        <b class="${claseSigno(v.gan)}">${signo(v.gan)}</b></div>`).join("")}`;
-  }).join("") + `<p class="nota">Calculado con FIFO (las primeras participaciones que compraste son las primeras que vendes), como pide Hacienda. Va en la base del ahorro. Si alguna de estas "ventas" fue en realidad un <b>traspaso</b> entre fondos, no tributa: no la declares como venta. Compara siempre con los datos fiscales que te envía tu bróker.</p>`;
+let rentaAno = null;
+const RE_INTERES = /inter[eé]s|interest|remunera|rendimiento/i;
+// Intereses cobrados en tus cuentas (movimientos del banco o apuntes con "interés" en el nombre)
+function interesesAno(y) {
+  return (datos.dinero || []).concat(externos())
+    .filter((x) => x.fecha.startsWith(y) && sentidoDe(x) === "in" && RE_INTERES.test(`${x.comercio || ""} ${x.nota || ""}`));
 }
+function datosRenta(c, y) {
+  const ventas = informeRenta(c.ops).filter((v) => v.fecha.startsWith(y));
+  const tipoDe = (id) => (ACTIVOS.find((a) => a.id === id) || {}).tipo;
+  const fondos = ventas.filter((v) => tipoDe(v.activo) !== "cripto"), cripto = ventas.filter((v) => tipoDe(v.activo) === "cripto");
+  const Gf = fondos.reduce((t, v) => t + v.gan, 0), Gc = cripto.reduce((t, v) => t + v.gan, 0);
+  const ints = interesesAno(y), I = ints.reduce((t, x) => t + x.importe, 0);
+  // Ganancias y pérdidas se compensan entre sí; si salen negativas, compensan hasta el 25 % de los intereses
+  const gp = Gf + Gc, comp = gp < 0 ? Math.min(-gp, 0.25 * I) : 0;
+  const base = Math.max(0, gp) + I - comp, perdida = gp < 0 ? -gp - comp : 0;
+  return { y, ventas, fondos, cripto, Gf, Gc, ints, I, base, perdida, imp: impuestoAhorro(base) };
+}
+function pintarRenta(c) {
+  const h = hoy(), yAct = Number(h.slice(0, 4));
+  const anos = new Set([String(yAct), String(yAct - 1)]);
+  informeRenta(c.ops).forEach((v) => anos.add(v.fecha.slice(0, 4)));
+  const lista = [...anos].sort().slice(-4);
+  if (!rentaAno) rentaAno = String(Number(h.slice(5, 7)) <= 6 ? yAct - 1 : yAct); // de enero a junio se declara el año pasado
+  const d = datosRenta(c, rentaAno), y = Number(rentaAno);
+  sumTxt("sum-renta", d.base ? `${rentaAno}: ≈ ${eur0.format(d.imp)}` : `${rentaAno}: nada que pagar`);
+  const cr = criptoReal(), ulB = ultimo("btc"), kr = cr && cr.fuentes.find(([k]) => k === "kraken"), vKr = kr && ulB ? kr[1].btc * ulB.precio : 0;
+  const linea = (t, cas, v) => `<div class="kv"><span>${t}<br><em class="muted small">${cas}</em></span><span class="${claseSigno(v)}">${signo(v)}</span></div>`;
+  const detalle = (vs) => vs.map((v) => `<div class="mov"><div class="izq"><div class="t">${esc(corto(v.activo))} · ${fechaCorta(v.fecha)}</div>
+      <div class="muted small">${num.format(v.u)} u. · transmisión ${eur.format(v.transm)} · adquisición ${eur.format(v.adq)}</div></div>
+      <b class="${claseSigno(v.gan)}">${signo(v.gan)}</b></div>`).join("");
+  $("#renta").innerHTML = `<div class="rangos">${lista.map((a) => `<button type="button" data-renta-ano="${a}" class="${a === rentaAno ? "on" : ""}">${a}</button>`).join("")}</div>
+    <p class="muted small" style="margin:0 0 8px">La Renta ${y} se presenta de abril a junio de ${y + 1}.${y === yAct ? " Año en curso: puede cambiar." : ""}</p>
+    ${linea("Venta de fondos", "Ganancias y pérdidas · casillas 0310–0316", d.Gf)}
+    ${linea("Venta de bitcoin", "Monedas virtuales · casilla 1800 y siguientes", d.Gc)}
+    ${linea("Intereses de cuentas", "Capital mobiliario · casilla 0027", d.I)}
+    <div class="kv fuerte"><span>Base del ahorro</span><span>${eur.format(d.base)}</span></div>
+    <div class="kv"><span>Impuesto aprox. (19–30 %)</span><span><b>${eur.format(d.imp)}</b></span></div>
+    ${d.perdida ? `<p class="nota">Te quedan <b>${eur.format(d.perdida)}</b> de pérdidas para compensar con ganancias de los 4 años siguientes (casillas 0391–0396). Declara la venta aunque pierdas, o las perderás.</p>` : ""}
+    ${d.ventas.length ? `<p class="muted small" style="margin:12px 0 2px">Ventas (FIFO)</p>${detalle(d.ventas)}` : `<p class="muted small" style="margin-top:10px">No vendiste nada en ${y}: tus fondos y tu bitcoin no tributan mientras no vendas.</p>`}
+    ${d.ints.length ? `<p class="muted small" style="margin:12px 0 2px">Intereses encontrados</p>` + d.ints.map((x) => `<div class="kv"><span>${fechaCorta(x.fecha)} · ${esc(x.comercio || x.nota || "")}</span><span>${eur.format(x.importe)}</span></div>`).join("") : ""}
+    <p class="muted small" style="margin:14px 0 4px">Qué revisar</p>
+    <ul class="pasos small">
+      <li><b>Fondos (MyInvestor):</b> en el borrador suelen venir ya los reembolsos y la retención del 19 %. Compara con esta cifra y con el informe fiscal que te manda MyInvestor en enero. Un <b>traspaso</b> entre fondos no tributa: no lo declares como venta.</li>
+      <li><b>Bitcoin:</b> Hacienda no lo pone en el borrador. Si vendiste a euros o cambiaste por otra cripto, mételo tú. Comprar y mover a tu Ledger no tributa.</li>
+      <li><b>Intereses:</b> los de Revolut y Trade Republic (bancos extranjeros) muchas veces no salen en el borrador: súmalos tú. Busca su informe fiscal anual en cada app.</li>
+      <li><b>Modelo 721</b> (cripto en el extranjero): solo si a 31 de diciembre tienes más de 50.000 € en exchanges como Kraken. Ahora tienes ${eur0.format(vKr)} ahí${vKr > 50000 ? ': <b class="neg">tendrías que presentarlo</b>' : ": no te toca"}. Lo que está en tu Ledger no cuenta.</li>
+    </ul>
+    <button class="btn btn-sec" type="button" data-copiar-renta style="margin-top:6px">Copiar resumen para la Renta</button>
+    <p class="nota">FIFO: las primeras participaciones que compraste son las primeras que vendes, como pide Hacienda. Los intereses salen de tus movimientos con «interés» en el nombre; si falta alguno, apúntalo como ingreso con esa palabra en la nota. Casillas de la Renta 2025: Hacienda puede renumerarlas. Es una estimación, no asesoramiento fiscal.</p>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-renta-ano]");
+  if (b) { rentaAno = b.dataset.rentaAno; pintarRenta(cartera()); return; }
+  if (e.target.closest("[data-copiar-renta]")) {
+    const d = datosRenta(cartera(), rentaAno);
+    const t = [`Renta ${d.y} — datos de Panoja`,
+      `Fondos (0310–0316): ${signo(d.Gf)}`, ...d.fondos.map((v) => `  · ${corto(v.activo)} ${v.fecha}: transmisión ${eur.format(v.transm)}, adquisición ${eur.format(v.adq)}`),
+      `Bitcoin (1800…): ${signo(d.Gc)}`, ...d.cripto.map((v) => `  · ${v.fecha}: transmisión ${eur.format(v.transm)}, adquisición ${eur.format(v.adq)}`),
+      `Intereses (0027): ${eur.format(d.I)}`,
+      `Base del ahorro: ${eur.format(d.base)} · impuesto aprox. ${eur.format(d.imp)}`,
+      d.perdida ? `Pérdidas a compensar en años siguientes: ${eur.format(d.perdida)}` : ""].filter(Boolean).join("\n");
+    copiar(t, "Resumen copiado");
+  }
+});
 
 // ------------------------------------------------------------ objetivos, emergencia, caída
 
@@ -1503,6 +1576,7 @@ function pintarGastos(c) {
     + (recFin.length ? `<button class="ver-mas" type="button" data-ver-rec-fin>${verRecFin ? "Ocultar los que ya terminaron" : `Ver los que ya terminaron (${recFin.length})`}</button>` : "");
   pintarChips();
   pintarCategorias();
+  pintarPresupuesto();
 }
 // Ingreso +, gasto −, ahorro → (lo apartas) o ← (lo sacas)
 function importeAp(x) {
@@ -1688,6 +1762,260 @@ document.addEventListener("change", (e) => {
   if (!t) return;
   datos.avisos = { ...(datos.avisos || {}), [t.dataset.aviso]: t.checked };
   guardar(false);
+});
+
+// ------------------------------------------------------------ presupuesto por categoría
+
+let editPresu = false;
+function diasEntre(a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
+// Gasto medio por categoría en los últimos meses con apuntes (para proponer topes)
+function mediaPorCat(n = 3) {
+  const out = {}, base = mesDe(hoy()); let k = 0;
+  for (let i = 1; i <= 12 && k < n; i++) {
+    const ym = mesMas(base, -i); if (!totalesMes(ym).a.length) continue; k++;
+    for (const [c, v] of Object.entries(gastoPorCat(ym))) out[c] = (out[c] || 0) + v;
+  }
+  for (const c in out) out[c] /= k || 1;
+  return out;
+}
+const colorPresu = (p) => (p >= 1 ? "#F2766B" : p >= 0.8 ? "#E9C46A" : "#4CC38A");
+function finEstimado(ym) {
+  const [, b] = periodoMes(ym), dn = diaNomina();
+  if (b !== finMes(ym) || !dn || dn <= 1) return b;
+  return `${ym}-${String(Math.min(dn - 1, Number(finMes(ym).slice(8)))).padStart(2, "0")}`;
+}
+function filaPresu(x, ym) {
+  const queda = x.tope - x.gastado;
+  let ritmo = "";
+  if (ym === mesDe(hoy()) && x.p < 1 && x.gastado > 0) {
+    const [a] = periodoMes(ym), b = finEstimado(ym), tot = diasEntre(a, b) + 1, van = diasEntre(a, hoy()) + 1;
+    if (van >= 5 && van < tot) { const proy = (x.gastado / van) * tot; if (proy > x.tope * 1.05) ritmo = ` · <span class="neg">a este ritmo acabarás en ${eur0.format(proy)}</span>`; }
+  }
+  return `<div class="rep"><div class="rep-cab"><span style="display:flex;align-items:center;gap:7px"><i class="punto" style="background:${colorCat(x.cat)}"></i>${esc(x.cat)}</span>
+      <span><b class="${x.p >= 1 ? "neg" : ""}">${eur0.format(x.gastado)}</b> <span class="muted">/ ${eur0.format(x.tope)}</span></span></div>
+    <div class="barra"><i style="width:${Math.min(100, x.p * 100).toFixed(1)}%;background:${colorPresu(x.p)}"></i></div>
+    <div class="muted small" style="margin-top:3px">${queda >= 0 ? `Te quedan ${eur0.format(queda)}` : `<span class="neg">Te has pasado ${eur0.format(-queda)}</span>`} · ${Math.round(x.p * 100)} %${ritmo}</div></div>`;
+}
+function pintarPresupuesto() {
+  const el = $("#presu"); if (!el) return;
+  const ym = gMes, est = estadoPresupuestos(ym), P = datos.presupuestos || {};
+  const totT = est.reduce((t, x) => t + x.tope, 0), totG = est.reduce((t, x) => t + x.gastado, 0);
+  sumTxt("sum-presu", est.length ? `<span class="${totG > totT ? "neg" : ""}">${eur0.format(totG)}</span> / ${eur0.format(totT)}` : "");
+  if (editPresu) {
+    const med = mediaPorCat();
+    el.innerHTML = `<p class="muted small">Lo máximo que quieres gastar al mes (de nómina a nómina) en cada categoría. Vacío = sin tope. Al lado, tu media de los últimos meses.</p>`
+      + CATS.gasto.filter((k) => k !== NO_CUENTA).map((k) => `<div class="fila-presu"><span><i class="punto" style="background:${colorCat(k)}"></i>${esc(k)}${med[k] ? ` <em class="muted small">media ${eur0.format(med[k])}</em>` : ""}</span>
+        <input type="number" min="0" step="10" inputmode="decimal" data-presu="${esc(k)}" value="${P[k] || ""}" placeholder="—"></div>`).join("")
+      + `<div class="fila" style="margin-top:12px"><button class="btn btn-sec" type="button" data-presu-media>Usar mi media</button><button class="btn" type="button" data-presu-ok>Hecho</button></div>`;
+    return;
+  }
+  if (!est.length) {
+    el.innerHTML = `<p class="muted small">Ponle un tope al mes a lo que quieras controlar (comida fuera, compras, cartas…). Verás cuánto llevas y te aviso al móvil al llegar al 80 % y al pasarte.</p>
+      <button class="btn btn-sec" type="button" data-presu-editar>Poner topes</button>`;
+    return;
+  }
+  el.innerHTML = est.map((x) => filaPresu(x, ym)).join("")
+    + (est.length > 1 ? `<div class="kv fuerte"><span>Total con tope</span><span class="${totG > totT ? "neg" : ""}">${eur0.format(totG)} / ${eur0.format(totT)}</span></div>` : "")
+    + `<button class="ver-mas" type="button" data-presu-editar>Cambiar topes</button>`;
+}
+// En Resumen: solo lo que está al 80 % o más este mes
+function pintarAlertaPresu() {
+  const card = $("#c-presu-alerta"); if (!card) return;
+  const ym = mesDe(hoy()), est = estadoPresupuestos(ym).filter((x) => x.p >= 0.8);
+  card.classList.toggle("hidden", !est.length);
+  if (!est.length) return;
+  $("#presu-alerta").innerHTML = est.map((x) => filaPresu(x, ym)).join("");
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-presu-editar]")) { editPresu = true; $("#c-presu").open = true; pintarPresupuesto(); return; }
+  if (e.target.closest("[data-presu-ok]")) { editPresu = false; guardar(); return; }
+  if (e.target.closest("[data-presu-media]")) {
+    const med = mediaPorCat(), P = (datos.presupuestos ||= {});
+    for (const [k, v] of Object.entries(med)) if (v >= 10 && k !== NO_CUENTA && !(Number(P[k]) > 0)) P[k] = Math.ceil(v / 10) * 10;
+    guardar(false); pintarPresupuesto(); return;
+  }
+  if (e.target.closest("#c-presu-alerta")) ir("gastos");
+});
+document.addEventListener("change", (e) => {
+  const t = e.target.closest("[data-presu]"); if (!t) return;
+  const v = parseFloat(String(t.value).replace(",", ".")), P = (datos.presupuestos ||= {});
+  if (v > 0) P[t.dataset.presu] = Math.round(v * 100) / 100; else delete P[t.dataset.presu];
+  guardar(false);
+});
+
+// ------------------------------------------------------------ patrimonio mes a mes
+
+// Cada vez que abres la app se guarda la foto del mes en curso: la última del mes queda como su cierre.
+function hacerFoto(c) {
+  const ym = hoy().slice(0, 7), f = { inv: Math.round(c.valor), liq: Math.round(liquidez()), cartas: NB9 ? Math.round(NB9.valor) : 0 };
+  const v = (datos.fotos ||= {})[ym];
+  if (v && v.inv === f.inv && v.liq === f.liq && v.cartas === f.cartas) return;
+  datos.fotos[ym] = { ...f, ts: Date.now() };
+  guardarLocal();
+}
+// Al bajar de la nube no se pierden las fotos de este dispositivo
+function unirFotos(a, b) {
+  const o = { ...(a || {}) };
+  for (const [k, v] of Object.entries(b || {})) if (!o[k] || (v.ts || 0) > (o[k].ts || 0)) o[k] = v;
+  return o;
+}
+function enSerie(s, f) { let r = null; for (const p of s) { if (p.f <= f) r = p; else break; } return r; }
+function mesesPatrimonio(c, s) {
+  const ymHoy = hoy().slice(0, 7), fotos = datos.fotos || {}, cEn = cartasEn();
+  const ini = [s.length ? s[0].f.slice(0, 7) : null, ...Object.keys(fotos)].filter(Boolean).sort()[0];
+  if (!ini) return [];
+  const out = [];
+  for (let ym = ini; ym <= ymHoy; ym = mesMas(ym, 1)) {
+    const fin = ym === ymHoy ? hoy() : finMes(ym), foto = fotos[ym], p = enSerie(s, fin);
+    const inv = ym === ymHoy ? c.valor : foto ? foto.inv : p ? p.valor : 0;
+    const liq = ym === ymHoy ? liquidez() : foto ? foto.liq : null;
+    const cartas = !cartasSuman() ? 0 : ym === ymHoy ? (NB9 ? NB9.valor : 0) : foto && foto.cartas ? foto.cartas : cEn(fin) || 0;
+    out.push({ ym, inv, liq, cartas, total: inv + (liq || 0) + cartas });
+  }
+  return out;
+}
+function pintarPatrimonio(c, s) {
+  const card = $("#c-patri"); if (!card) return;
+  const ms = mesesPatrimonio(c, s);
+  if (ms.length < 1) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  const ult = ms.slice(-12), conLiq = ult.filter((m) => m.liq != null);
+  const W = 320, H = 130, base = H - 18, paso = W / ult.length, bw = Math.min(18, paso * 0.6);
+  const mx = Math.max(1, ...ult.map((m) => m.total));
+  const barras = ult.map((m, i) => {
+    const x = i * paso + paso / 2, k = (base - 6) / mx;
+    const hi = m.inv * k, hl = (m.liq || 0) * k, hc = m.cartas * k;
+    return `<g><rect x="${x - bw / 2}" y="${base - hi}" width="${bw}" height="${Math.max(hi, 0)}" fill="#E9C46A" rx="2"/>
+      <rect x="${x - bw / 2}" y="${base - hi - hl}" width="${bw}" height="${Math.max(hl, 0)}" fill="#8FA399" rx="2"/>
+      ${hc ? `<rect x="${x - bw / 2}" y="${base - hi - hl - hc}" width="${bw}" height="${hc}" fill="#7FD1A8" rx="2"/>` : ""}
+      <text x="${x}" y="${H - 3}" text-anchor="middle" font-size="10" fill="#8FA399">${mesTexto(m.ym).slice(0, 1).toUpperCase()}</text></g>`;
+  }).join("");
+  const filas = ms.slice(-7).reverse().map((m, i, a) => {
+    const prev = ms[ms.length - 2 - i], comparable = prev && (prev.liq != null) === (m.liq != null);
+    const d = comparable ? m.total - prev.total : null;
+    const mt = mesTexto(m.ym);
+    return `<div class="kv"><span>${esc(mt[0].toUpperCase() + mt.slice(1))}${m.ym === hoy().slice(0, 7) ? " · hoy" : ""}</span>
+      <span><b>${eur0.format(m.total)}</b>${d != null ? ` <span class="small ${claseSigno(d)}">${signo(d, eur0)}</span>` : m.liq == null ? ` <span class="muted small">solo inversiones</span>` : ""}</span></div>`;
+  }).join("");
+  const a = ms.find((m) => m.ym === `${hoy().slice(0, 4)}-01`) ? ms[ms.findIndex((m) => m.ym === `${hoy().slice(0, 4)}-01`) - 1] : null, z = ms[ms.length - 1];
+  const ytd = a && a.liq != null ? z.total - a.total : null;
+  sumTxt("sum-patri", ytd != null ? `este año <span class="${claseSigno(ytd)}">${signo(ytd, eur0)}</span>` : eur0.format(z.total));
+  $("#patri").innerHTML = `<svg class="g-barras" viewBox="0 0 ${W} ${H}">${barras}</svg>
+    <div class="leyenda small" style="margin:2px 0 10px"><span class="l-valor">Inversiones</span><span class="l-liq">Liquidez</span>${ult.some((m) => m.cartas) ? `<span class="l-cartas">Cartas</span>` : ""}</div>
+    ${filas}
+    ${conLiq.length < ult.length ? `<p class="nota">La liquidez de cada mes se guarda desde ${esc(mesTexto((ms.find((m) => m.liq != null) || z).ym))}; antes solo se ven las inversiones. Cada mes queda guardado el último valor que vio Panoja.</p>` : `<p class="nota">Cada mes guarda el último valor que vio Panoja (inversiones + liquidez${cartasSuman() ? " + cartas" : ""}).</p>`}`;
+}
+
+// ------------------------------------------------------------ tu año
+
+let anoSel = null;
+function datosAno(y, c, s) {
+  const ymHoy = mesDe(hoy()), meses = [];
+  for (let m = 1; m <= 12; m++) { const ym = `${y}-${String(m).padStart(2, "0")}`; if (ym > ymHoy) break; meses.push({ ym, ...totalesMes(ym) }); }
+  const con = meses.filter((m) => m.a.length);
+  const sum = (k) => con.reduce((t, m) => t + m[k], 0);
+  const ing = sum("ing"), gas = sum("gas"), aho = sum("aho");
+  const porCat = {}, porCom = {};
+  let nGastos = 0;
+  for (const m of con) for (const x of m.a) {
+    if (x.tipo !== "gasto" || x.cat === NO_CUENTA) continue;
+    nGastos++;
+    porCat[x.cat] = (porCat[x.cat] || 0) + x.importe;
+    const k = claveFijo(x.comercio || x.nota || "");
+    if (k.length >= 3) { const o = (porCom[k] ||= { n: 0, v: 0, nombre: x.comercio || x.nota }); o.n++; o.v += x.importe; }
+  }
+  const caro = con.reduce((r, m) => (!r || m.gas > r.gas ? m : r), null);
+  const ahorrador = con.reduce((r, m) => (!r || m.aho > r.aho ? m : r), null);
+  const finY = String(y) === hoy().slice(0, 4) ? hoy() : `${y}-12-31`;
+  const a = enSerie(s, `${y - 1}-12-31`), b = enSerie(s, finY);
+  const invertido = b ? b.neto - (a ? a.neto : 0) : 0, mercado = b ? b.valor - (a ? a.valor : 0) - invertido : 0;
+  const fotos = datos.fotos || {}, ini = fotos[`${y - 1}-12`], fin = String(y) === hoy().slice(0, 4) ? { inv: c.valor, liq: liquidez() } : fotos[`${y}-12`];
+  const patri = ini && fin && ini.liq != null ? (fin.inv + fin.liq) - (ini.inv + ini.liq) : null;
+  // mismo tramo del año anterior, para comparar
+  const prevGas = con.reduce((t, m) => t + totalesMes(`${y - 1}${m.ym.slice(4)}`).gas, 0);
+  const dias = con.length ? diasEntre(periodoMes(con[0].ym)[0], String(y) === hoy().slice(0, 4) ? hoy() : periodoMes(con[con.length - 1].ym)[1]) + 1 : 0;
+  return { y, con, ing, gas, aho, tasa: ing ? aho / ing : null, cats: Object.entries(porCat).sort((p, q) => q[1] - p[1]), coms: Object.values(porCom).sort((p, q) => q.v - p.v).slice(0, 3),
+    caro, ahorrador, invertido, mercado, patri, prevGas, dias, nGastos, actual: String(y) === hoy().slice(0, 4) };
+}
+function pintarAno(c, s) {
+  const card = $("#c-ano"); if (!card) return;
+  const anos = new Set();
+  (datos.dinero || []).concat(externos()).forEach((x) => anos.add(x.fecha.slice(0, 4)));
+  c.ops.forEach((o) => anos.add(o.fecha.slice(0, 4)));
+  const lista = [...anos].filter((y) => y <= hoy().slice(0, 4)).sort();
+  if (!lista.length) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  if (!anoSel || !lista.includes(anoSel)) anoSel = lista[lista.length - 1];
+  const d = datosAno(Number(anoSel), c, s);
+  $("#ano-tit").textContent = `Tu ${anoSel}`;
+  sumTxt("sum-ano", d.aho ? `ahorrado <span class="aho">${eur0.format(d.aho)}</span>` : "");
+  const mesN = (m) => { const t = mesTexto(m.ym).split(" ")[0]; return t[0].toUpperCase() + t.slice(1); };
+  const topG = d.cats.slice(0, 6), mxC = topG.length ? topG[0][1] : 1;
+  const varGas = d.prevGas > 0 ? d.gas / d.prevGas - 1 : null;
+  $("#ano").innerHTML = (lista.length > 1 ? `<div class="rangos">${lista.slice(-4).map((y) => `<button type="button" data-ano="${y}" class="${y === anoSel ? "on" : ""}">${y}</button>`).join("")}</div>` : "")
+    + (d.actual ? `<p class="muted small" style="margin:0 0 8px">Año en curso: hasta hoy, de nómina a nómina.</p>` : "")
+    + `<div class="g-kpis" style="margin-bottom:10px">
+        <div><span>Ingresado</span><b class="pos">${eur0.format(d.ing)}</b></div>
+        <div><span>Gastado</span><b class="neg">${eur0.format(d.gas)}</b></div>
+        <div><span>Ahorrado${d.tasa != null && d.aho > 0 ? ` · ${pct.format(d.tasa)}` : ""}</span><b class="aho">${eur0.format(d.aho)}</b></div>
+      </div>`
+    + (d.invertido || d.mercado ? `<div class="kv"><span>Has invertido</span><span>${eur0.format(d.invertido)}</span></div>
+       <div class="kv"><span>El mercado te ha dado</span><span class="${claseSigno(d.mercado)}">${signo(d.mercado, eur0)}</span></div>` : "")
+    + (d.patri != null ? `<div class="kv fuerte"><span>Tu patrimonio ha crecido</span><span class="${claseSigno(d.patri)}">${signo(d.patri, eur0)}</span></div>` : "")
+    + (topG.length ? `<p class="muted small" style="margin:14px 0 6px">En qué se te fue</p>` + topG.map(([k, v]) => `<div class="rep"><div class="rep-cab"><span>${esc(k)}</span><span><b>${eur0.format(v)}</b> <span class="muted">· ${pct.format(v / d.gas)}</span></span></div>
+        <div class="barra"><i style="width:${((v / mxC) * 100).toFixed(1)}%;background:${colorCat(k)}"></i></div></div>`).join("") : "")
+    + (d.coms.length ? `<p class="muted small" style="margin:14px 0 4px">Donde más has gastado</p>` + d.coms.map((o, i) => `<div class="kv"><span>${i + 1}. ${esc(o.nombre)} <span class="small">· ${o.n} ${o.n === 1 ? "vez" : "veces"}</span></span><span>${eur0.format(o.v)}</span></div>`).join("") : "")
+    + `<p class="muted small" style="margin:14px 0 4px">Datos curiosos</p>`
+    + (d.caro ? `<div class="kv"><span>Mes más caro</span><span>${esc(mesN(d.caro))} · ${eur0.format(d.caro.gas)}</span></div>` : "")
+    + (d.ahorrador && d.ahorrador.aho > 0 ? `<div class="kv"><span>Mes que más ahorraste</span><span>${esc(mesN(d.ahorrador))} · ${eur0.format(d.ahorrador.aho)}</span></div>` : "")
+    + (d.dias ? `<div class="kv"><span>Gasto medio al día</span><span>${eur.format(d.gas / d.dias)}</span></div>` : "")
+    + (d.nGastos ? `<div class="kv"><span>Pagos apuntados</span><span>${d.nGastos}</span></div>` : "")
+    + (varGas != null ? `<div class="kv"><span>Frente a ${d.y - 1} (mismos meses)</span><span class="${varGas > 0 ? "neg" : "pos"}">${varGas > 0 ? "+" : "−"}${pct.format(Math.abs(varGas))} de gasto</span></div>` : "")
+    + `<button class="btn btn-sec" type="button" data-copiar-ano style="margin-top:12px">Copiar resumen</button>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ano]");
+  if (b) { anoSel = b.dataset.ano; const c = cartera(); pintarAno(c, serie(c.ops)); return; }
+  if (e.target.closest("[data-copiar-ano]")) {
+    const c = cartera(), d = datosAno(Number(anoSel), c, serie(c.ops));
+    const t = [`Mi ${d.y} en Panoja${d.actual ? " (hasta hoy)" : ""}`,
+      `Ingresado ${eur0.format(d.ing)} · Gastado ${eur0.format(d.gas)} · Ahorrado ${eur0.format(d.aho)}${d.tasa != null ? ` (${pct.format(d.tasa)})` : ""}`,
+      d.invertido ? `Invertido ${eur0.format(d.invertido)} · Mercado ${signo(d.mercado, eur0)}` : "",
+      d.patri != null ? `Patrimonio ${signo(d.patri, eur0)}` : "",
+      d.cats.length ? `Top gasto: ${d.cats.slice(0, 3).map(([k, v]) => `${k} ${eur0.format(v)}`).join(", ")}` : ""].filter(Boolean).join("\n");
+    copiar(t, "Resumen copiado");
+  }
+});
+
+// ------------------------------------------------------------ otros activos (Trade Republic, acciones…)
+
+function pintarOtros() {
+  const el = $("#lista-otros"); if (!el) return;
+  el.innerHTML = (datos.otros || []).map((o) => `<div class="mov"><div class="izq"><div class="t">${esc(o.nombre)}${o.donde ? ` · ${esc(o.donde)}` : ""}</div>
+    <div class="muted small">${eur.format(o.valor)} · invertido ${eur.format(o.invertido || 0)} · actualizado ${fechaCorta(o.act || o.fecha)}</div></div>
+    <div style="display:flex;align-items:center"><button class="pill" type="button" data-valor-otro="${esc(o.id)}">Valor</button><button class="x" type="button" data-quitar-otro="${esc(o.id)}" title="Quitar">✕</button></div></div>`).join("");
+}
+function actualizarOtro(id) {
+  const o = (datos.otros || []).find((x) => x.id === id); if (!o) return;
+  const v = leerNum(prompt(`Valor actual de ${o.nombre} (€):`, String(o.valor).replace(".", ",")) ?? "");
+  if (v == null || v < 0) return;
+  const inv = leerNum(prompt(`Dinero invertido en total (€). Cámbialo si has comprado o vendido:`, String(o.invertido || 0).replace(".", ",")) ?? "");
+  o.valor = v; if (inv != null && inv >= 0) o.invertido = inv; o.act = hoy();
+  guardar();
+}
+$("#f-otro")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target, valor = leerNum(f.valor.value), inv = leerNum(f.invertido.value);
+  if (valor == null) return;
+  (datos.otros ||= []).push({ id: uid(), nombre: f.nombre.value.trim(), donde: f.donde.value.trim(), valor, invertido: inv ?? valor, fecha: f.fecha.value || hoy(), act: hoy() });
+  f.reset(); f.donde.value = "Trade Republic"; f.fecha.value = hoy();
+  guardar();
+});
+document.addEventListener("click", (e) => {
+  const v = e.target.closest("[data-valor-otro]");
+  if (v) { e.preventDefault(); e.stopPropagation(); actualizarOtro(v.dataset.valorOtro); return; }
+  const q = e.target.closest("[data-quitar-otro]");
+  if (q && confirm("¿Quitar este activo?")) { datos.otros = (datos.otros || []).filter((x) => x.id !== q.dataset.quitarOtro); guardar(); }
 });
 
 // ------------------------------------------------------------ arranque

@@ -104,6 +104,9 @@ try {
   const ops = operaciones(), h = hoy(), real = btcReal();
   for (let i = 30; i >= 0; i--) { const f = sumarDias(h, -i); serieInv.push(suma(valorActivos(estadoEn(ops, f), f, real))); }
   porActivo = valorActivos(estadoEn(ops, h), h, real);
+  // otros activos apuntados a mano (Trade Republic, acciones…)
+  const vo = typeof valorOtros === "function" ? valorOtros() : 0;
+  if (vo) { porActivo.otros = vo; nombres.otros = "Otros"; serieInv = serieInv.map((v) => v + vo); }
   inv = suma(porActivo);
   // cambio del último cierre: unidades de hoy × (último precio − el anterior)
   const fs = Object.values(P).map((p) => p.f[p.f.length - 1]).sort();

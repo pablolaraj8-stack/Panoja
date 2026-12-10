@@ -204,3 +204,14 @@ dialog.hoja { margin: auto auto 0; width: 100%; max-width: 560px; border-radius:
 .parte-comp { width: 44px; padding: 1px 4px; font: inherit; font-size: 12px; text-align: right; border-radius: 6px; border: 1px solid var(--linea); background: transparent; color: var(--texto); }
 .porque-fila { padding: 10px 0; border-top: 1px solid var(--linea); }
 .porque-fila:first-of-type { border-top: 0; padding-top: 2px; }
+
+/* presupuesto */
+.fila-presu { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--linea); font-size: 14px; }
+.fila-presu > span { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.fila-presu em { font-style: normal; }
+.fila-presu input { width: 92px; text-align: right; margin: 0; }
+#presu-alerta .rep:last-child, #presu .rep:last-of-type { margin-bottom: 4px; }
+/* patrimonio mes a mes */
+.leyenda .l-liq::before { border-top: 8px solid #8FA399; }
+#patri .leyenda .l-valor::before { border-top: 8px solid #E9C46A; }
+#c-ano .rangos, #c-renta .rangos { margin-bottom: 10px; }

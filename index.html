@@ -45,6 +45,11 @@
       <div class="leyenda small"><span class="l-valor">Inversiones</span><span class="l-aport">Aportado</span><span id="l-cartas" class="l-cartas hidden" role="button">Cartas</span></div>
     </div>
 
+    <div class="card hidden" id="c-presu-alerta" role="button" style="cursor:pointer">
+      <h3>Ojo con el presupuesto</h3>
+      <div id="presu-alerta"></div>
+    </div>
+
     <div class="card hidden" id="c-porque">
       <h3>Por qué se ha movido</h3>
       <div id="porque"></div>
@@ -64,6 +69,16 @@
       <h3>Objetivos</h3>
       <div id="objetivos"></div>
     </div>
+
+    <details class="card plegable hidden" id="c-patri">
+      <summary><h3>Patrimonio mes a mes</h3><span class="sum" id="sum-patri"></span></summary>
+      <div id="patri"></div>
+    </details>
+
+    <details class="card plegable hidden" id="c-ano">
+      <summary><h3 id="ano-tit">Tu año</h3><span class="sum" id="sum-ano"></span></summary>
+      <div id="ano"></div>
+    </details>
 
 
 
@@ -123,6 +138,10 @@
       <div class="mes-nav"><button type="button" data-mes="-1">‹</button><h3 id="g-mes"></h3><button type="button" data-mes="1">›</button></div>
       <div id="g-resumen"></div>
     </div>
+    <details class="card plegable" id="c-presu" open>
+      <summary><h3>Presupuesto</h3><span class="sum" id="sum-presu"></span></summary>
+      <div id="presu"></div>
+    </details>
     <div class="card"><h3>Apuntes</h3><div id="g-lista"></div></div>
     <details class="card plegable " id="c-rec">
       <summary><h3>Fijos de cada mes</h3><span class="sum" id="sum-rec"></span></summary>
@@ -195,6 +214,24 @@
       </div>
       <label>A fecha de<input type="date" name="fecha" required></label>
       <button class="btn">Añadir</button>
+      </form>
+    </details>
+
+    <details class="card plegable">
+      <summary><h3>Otros activos</h3></summary>
+      <form id="f-otro" class="form">
+      <p class="muted small">Lo que tienes fuera de tus fondos y tu bitcoin: Trade Republic, acciones, un depósito… Suma a tu patrimonio. Actualiza el valor de vez en cuando (en Inversiones → el activo → Actualizar valor). El efectivo de Trade Republic va mejor en <b>Cuentas y liquidez</b>.</p>
+      <div id="lista-otros"></div>
+      <div class="fila">
+        <label>Nombre<input name="nombre" placeholder="ETF S&amp;P 500" required></label>
+        <label>Dónde<input name="donde" value="Trade Republic"></label>
+      </div>
+      <div class="fila">
+        <label>Valor hoy (€)<input type="number" name="valor" step="0.01" min="0" inputmode="decimal" required></label>
+        <label>Invertido (€)<input type="number" name="invertido" step="0.01" min="0" inputmode="decimal" placeholder="= valor"></label>
+      </div>
+      <label>Lo tienes desde<input type="date" name="fecha"></label>
+      <button class="btn btn-sec">Añadir activo</button>
       </form>
     </details>
 
@@ -299,6 +336,7 @@
       <label class="check"><input type="checkbox" data-aviso="aportacion" checked> El día de tu aportación mensual</label>
       <label class="check"><input type="checkbox" data-aviso="ejecutada" checked> Cuando ya hay precio de tu aportación (para Ajustar)</label>
       <label class="check"><input type="checkbox" data-aviso="caida" checked> Si tu cartera cae un 10 % o más desde máximos</label>
+      <label class="check"><input type="checkbox" data-aviso="presupuesto" checked> Si una categoría llega al 80 % de su presupuesto o te pasas</label>
       <label class="check"><input type="checkbox" data-aviso="resumen" checked> Resumen el día 1 (y recordatorio de revisar tus saldos)</label>
       <div class="fila" style="margin-top:6px">
         <button id="b-avisos" class="btn" type="button">Activar avisos</button>
@@ -446,7 +484,7 @@
   </form>
 </dialog>
 
-<script src="nucleo.js?v=30"></script>
-<script src="app.js?v=30"></script>
+<script src="nucleo.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
