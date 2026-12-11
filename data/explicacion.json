@@ -1,31 +1,46 @@
 {
-  "generado": "2026-12-10T17:11:20Z",
-  "general": "El martes 8 de diciembre las bolsas rebotaron con moderación tras el lunes bajista, mientras que el bitcoin ha vuelto a caer con fuerza después de que la Fed subiera los tipos.",
+  "generado": "2026-12-11T09:14:45Z",
+  "general": "La subida de tipos de la Fed del miércoles 9 dejó a Wall Street plano, mientras Asia cedió por los chips y China, y el bitcoin siguió débil.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-08",
-      "previo": "2026-12-07",
-      "cambio_pct": 0.27,
-      "por_que": "Día de rebote tímido: el S&P 500 ganó un 0,5 % y el Nasdaq un 0,8 % gracias a Microsoft, Apple y el software, aunque Nvidia encadenó su quinta caída. Europa apenas se movió y el euro estable frente al dólar no alteró el resultado en euros."
+      "fecha": "2026-12-09",
+      "previo": "2026-12-08",
+      "cambio_pct": -0.04,
+      "por_que": "Día tranquilo: la Fed subió los tipos un cuarto de punto (4–4,25 %) y anticipó más alzas en 2027, pero el S&P 500 acabó plano y el Nasdaq apenas ganó un 0,2 %. El euro terminó casi sin cambios frente al dólar, así que en euros tampoco hubo efecto divisa."
     },
     "emergentes": {
-      "fecha": "2026-12-08",
-      "previo": "2026-12-07",
-      "cambio_pct": 0.30,
-      "por_que": "Ligera recuperación tras el desplome del lunes: Corea subió en torno a un 2 %, Shanghái un 1 % y Hong Kong casi un 1 %, pero Taiwán solo rebotó un 0,2 % con los chips todavía presionados por las restricciones de exportación de EE. UU."
+      "fecha": "2026-12-09",
+      "previo": "2026-12-08",
+      "cambio_pct": -0.59,
+      "por_que": "Caída moderada liderada por Asia: Corea y sus chips (Samsung, SK Hynix) cedieron más de un 1,5 %, y China y Hong Kong bajaron en torno a un 0,5 % al enfriarse las esperanzas de estímulos, con deflación y nuevas trabas de EE. UU. a los chips de IA."
     },
     "btc": {
-      "fecha": "2026-12-10",
-      "previo": "2026-12-09",
-      "cambio_pct": -5.07,
-      "por_que": "Volvieron las ventas tras la subida de tipos de la Fed del miércoles (hasta el 4–4,25 %, con dos alzas más previstas para 2027) y una inflación del 3,7 % que deja poco margen para relajar. El mercado sigue frágil tras el desplome del día 5 por los temores cuánticos."
+      "fecha": "2026-12-11",
+      "previo": "2026-12-10",
+      "cambio_pct": -1.04,
+      "por_que": "Leve retroceso sin una noticia concreta: el bitcoin sigue frágil tras la subida de tipos de la Fed y el desplome de principios de mes por los temores cuánticos, y no logra consolidar el rebote impulsado por las entradas en ETF."
     }
   },
   "fuentes": [
-    {"titulo": "Stock market closing report, 8 de diciembre de 2026 (STL.News)", "url": "https://www.stl.news/stock-market-closing-report-december-8-2026/"},
-    {"titulo": "Asian markets up, European indices trading flat (News On AIR)", "url": "https://newsonair.gov.in/asian-markets-up-european-indices-trading-flat/"},
-    {"titulo": "EUR/USD holds 1.0874 into Fed (TradingNews)", "url": "https://www.tradingnews.com/news/eur-usd-holds-10874-off-10789-low-break-of-10919-opens-11000-usd-target-into-fed"},
-    {"titulo": "Bitcoin price slips below $48K as selling pressure returns (crypto.news)", "url": "https://crypto.news/bitcoin-price-slips-below-48k-as-selling-pressure-returns"},
-    {"titulo": "Bitcoin falls below $41,000 for the first time since 2024 (Crypto Briefing)", "url": "https://www.cryptobriefing.com/bitcoin-falls-below-41000-first-time-since-2024/"}
+    {
+      "titulo": "Stock market closing report, 9 de diciembre de 2026 (STL.News)",
+      "url": "https://www.stl.news/stock-market-closing-report-december-9-2026/"
+    },
+    {
+      "titulo": "Euro drops as Fed raises rates, signals two more hikes in 2027 (FXStreet)",
+      "url": "https://www.fxstreet.com/news/euro-drops-as-fed-raises-rates-signals-two-more-hikes-in-2027-202612091921"
+    },
+    {
+      "titulo": "Kospi falls over 1%, Samsung, SK Hynix drop (Mitrade)",
+      "url": "https://www.mitrade.com/insights/news/live-news/article-8-2303989-20261209"
+    },
+    {
+      "titulo": "China y Hong Kong caen al enfriarse los estímulos (Newsweek Japan / Reuters)",
+      "url": "https://www.newsweekjapan.jp/articles/-/342751"
+    },
+    {
+      "titulo": "Bitcoin climbs back above $51,000 (Crypto Briefing)",
+      "url": "https://cryptobriefing.com/bitcoin-climbs-back-above-51000/"
+    }
   ]
 }
