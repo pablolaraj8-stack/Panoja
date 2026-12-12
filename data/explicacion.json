@@ -1,46 +1,30 @@
 {
-  "generado": "2026-12-11T09:14:45Z",
-  "general": "La subida de tipos de la Fed del miércoles 9 dejó a Wall Street plano, mientras Asia cedió por los chips y China, y el bitcoin siguió débil.",
+  "generado": "2026-12-12T09:14:42Z",
+  "general": "Tras la subida de tipos de la Fed, el jueves 10 Asia aguantó al alza pero Wall Street sufrió una caída generalizada de casi el 3 % por las dudas sobre la financiación de la IA; el bitcoin rebota con timidez.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-09",
-      "previo": "2026-12-08",
-      "cambio_pct": -0.04,
-      "por_que": "Día tranquilo: la Fed subió los tipos un cuarto de punto (4–4,25 %) y anticipó más alzas en 2027, pero el S&P 500 acabó plano y el Nasdaq apenas ganó un 0,2 %. El euro terminó casi sin cambios frente al dólar, así que en euros tampoco hubo efecto divisa."
+      "fecha": "2026-12-10",
+      "previo": "2026-12-09",
+      "cambio_pct": -1.70,
+      "por_que": "Fuerte caída: Wall Street se desplomó casi un 3 % (S&P 500 −2,9 %, Nasdaq −3 %) con todos los sectores en rojo, liderados por la tecnología (Nvidia −5,5 %) ante las dudas sobre la financiación de centros de datos de IA. El euro apenas se movió frente al dólar."
     },
     "emergentes": {
-      "fecha": "2026-12-09",
-      "previo": "2026-12-08",
-      "cambio_pct": -0.59,
-      "por_que": "Caída moderada liderada por Asia: Corea y sus chips (Samsung, SK Hynix) cedieron más de un 1,5 %, y China y Hong Kong bajaron en torno a un 0,5 % al enfriarse las esperanzas de estímulos, con deflación y nuevas trabas de EE. UU. a los chips de IA."
+      "fecha": "2026-12-10",
+      "previo": "2026-12-09",
+      "cambio_pct": 1.00,
+      "por_que": "Subida firme porque Asia cotizó antes del batacazo de Wall Street: el Kospi ganó un 2 % con Samsung y SK Hynix tras ofrecer Seúl su fondo de estabilización, Shanghái un 1 % y Taiwán un 0,8 %, recibiendo con calma la subida de la Fed."
     },
     "btc": {
-      "fecha": "2026-12-11",
-      "previo": "2026-12-10",
-      "cambio_pct": -1.04,
-      "por_que": "Leve retroceso sin una noticia concreta: el bitcoin sigue frágil tras la subida de tipos de la Fed y el desplome de principios de mes por los temores cuánticos, y no logra consolidar el rebote impulsado por las entradas en ETF."
+      "fecha": "2026-12-12",
+      "previo": "2026-12-11",
+      "cambio_pct": 1.27,
+      "por_que": "Ligero rebote de fin de semana sin una noticia concreta: el bitcoin recupera algo de terreno tras días débiles, aunque sigue muy lejos de sus máximos por los temores cuánticos de principios de mes y el endurecimiento de la Fed."
     }
   },
   "fuentes": [
-    {
-      "titulo": "Stock market closing report, 9 de diciembre de 2026 (STL.News)",
-      "url": "https://www.stl.news/stock-market-closing-report-december-9-2026/"
-    },
-    {
-      "titulo": "Euro drops as Fed raises rates, signals two more hikes in 2027 (FXStreet)",
-      "url": "https://www.fxstreet.com/news/euro-drops-as-fed-raises-rates-signals-two-more-hikes-in-2027-202612091921"
-    },
-    {
-      "titulo": "Kospi falls over 1%, Samsung, SK Hynix drop (Mitrade)",
-      "url": "https://www.mitrade.com/insights/news/live-news/article-8-2303989-20261209"
-    },
-    {
-      "titulo": "China y Hong Kong caen al enfriarse los estímulos (Newsweek Japan / Reuters)",
-      "url": "https://www.newsweekjapan.jp/articles/-/342751"
-    },
-    {
-      "titulo": "Bitcoin climbs back above $51,000 (Crypto Briefing)",
-      "url": "https://cryptobriefing.com/bitcoin-climbs-back-above-51000/"
-    }
+    {"titulo": "Stock market closing report, 10 de diciembre de 2026 (STL.News)", "url": "https://www.stl.news/stock-market-closing-report-december-10-2026/"},
+    {"titulo": "Asian stocks climb, US futures fall after the Fed hikes rates (AP / The Week)", "url": "https://www.theweek.in/wire-updates/business/2026/12/10/asian-stocks-climb-us-futures-fall-after-the-fed-hikes-rates.html"},
+    {"titulo": "investingLive Asia-Pacific market news: AI funding strains build", "url": "https://investinglive.com/news/investinglive-asia-pacific-market-news-ai-funding-strains-build/"},
+    {"titulo": "EUR/USD sits at 1.0853 into CPI after Fed hike (TradingNews)", "url": "https://www.tradingnews.com/news/eur-usd-sits-at-1-0853-into-cpi-after-fed-hike-1-0860-reclaim-targets-1-1010-usd-before-ecb"}
   ]
 }
