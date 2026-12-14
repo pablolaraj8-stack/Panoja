@@ -1,24 +1,24 @@
 {
-  "generado": "2026-12-13T09:14:28Z",
-  "general": "Tras la subida de tipos de la Fed, el jueves 10 Asia aguantó al alza pero Wall Street cayó casi un 3 % por las dudas sobre la financiación de la IA; el bitcoin encadena un segundo día de rebote en el fin de semana.",
+  "generado": "2026-12-14T09:14:12Z",
+  "general": "Los fondos siguen reflejando el jueves 10 (Wall Street cayó casi un 3 % por las dudas sobre la financiación de la IA mientras Asia subía), y el bitcoin cede parte de su rebote del fin de semana.",
   "activos": {
     "msci-world": {
       "fecha": "2026-12-10",
       "previo": "2026-12-09",
-      "cambio_pct": -1.70,
+      "cambio_pct": -1.7,
       "por_que": "Fuerte caída: Wall Street se desplomó casi un 3 % (S&P 500 −2,9 %, Nasdaq −3 %) con todos los sectores en rojo, liderados por la tecnología (Nvidia −5,5 %) ante las dudas sobre la financiación de centros de datos de IA. El euro apenas se movió frente al dólar."
     },
     "emergentes": {
       "fecha": "2026-12-10",
       "previo": "2026-12-09",
-      "cambio_pct": 1.00,
+      "cambio_pct": 1.0,
       "por_que": "Subida firme porque Asia cotizó antes del batacazo de Wall Street: el Kospi ganó un 2 % con Samsung y SK Hynix tras ofrecer Seúl su fondo de estabilización, Shanghái un 1 % y Taiwán un 0,8 %, recibiendo con calma la subida de la Fed."
     },
     "btc": {
-      "fecha": "2026-12-13",
-      "previo": "2026-12-12",
-      "cambio_pct": 1.69,
-      "por_que": "Segundo día de rebote en un fin de semana de poco volumen, sin una noticia concreta: el bitcoin recupera algo de lo perdido tras el endurecimiento de la Fed, aunque sigue lejos de sus máximos por los temores cuánticos de principios de mes."
+      "fecha": "2026-12-14",
+      "previo": "2026-12-13",
+      "cambio_pct": -1.29,
+      "por_que": "Retroceso moderado sin una noticia concreta: el rebote del fin de semana se agota y el bitcoin vuelve a bajar arrastrado por el mismo clima de aversión al riesgo de la semana pasada, con la subida de tipos de la Fed y las dudas sobre la financiación de la IA pesando aún."
     }
   },
   "fuentes": [
@@ -31,16 +31,12 @@
       "url": "https://www.theweek.in/wire-updates/business/2026/12/10/asian-stocks-climb-us-futures-fall-after-the-fed-hikes-rates.html"
     },
     {
-      "titulo": "investingLive Asia-Pacific market news: AI funding strains build",
-      "url": "https://investinglive.com/news/investinglive-asia-pacific-market-news-ai-funding-strains-build/"
+      "titulo": "Bitcoin's Rebound Stalls as AI Funding Fears Hit Risk Appetite (Bloomberg)",
+      "url": "https://news.bloomberglaw.com/crypto/bitcoins-rebound-to-50-000-falters-as-fed-signals-more-hikes"
     },
     {
-      "titulo": "Bitcoin climbs back above $51,000, Kalshi reports (Crypto Briefing)",
-      "url": "https://cryptobriefing.com/bitcoin-climbs-back-above-51000/"
-    },
-    {
-      "titulo": "Price of bitcoin, 11 de diciembre de 2026 (Fortune)",
-      "url": "https://fortune.com/article/price-of-bitcoin-12-11-2026/"
+      "titulo": "Bitcoin, ether walk back gains as Fed raises rates (The Block)",
+      "url": "https://www.theblock.co/news/markets/2026-12-09-bitcoin-ether-walk-back-gains-fed-raises-rates-despite-trump-demands-for-cuts-452807"
     }
   ]
 }
