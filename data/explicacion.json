@@ -1,42 +1,31 @@
 {
-  "generado": "2026-12-14T09:14:12Z",
-  "general": "Los fondos siguen reflejando el jueves 10 (Wall Street cayó casi un 3 % por las dudas sobre la financiación de la IA mientras Asia subía), y el bitcoin cede parte de su rebote del fin de semana.",
+  "generado": "2026-12-15T09:14:46Z",
+  "general": "El viernes 11 Asia encajó con retraso el desplome tecnológico de Wall Street mientras EE. UU. se estabilizaba, y el bitcoin sigue cediendo terreno en un clima de aversión al riesgo.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-10",
-      "previo": "2026-12-09",
-      "cambio_pct": -1.7,
-      "por_que": "Fuerte caída: Wall Street se desplomó casi un 3 % (S&P 500 −2,9 %, Nasdaq −3 %) con todos los sectores en rojo, liderados por la tecnología (Nvidia −5,5 %) ante las dudas sobre la financiación de centros de datos de IA. El euro apenas se movió frente al dólar."
+      "fecha": "2026-12-11",
+      "previo": "2026-12-10",
+      "cambio_pct": -0.15,
+      "por_que": "Día tranquilo tras el batacazo del jueves: en EE. UU. el rebote de los chips (Broadcom +8,7 %) compensó el hundimiento de las petroleras, con el S&P 500 +0,3 %, pero Europa cerró en rojo (DAX −1,3 %). El dólar firme frente al euro amortiguó la caída."
     },
     "emergentes": {
-      "fecha": "2026-12-10",
-      "previo": "2026-12-09",
-      "cambio_pct": 1.0,
-      "por_que": "Subida firme porque Asia cotizó antes del batacazo de Wall Street: el Kospi ganó un 2 % con Samsung y SK Hynix tras ofrecer Seúl su fondo de estabilización, Shanghái un 1 % y Taiwán un 0,8 %, recibiendo con calma la subida de la Fed."
+      "fecha": "2026-12-11",
+      "previo": "2026-12-10",
+      "cambio_pct": -2.74,
+      "por_que": "Fuerte caída porque Asia recogió el desplome del jueves en Wall Street por las dudas sobre la IA: Taiwán se dejó un 5,3 % (TSMC −4,7 %) y Corea un 4,4 % con SK Hynix y Samsung; Hong Kong y Shanghái cedieron en torno al 1 %."
     },
     "btc": {
-      "fecha": "2026-12-14",
-      "previo": "2026-12-13",
-      "cambio_pct": -1.29,
-      "por_que": "Retroceso moderado sin una noticia concreta: el rebote del fin de semana se agota y el bitcoin vuelve a bajar arrastrado por el mismo clima de aversión al riesgo de la semana pasada, con la subida de tipos de la Fed y las dudas sobre la financiación de la IA pesando aún."
+      "fecha": "2026-12-15",
+      "previo": "2026-12-14",
+      "cambio_pct": -3.01,
+      "por_que": "Nueva bajada sin una noticia concreta del día: el bitcoin prolonga la racha negativa de diciembre, lastrado por la aversión al riesgo tras la subida de tipos de la Fed, la salida de dinero de los ETF y los temores sobre la seguridad de su criptografía."
     }
   },
   "fuentes": [
-    {
-      "titulo": "Stock market closing report, 10 de diciembre de 2026 (STL.News)",
-      "url": "https://www.stl.news/stock-market-closing-report-december-10-2026/"
-    },
-    {
-      "titulo": "Asian stocks climb, US futures fall after the Fed hikes rates (AP / The Week)",
-      "url": "https://www.theweek.in/wire-updates/business/2026/12/10/asian-stocks-climb-us-futures-fall-after-the-fed-hikes-rates.html"
-    },
-    {
-      "titulo": "Bitcoin's Rebound Stalls as AI Funding Fears Hit Risk Appetite (Bloomberg)",
-      "url": "https://news.bloomberglaw.com/crypto/bitcoins-rebound-to-50-000-falters-as-fed-signals-more-hikes"
-    },
-    {
-      "titulo": "Bitcoin, ether walk back gains as Fed raises rates (The Block)",
-      "url": "https://www.theblock.co/news/markets/2026-12-09-bitcoin-ether-walk-back-gains-fed-raises-rates-despite-trump-demands-for-cuts-452807"
-    }
+    {"titulo": "Ringside: post-bell, 11 de diciembre de 2026", "url": "https://buttondown.com/Ringside/archive/ringside-post-bell-december-11/"},
+    {"titulo": "investingLive: las bolsas europeas cierran a la baja (DAX)", "url": "https://investinglive.com/stocks/european-stocks-close-lower-across-the-board-as-the-dax-leads-the-weekly-declines"},
+    {"titulo": "investingLive: Asia atrapa la tormenta perfecta de Wall Street", "url": "https://investinglive.com/news/investinglive-asia-pacific-market-news-asia-catches-wall-street-s-perfect-storm/"},
+    {"titulo": "Focus Taiwan: el Taiex cae más de un 5 %", "url": "https://focustaiwan.tw/business/202612110012"},
+    {"titulo": "FXStreet: EUR/USD presionado por el repunte del dólar", "url": "https://fxstreet.com/news/eur-usd-price-forecast-fresh-rally-in-us-dollar-exposes-pair-to-10700-202612110318"}
   ]
 }
