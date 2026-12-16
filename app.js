@@ -363,11 +363,10 @@ function pintarResumen(c) {
   $("#total").textContent = eur.format(c.valor + liq + (cartasSuman() ? cartas : 0));
   const g = c.valor - c.coste;
   $("#ganancia").className = "ganancia " + claseSigno(g);
-  $("#ganancia").innerHTML = c.coste ? `${signo(g)} (${signo(g / c.coste, pct)}) <span class="muted" style="font-weight:400">· invertido ${eur0.format(c.coste)}</span>` : "";
+  $("#ganancia").innerHTML = c.coste ? `${signo(g)} (${signo(g / c.coste, pct)})` : "";
   const cambio = c.filas.reduce((t, x) => t + x.cambio, 0);
   const partes = [];
-  if (c.coste) partes.push(`Último cierre: <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
-  if (liq) partes.push(`Liquidez ${eur0.format(liq)}`);
+  if (c.coste) partes.push(`Último cierre <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
   if (NB9) partes.push(`Cartas ${eur0.format(cartas)}${cartasSuman() ? "" : " aparte"}`);
   if (comun) partes.push(`En común ${eur0.format(comun)} (tu parte ya suma)`);
   $("#dia").innerHTML = partes.join(" · ");
@@ -406,11 +405,9 @@ function pintarResumen(c) {
     return `<div class="rep">
       <div class="rep-cab"><span class="con-punto"><i class="punto" style="background:${x.color || "#8FA399"}"></i>${esc(x.nombre)}</span><span><b>${eur0.format(x.v)}</b> <span class="muted">· ${pct.format(parte)}</span></span></div>
       <div class="barra"><i style="width:${(parte * 100).toFixed(1)}%${x.color ? `;background:${x.color}` : ""}"></i>${marca != null ? `<b style="left:calc(${(marca * 100).toFixed(1)}% - 1px)"></b>` : ""}</div>
-      ${sub ? `<div class="muted small" style="margin-top:3px">${sub}</div>` : ""}
     </div>`;
   }).join("")
     + (aparte.length ? `<p class="muted small" style="margin:12px 0 4px">Aparte (no suman al total)</p>` + aparte.map(([n, v, d]) => `<div class="rep-cab" style="margin-bottom:6px"><span>${esc(n)} <span class="muted small">· ${esc(d)}</span></span><b>${eur0.format(v)}</b></div>`).join("") : "")
-    + (totPlan ? `<p class="muted small">Los % son sobre todo tu patrimonio. La rayita blanca marca dónde debería estar cada fondo según tu aportación mensual.</p>` : "")
     : `<p class="muted small">Sin datos todavía.</p>`;
 }
 
@@ -529,7 +526,7 @@ function pintarActivos(c) {
     const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
     const gp = x.coste ? signo(x.gan / x.coste, pct) : "";
     const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h);
-    return `<details class="fila-act"><summary><div class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div><div class="muted small">${esc(x.isin || (x.real ? x.real.fuentes.map(([k]) => NOMBRE_FUENTE[k] || k).join(" + ") : x.tipo === "cripto" ? "Kraken" : ""))}${x.ul && x.ul.fecha < sumarDias(hoy(), -1) ? ` · valor del ${esc(fechaCorta(x.ul.fecha))}` : ""}</div></div></div>
+    return `<details class="fila-act"><summary><div class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div><div class="muted small">${esc(x.isin ? "" : (x.real ? x.real.fuentes.map(([k]) => NOMBRE_FUENTE[k] || k).join(" + ") : x.tipo === "cripto" ? "Kraken" : ""))}${x.ul && x.ul.fecha < sumarDias(hoy(), -1) ? `${x.isin ? "" : " · "}valor del ${esc(fechaCorta(x.ul.fecha))}` : ""}</div></div></div>
       <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(x.gan)}">${signo(x.gan, eur0)}${gp ? ` · ${gp}` : ""}</span></div></summary>
       <div class="grid">
         <div><span>Unidades</span>${num.format(x.u)}</div>
@@ -1015,7 +1012,7 @@ function pintarObjetivos(c) {
     return `<div class="rep"><div class="rep-cab"><span>${esc(o.nombre)}</span><span>${eur0.format(v)} <span class="muted">/ ${eur0.format(o.importe)}</span></span></div>
       <div class="barra"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
       <div class="muted small" style="margin-top:4px">${pct.format(p)} · ${eta}</div></div>`;
-  }).join("") + (obs.length ? `<p class="nota">La fecha estimada usa tu aportación mensual (${eur0.format(C)}) y la rentabilidad de la proyección (${pct.format(R)}).</p>` : "");
+  }).join("");
 }
 
 function pintarEmergencia() {
@@ -1377,6 +1374,14 @@ function abrirCat(id) {
   $("#d-cat").showModal();
 }
 document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-borrar-cat]") || !catEdit) return;
+  if (!confirm("¿Borrar este apunte?")) return;
+  const id = catEdit.id;
+  if ((datos.dinero || []).some((x) => x.id === id)) datos.dinero = datos.dinero.filter((x) => x.id !== id);
+  else datos.extBorrados = [...(datos.extBorrados || []), id];
+  $("#d-cat").close(); catEdit = null; guardar();
+});
+document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-setcat]");
   if (t && catEdit) {
     const [tipo, cat] = t.dataset.setcat.split("|"), n = normCom(catEdit.comercio), sent = sentidoDe(catEdit);
@@ -1513,12 +1518,11 @@ document.addEventListener("click", (e) => {
 });
 function filaApunte(x) {
   const titulo = x.nota || x.cat;
-  const tags = `${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec || x.fijoAuto ? '<span class="tag">fijo</span>' : ""}${x.adelantada ? '<span class="tag" style="color:var(--verde)">para este mes</span>' : ""}${x.origen === "banco" ? `<span class="tag">${esc((datos.banco && datos.banco.banco) || "Banco")}</span>` : x.auto ? '<span class="tag">Apple Pay</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}`;
-  return `<div class="mov"${x.rec ? ` data-editar-rec="${esc(x.rec)}" style="cursor:pointer"` : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}>
+  const tags = `${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec || x.fijoAuto ? '<span class="tag">fijo</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}`;
+  return `<div class="mov"${x.rec ? ` data-editar-rec="${esc(x.rec)}" data-rec-fecha="${esc(x.fecha)}" style="cursor:pointer"` : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}>
     <i class="punto" style="background:${colorCat(x.cat)}"></i>
     <div class="izq"><div class="t">${esc(titulo)}</div><div class="muted small">${x.nota ? esc(x.cat) : ""}${tags}</div></div>
-    <div style="display:flex;align-items:center;margin-left:auto">${importeAp(x)}
-    <button class="x" type="button" data-borrar-ap="${esc(x.id)}">✕</button></div></div>`;
+    <div style="margin-left:auto">${importeAp(x)}</div></div>`;
 }
 function diaLargo(f) {
   const [y, m, d] = f.split("-").map(Number), dt = new Date(y, m - 1, d);
@@ -1557,6 +1561,8 @@ document.addEventListener("click", (e) => {
   const el = document.getElementById("dia-" + b.dataset.irDia);
   if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("brilla"); setTimeout(() => el.classList.remove("brilla"), 1200); }
 });
+let gVerTodo = false;
+document.addEventListener("click", (e) => { if (e.target.closest("[data-g-ver-todo]")) { gVerTodo = true; pintarGastos(cartera()); } });
 function pintarGastos(c) {
   categorizarAuto();
   const mt = mesTexto(gMes), per = textoPeriodo(gMes);
@@ -1572,12 +1578,15 @@ function pintarGastos(c) {
       <div><span>Gastos</span><b class="neg">${eur0.format(t.gas)}</b></div>
       <div><span>Ahorro${t.tasa != null && t.aho > 0 ? ` · ${pct.format(t.tasa)}` : ""}</span><b class="${t.aho < 0 ? "neg" : "aho"}">${eur0.format(t.aho)}</b></div>
     </div>
-    ${t.a.length && Math.round(t.libre) ? `<p class="muted small" style="margin:6px 0 0">${t.libre > 0 ? `Te quedan <b>${eur0.format(t.libre)}</b> en la cuenta sin gastar ni apartar.` : `Has gastado y apartado <b class="neg">${eur0.format(-t.libre)}</b> más de lo que ha entrado.`}</p>` : ""}
-    ${inv ? `<p class="muted small" style="margin:6px 0 0">Has invertido ${eur0.format(inv)} este mes.</p>` : ""}
+    ${""}
     ${htmlPrevision(prevision(gMes))}
     ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
   if (gBuscar.length >= 2) pintarBusqueda();
-  else $("#g-lista").innerHTML = t.a.length ? barrasDias(t.a, gMes) + listaPorDia(t.a) : `<p class="muted small">Nada apuntado.</p>`;
+  else {
+    const dias = [...new Set(t.a.map((x) => x.fecha))], corte = gVerTodo ? null : dias[6];
+    const vis = corte ? t.a.filter((x) => x.fecha >= corte) : t.a;
+    $("#g-lista").innerHTML = t.a.length ? listaPorDia(vis) + (vis.length < t.a.length ? `<button class="ver-mas" type="button" data-g-ver-todo>Ver todo el mes (${t.a.length})</button>` : "") : `<p class="muted small">Nada apuntado.</p>`;
+  }
   pintarRarezas();
   { const rs = (datos.recurrentes || []).filter((r) => !r.hasta || r.hasta >= hoy()); const det = detectarFijos(), n = rs.length + det.length;
     const tot = rs.reduce((t, r) => t + (r.tipo === "ingreso" ? r.importe : -r.importe), 0) + det.reduce((t, f) => t + (f.tipo === "ingreso" ? f.importe : -f.importe), 0);
@@ -1615,7 +1624,7 @@ function pintarChips() {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-mes],[data-gtipo],[data-gcat],[data-borrar-ap],[data-fin-rec]");
   if (!t) return;
-  if (t.dataset.mes) { gMes = mesMas(gMes, Number(t.dataset.mes)); pintarGastos(cartera()); }
+  if (t.dataset.mes) { gMes = mesMas(gMes, Number(t.dataset.mes)); gVerTodo = false; pintarGastos(cartera()); }
   else if (t.dataset.gtipo) { gTipo = t.dataset.gtipo; pintarChips(); }
   else if (t.dataset.gcat) { gCat = t.dataset.gcat; pintarChips(); }
   else if (t.dataset.borrarAp) {
@@ -1646,12 +1655,13 @@ $("#f-cat-importe")?.addEventListener("submit", (e) => {
   $("#d-cat").close(); catEdit = null; guardar();
 });
 // Cambiar el importe de un fijo: desde el mes que estás viendo en adelante; los meses anteriores no se tocan
-function editarFijo(id) {
+function editarFijo(id, fecha) {
   const r = (datos.recurrentes || []).find((x) => x.id === id);
   if (!r) return;
-  const ini = `${gMes}-01`, txt = prompt(`Nuevo importe de ${r.cat}${r.nota ? " · " + r.nota : ""} (€).\nSe aplica desde ${mesTexto(gMes)}; los meses anteriores no cambian.`, String(r.importe).replace(".", ","));
+  const ini = `${gMes}-01`, txt = prompt(`Nuevo importe de ${r.cat}${r.nota ? " · " + r.nota : ""} (€).\nSe aplica desde ${mesTexto(gMes)}; los meses anteriores no cambian.${fecha ? "\nPon 0 para quitarlo solo de este mes." : ""}`, String(r.importe).replace(".", ","));
   if (txt == null) return;
   const v = leerNum(txt);
+  if (fecha && v === 0 && String(txt).trim() !== "") { (r.omitidas ||= []).push(fecha); guardar(); return; }
   if (!v || v === r.importe) return;
   if (r.desde >= ini) r.importe = v;
   else {
@@ -1664,7 +1674,7 @@ function editarFijo(id) {
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-fin-rec],[data-borrar-ap]")) return;
   const r = e.target.closest("[data-editar-rec]");
-  if (r) editarFijo(r.dataset.editarRec);
+  if (r) editarFijo(r.dataset.editarRec, r.dataset.recFecha);
 });
 $("#f-gasto")?.addEventListener("submit", (e) => {
   e.preventDefault();
