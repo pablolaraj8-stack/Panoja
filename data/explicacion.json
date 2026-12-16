@@ -1,31 +1,31 @@
 {
-  "generado": "2026-12-15T09:14:46Z",
-  "general": "El viernes 11 Asia encajó con retraso el desplome tecnológico de Wall Street mientras EE. UU. se estabilizaba, y el bitcoin sigue cediendo terreno en un clima de aversión al riesgo.",
+  "generado": "2026-12-16T09:14:37Z",
+  "general": "El lunes 14 Asia rebotó tras la calma del viernes en Wall Street, pero EE. UU. volvió a caer por la presión sobre las tecnológicas; el bitcoin se mantiene casi plano.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-11",
-      "previo": "2026-12-10",
-      "cambio_pct": -0.15,
-      "por_que": "Día tranquilo tras el batacazo del jueves: en EE. UU. el rebote de los chips (Broadcom +8,7 %) compensó el hundimiento de las petroleras, con el S&P 500 +0,3 %, pero Europa cerró en rojo (DAX −1,3 %). El dólar firme frente al euro amortiguó la caída."
+      "fecha": "2026-12-14",
+      "previo": "2026-12-11",
+      "cambio_pct": -0.55,
+      "por_que": "Bajada moderada porque Wall Street perdió algo más de un 1 % (S&P 500 por debajo de 7.000) con Nvidia, Intel y bancos a la baja por las dudas sobre las valoraciones tecnológicas. Europa cedió poco (Stoxx 600 −0,2 %) y el dólar firme frente al euro amortiguó la caída."
     },
     "emergentes": {
-      "fecha": "2026-12-11",
-      "previo": "2026-12-10",
-      "cambio_pct": -2.74,
-      "por_que": "Fuerte caída porque Asia recogió el desplome del jueves en Wall Street por las dudas sobre la IA: Taiwán se dejó un 5,3 % (TSMC −4,7 %) y Corea un 4,4 % con SK Hynix y Samsung; Hong Kong y Shanghái cedieron en torno al 1 %."
+      "fecha": "2026-12-14",
+      "previo": "2026-12-11",
+      "cambio_pct": 0.99,
+      "por_que": "Rebote en Asia después de que Wall Street frenara el viernes la ola de ventas: Corea subió un 1,3 % y Taiwán un 0,6 %, con TSMC +2 %, aunque los temores a nuevas restricciones de EE. UU. a los chips de IA para China recortaron las ganancias."
     },
     "btc": {
-      "fecha": "2026-12-15",
-      "previo": "2026-12-14",
-      "cambio_pct": -3.01,
-      "por_que": "Nueva bajada sin una noticia concreta del día: el bitcoin prolonga la racha negativa de diciembre, lastrado por la aversión al riesgo tras la subida de tipos de la Fed, la salida de dinero de los ETF y los temores sobre la seguridad de su criptografía."
+      "fecha": "2026-12-16",
+      "previo": "2026-12-15",
+      "cambio_pct": 0.11,
+      "por_que": "Día tranquilo, sin una noticia concreta: el bitcoin se estabiliza tras varias sesiones de caídas, en un diciembre muy flojo marcado por la aversión al riesgo tras la subida de tipos de la Fed."
     }
   },
   "fuentes": [
-    {"titulo": "Ringside: post-bell, 11 de diciembre de 2026", "url": "https://buttondown.com/Ringside/archive/ringside-post-bell-december-11/"},
-    {"titulo": "investingLive: las bolsas europeas cierran a la baja (DAX)", "url": "https://investinglive.com/stocks/european-stocks-close-lower-across-the-board-as-the-dax-leads-the-weekly-declines"},
-    {"titulo": "investingLive: Asia atrapa la tormenta perfecta de Wall Street", "url": "https://investinglive.com/news/investinglive-asia-pacific-market-news-asia-catches-wall-street-s-perfect-storm/"},
-    {"titulo": "Focus Taiwan: el Taiex cae más de un 5 %", "url": "https://focustaiwan.tw/business/202612110012"},
-    {"titulo": "FXStreet: EUR/USD presionado por el repunte del dólar", "url": "https://fxstreet.com/news/eur-usd-price-forecast-fresh-rally-in-us-dollar-exposes-pair-to-10700-202612110318"}
+    {"titulo": "STL.News: cierre de Wall Street, 14 de diciembre de 2026", "url": "https://www.stl.news/stock-market-closing-report-december-14-2026/"},
+    {"titulo": "Finanznachrichten (dpa-AFX): las bolsas europeas cierran débiles", "url": "https://www.finanznachrichten.de/nachrichten-2026-12/70383710-european-stocks-close-weak-after-cautious-session-020.htm"},
+    {"titulo": "Focus Taiwan: el Taiex sube un 0,58 %", "url": "https://focustaiwan.tw/business/202612140015"},
+    {"titulo": "AP vía WSB-TV: las bolsas asiáticas suben en su mayoría", "url": "https://www.wsbtv.com/news/business/asian-shares-mostly/USNUMNKWR42MVEIEKQYOCOX2FA/"},
+    {"titulo": "Kurs.com.ua: el euro marca mínimos del año antes del BCE", "url": "https://kurs.com.ua/en/novost/1492390-evro-onoviv-richnii-minimum-naperedodni-rishennja-ecb-shodo-stavok"}
   ]
 }
