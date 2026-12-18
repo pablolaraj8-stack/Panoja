@@ -1,31 +1,31 @@
 {
-  "generado": "2026-12-17T09:14:33Z",
-  "general": "El martes 15 fue un día de ventas generalizadas en bolsa por las dudas sobre la inteligencia artificial y el tono duro de la Fed; el bitcoin, en cambio, rebota este miércoles-jueves.",
+  "generado": "2026-12-18T09:14:47Z",
+  "general": "El miércoles 16 las bolsas rebotaron con fuerza de la mano de los chips y la IA, con un dólar en máximos de 21 meses frente al euro; el bitcoin sigue casi plano.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-15",
-      "previo": "2026-12-14",
-      "cambio_pct": -1.24,
-      "por_que": "Caída notable: el S&P 500 cedió un 1,3 % y el Dow un 1,6 % con Nvidia en mínimos de un año, Apple y Microsoft a la baja y un miembro de la Fed apuntando a más subidas de tipos en 2027. El dólar firme frente al euro apenas lo compensó."
+      "fecha": "2026-12-16",
+      "previo": "2026-12-15",
+      "cambio_pct": 1.11,
+      "por_que": "Rebote claro: el S&P 500 subió un 1,2 % y el Nasdaq un 1,5 %, su mejor día en semanas, con Micron, Nvidia, AMD y Broadcom al frente. Además el euro cayó cerca de un 0,5 % frente al dólar tras buenos datos de consumo en EE. UU., lo que suma en euros."
     },
     "emergentes": {
-      "fecha": "2026-12-15",
-      "previo": "2026-12-14",
-      "cambio_pct": -1.91,
-      "por_que": "Mal día en Asia: Corea se hundió más de un 3 % (SK Hynix y Samsung) y Taiwán cerca de un 2 % por el miedo a que se frene el gasto en IA y bajen los precios de la memoria. Hong Kong cayó un 1 % tras datos flojos de consumo e industria en China."
+      "fecha": "2026-12-16",
+      "previo": "2026-12-15",
+      "cambio_pct": 0.92,
+      "por_que": "Subida liderada por los chips: Taiwán ganó más de un 2 % (TSMC) y Corea medio punto tras borrar fuertes caídas iniciales. China y Hong Kong cedieron por datos flojos, pero el dólar fuerte frente al euro ayudó al fondo."
     },
     "btc": {
-      "fecha": "2026-12-17",
-      "previo": "2026-12-16",
-      "cambio_pct": 2.72,
-      "por_que": "Rebote sin una noticia concreta que lo explique: el bitcoin recupera algo de terreno tras varios días casi planos cerca de los mínimos del año, en un mercado cripto aún muy castigado. El precio de hoy es de primera hora y puede cambiar."
+      "fecha": "2026-12-18",
+      "previo": "2026-12-17",
+      "cambio_pct": 0.03,
+      "por_que": "Día tranquilo, prácticamente sin cambios: tras el rebote del jueves el bitcoin se mantiene estable sin una noticia concreta que lo mueva, en un mercado cripto todavía débil. El precio de hoy es de primera hora y puede variar."
     }
   },
   "fuentes": [
-    {"titulo": "AP vía La Nación: así cerraron los índices de EE. UU. el 15/12/2026", "url": "https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-tuesday-12152026-nid15122026/"},
-    {"titulo": "Unusual Whales: cierre del mercado del 15 de diciembre (Oracle, Nvidia)", "url": "https://unusualwhales.com/news/stock-market-close-oracle-cloudflare-nvidia-low-2026-12-15"},
-    {"titulo": "investingLive: el KOSPI cae por debajo de 5.000 por los chips", "url": "https://investinglive.com/stock-market-update/kospi-slides-more-than-4-below-5-000-as-chip-stocks-lead-asian-markets-lower/"},
-    {"titulo": "Journal Arta: Asia cae tras datos flojos de China", "url": "https://journalarta.com/en/2026/12/15/asia-stocks-slip-china-data-miss-kospi-g20/"},
-    {"titulo": "Kurs.com.ua: el euro pierde terreno pese a la esperada subida del BCE", "url": "https://kurs.com.ua/en/novost/1492571-evro-vtrachae-poziciyi-popri-ochikuvane-pidvishennja-stavki-ecb"}
+    {"titulo": "AP vía La Nación: así cerraron los índices de EE. UU. el 16/12/2026", "url": "https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-wednesday-12162026-nid16122026/"},
+    {"titulo": "Coinpaper: el Nasdaq sube un 1 % con el rebote de los chips", "url": "https://coinpaper.com/40539/stock-market-today-s-and-p-500-rises-nasdaq-jumps-1-after-erasing-its-2026-gains"},
+    {"titulo": "FXStreet: el euro toca mínimos de 21 meses por los datos de EE. UU.", "url": "https://www.fxstreet.com/news/euro-hits-21-month-low-as-upbeat-us-economic-data-reinforces-hawkish-fed-outlook-202612161403"},
+    {"titulo": "Times Brasil: bolsas asiáticas al alza por los chips", "url": "https://timesbrasil.com.br/brasil/bolsas-asiaticas-alta-chips-juros-eua/"},
+    {"titulo": "investingLive: Nikkei y KOSPI borran fuertes pérdidas", "url": "https://investinglive.com/stock-market-update/asia-lunchtime-nikkei-and-kospi-erase-steep-losses-asx-200-slides-as-banks-fall/"}
   ]
 }
