@@ -1,31 +1,30 @@
 {
-  "generado": "2026-12-18T09:14:47Z",
-  "general": "El miércoles 16 las bolsas rebotaron con fuerza de la mano de los chips y la IA, con un dólar en máximos de 21 meses frente al euro; el bitcoin sigue casi plano.",
+  "generado": "2026-12-19T09:15:00Z",
+  "general": "El jueves 17 las bolsas vivieron una subida enorme impulsada por Nvidia y la IA, y el bitcoin prolonga su rebote hasta el sábado.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-16",
-      "previo": "2026-12-15",
-      "cambio_pct": 1.11,
-      "por_que": "Rebote claro: el S&P 500 subió un 1,2 % y el Nasdaq un 1,5 %, su mejor día en semanas, con Micron, Nvidia, AMD y Broadcom al frente. Además el euro cayó cerca de un 0,5 % frente al dólar tras buenos datos de consumo en EE. UU., lo que suma en euros."
+      "fecha": "2026-12-17",
+      "previo": "2026-12-16",
+      "cambio_pct": 2.55,
+      "por_que": "Jornada de fuertes subidas: el S&P 500 ganó un 3,2 % y el Nasdaq un 4,1 %, con Nvidia (cerca de +9 %) y Micron al frente por el renovado optimismo en la IA. En euros sube algo menos; ese día el BCE subió tipos un cuarto de punto, lo que suele dar soporte al euro."
     },
     "emergentes": {
-      "fecha": "2026-12-16",
-      "previo": "2026-12-15",
-      "cambio_pct": 0.92,
-      "por_que": "Subida liderada por los chips: Taiwán ganó más de un 2 % (TSMC) y Corea medio punto tras borrar fuertes caídas iniciales. China y Hong Kong cedieron por datos flojos, pero el dólar fuerte frente al euro ayudó al fondo."
+      "fecha": "2026-12-17",
+      "previo": "2026-12-16",
+      "cambio_pct": 1.49,
+      "por_que": "Asia siguió el tirón tecnológico de Wall Street: Taiwán subió casi un 4 % (TSMC y chips) y Corea más de un 2 % con SK Hynix. Hong Kong y China quedaron en rojo, lo que frenó parte de la subida del fondo."
     },
     "btc": {
-      "fecha": "2026-12-18",
-      "previo": "2026-12-17",
-      "cambio_pct": 0.03,
-      "por_que": "Día tranquilo, prácticamente sin cambios: tras el rebote del jueves el bitcoin se mantiene estable sin una noticia concreta que lo mueva, en un mercado cripto todavía débil. El precio de hoy es de primera hora y puede variar."
+      "fecha": "2026-12-19",
+      "previo": "2026-12-18",
+      "cambio_pct": 3.16,
+      "por_que": "Continúa el rebote que empezó el jueves con el repunte de las tecnológicas y un dólar algo más débil, sin una noticia cripto concreta detrás. Sigue muy lejos de sus niveles de inicio de año; el precio de hoy es de primera hora y puede variar."
     }
   },
   "fuentes": [
-    {"titulo": "AP vía La Nación: así cerraron los índices de EE. UU. el 16/12/2026", "url": "https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-wednesday-12162026-nid16122026/"},
-    {"titulo": "Coinpaper: el Nasdaq sube un 1 % con el rebote de los chips", "url": "https://coinpaper.com/40539/stock-market-today-s-and-p-500-rises-nasdaq-jumps-1-after-erasing-its-2026-gains"},
-    {"titulo": "FXStreet: el euro toca mínimos de 21 meses por los datos de EE. UU.", "url": "https://www.fxstreet.com/news/euro-hits-21-month-low-as-upbeat-us-economic-data-reinforces-hawkish-fed-outlook-202612161403"},
-    {"titulo": "Times Brasil: bolsas asiáticas al alza por los chips", "url": "https://timesbrasil.com.br/brasil/bolsas-asiaticas-alta-chips-juros-eua/"},
-    {"titulo": "investingLive: Nikkei y KOSPI borran fuertes pérdidas", "url": "https://investinglive.com/stock-market-update/asia-lunchtime-nikkei-and-kospi-erase-steep-losses-asx-200-slides-as-banks-fall/"}
+    {"titulo": "AP vía La Nación: así cerraron los índices de EE. UU. el 17/12/2026", "url": "https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-thursday-12172026-nid17122026/"},
+    {"titulo": "Al Jazeera: las bolsas asiáticas suben por la confianza en la IA", "url": "https://www.aljazeera.com/economy/2026/12/17/asian-stock-markets-climb-amid-renewed-faith-in-ai-boom"},
+    {"titulo": "Cointelegraph: el bitcoin recupera 45.000 $ y el BCE sube tipos", "url": "https://cointelegraph.com/news/bitcoin-reclaims-45k-tech-stocks-rally-ecb-raises-rates"},
+    {"titulo": "Crypto Briefing: el bitcoin sube con las tecnológicas y un dólar más flojo", "url": "https://cryptobriefing.com/bitcoin-rises-tech-stocks-rally-dollar-slips/"}
   ]
 }
