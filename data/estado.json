@@ -1,23 +1,23 @@
 {
- "ejecutado": "2026-12-18T07:42:50+00:00",
+ "ejecutado": "2026-12-19T07:27:53+00:00",
  "activos": {
   "msci-world": {
    "ok": true,
    "fuente": "yahoo",
-   "fecha": "2026-12-16",
-   "precio": 11.979
+   "fecha": "2026-12-17",
+   "precio": 12.285
   },
   "emergentes": {
    "ok": true,
    "fuente": "yahoo",
-   "fecha": "2026-12-16",
-   "precio": 12.626
+   "fecha": "2026-12-17",
+   "precio": 12.814
   },
   "btc": {
    "ok": true,
    "fuente": "kraken",
-   "fecha": "2026-12-18",
-   "precio": 41762.5
+   "fecha": "2026-12-19",
+   "precio": 44198.5
   }
  }
 }
