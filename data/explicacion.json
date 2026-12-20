@@ -1,6 +1,6 @@
 {
-  "generado": "2026-12-19T09:15:00Z",
-  "general": "El jueves 17 las bolsas vivieron una subida enorme impulsada por Nvidia y la IA, y el bitcoin prolonga su rebote hasta el sábado.",
+  "generado": "2026-12-20T09:14:01Z",
+  "general": "Sin datos nuevos de los fondos (siguen en la gran subida tecnológica del jueves 17); el bitcoin cede algo de su rebote en un fin de semana de poco volumen.",
   "activos": {
     "msci-world": {
       "fecha": "2026-12-17",
@@ -15,16 +15,32 @@
       "por_que": "Asia siguió el tirón tecnológico de Wall Street: Taiwán subió casi un 4 % (TSMC y chips) y Corea más de un 2 % con SK Hynix. Hong Kong y China quedaron en rojo, lo que frenó parte de la subida del fondo."
     },
     "btc": {
-      "fecha": "2026-12-19",
-      "previo": "2026-12-18",
-      "cambio_pct": 3.16,
-      "por_que": "Continúa el rebote que empezó el jueves con el repunte de las tecnológicas y un dólar algo más débil, sin una noticia cripto concreta detrás. Sigue muy lejos de sus niveles de inicio de año; el precio de hoy es de primera hora y puede variar."
+      "fecha": "2026-12-20",
+      "previo": "2026-12-19",
+      "cambio_pct": -1.31,
+      "por_que": "Ligera recogida de beneficios tras rebotar por encima de los 51.000 $, en un fin de semana con poco volumen. Algunos medios apuntan a movimientos de grandes tenedores hacia los exchanges, sin una noticia clara detrás. El precio de hoy es de primera hora y puede variar."
     }
   },
   "fuentes": [
-    {"titulo": "AP vía La Nación: así cerraron los índices de EE. UU. el 17/12/2026", "url": "https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-thursday-12172026-nid17122026/"},
-    {"titulo": "Al Jazeera: las bolsas asiáticas suben por la confianza en la IA", "url": "https://www.aljazeera.com/economy/2026/12/17/asian-stock-markets-climb-amid-renewed-faith-in-ai-boom"},
-    {"titulo": "Cointelegraph: el bitcoin recupera 45.000 $ y el BCE sube tipos", "url": "https://cointelegraph.com/news/bitcoin-reclaims-45k-tech-stocks-rally-ecb-raises-rates"},
-    {"titulo": "Crypto Briefing: el bitcoin sube con las tecnológicas y un dólar más flojo", "url": "https://cryptobriefing.com/bitcoin-rises-tech-stocks-rally-dollar-slips/"}
+    {
+      "titulo": "AP vía La Nación: así cerraron los índices de EE. UU. el 17/12/2026",
+      "url": "https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-thursday-12172026-nid17122026/"
+    },
+    {
+      "titulo": "Al Jazeera: las bolsas asiáticas suben por la confianza en la IA",
+      "url": "https://www.aljazeera.com/economy/2026/12/17/asian-stock-markets-climb-amid-renewed-faith-in-ai-boom"
+    },
+    {
+      "titulo": "Crypto Briefing: el bitcoin vuelve a superar los 51.000 $",
+      "url": "https://cryptobriefing.com/bitcoin-climbs-back-above-51000/"
+    },
+    {
+      "titulo": "CoinCentral: el bitcoin se acerca a 51.000 $ con ballenas moviendo monedas a exchanges",
+      "url": "https://coincentral.com/bitcoin-btc-price-slips-toward-51000-as-whales-move-coins-to-exchanges/"
+    },
+    {
+      "titulo": "Blockonomi: el bitcoin retrocede desde 51.100 $",
+      "url": "https://blockonomi.com/bitcoin-price-pulls-back-from-51100-as-daily-death-cross-holds/"
+    }
   ]
 }
