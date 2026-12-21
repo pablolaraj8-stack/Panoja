@@ -1,6 +1,6 @@
 {
-  "generado": "2026-12-20T09:14:01Z",
-  "general": "Sin datos nuevos de los fondos (siguen en la gran subida tecnológica del jueves 17); el bitcoin cede algo de su rebote en un fin de semana de poco volumen.",
+  "generado": "2026-12-21T09:14:06Z",
+  "general": "Los fondos siguen sin valor liquidativo nuevo (último, el fuerte jueves 17 de tecnológicas); el bitcoin encadena un segundo día de leves caídas en un mercado cripto aún débil.",
   "activos": {
     "msci-world": {
       "fecha": "2026-12-17",
@@ -15,10 +15,10 @@
       "por_que": "Asia siguió el tirón tecnológico de Wall Street: Taiwán subió casi un 4 % (TSMC y chips) y Corea más de un 2 % con SK Hynix. Hong Kong y China quedaron en rojo, lo que frenó parte de la subida del fondo."
     },
     "btc": {
-      "fecha": "2026-12-20",
-      "previo": "2026-12-19",
-      "cambio_pct": -1.31,
-      "por_que": "Ligera recogida de beneficios tras rebotar por encima de los 51.000 $, en un fin de semana con poco volumen. Algunos medios apuntan a movimientos de grandes tenedores hacia los exchanges, sin una noticia clara detrás. El precio de hoy es de primera hora y puede variar."
+      "fecha": "2026-12-21",
+      "previo": "2026-12-20",
+      "cambio_pct": -0.99,
+      "por_que": "Segunda jornada de ligeros recortes, sin una noticia concreta detrás: el bitcoin sigue devolviendo parte de su rebote hacia los 51.000 $ en días de poco volumen. De fondo pesan las salidas de dinero de los ETF de bitcoin este mes. El precio de hoy es de primera hora."
     }
   },
   "fuentes": [
@@ -31,16 +31,12 @@
       "url": "https://www.aljazeera.com/economy/2026/12/17/asian-stock-markets-climb-amid-renewed-faith-in-ai-boom"
     },
     {
+      "titulo": "The Block: el bitcoin se estanca con salidas de los ETF",
+      "url": "https://theblock.co/news/markets/2026-12-16-bitcoin-stalls-below-44000-etf-outflows-raise-doubts-over-sustained-demand-455803"
+    },
+    {
       "titulo": "Crypto Briefing: el bitcoin vuelve a superar los 51.000 $",
       "url": "https://cryptobriefing.com/bitcoin-climbs-back-above-51000/"
-    },
-    {
-      "titulo": "CoinCentral: el bitcoin se acerca a 51.000 $ con ballenas moviendo monedas a exchanges",
-      "url": "https://coincentral.com/bitcoin-btc-price-slips-toward-51000-as-whales-move-coins-to-exchanges/"
-    },
-    {
-      "titulo": "Blockonomi: el bitcoin retrocede desde 51.100 $",
-      "url": "https://blockonomi.com/bitcoin-price-pulls-back-from-51100-as-daily-death-cross-holds/"
     }
   ]
 }
