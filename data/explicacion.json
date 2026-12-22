@@ -1,6 +1,6 @@
 {
-  "generado": "2026-12-21T09:14:06Z",
-  "general": "Los fondos siguen sin valor liquidativo nuevo (último, el fuerte jueves 17 de tecnológicas); el bitcoin encadena un segundo día de leves caídas en un mercado cripto aún débil.",
+  "generado": "2026-12-22T09:14:13Z",
+  "general": "Los fondos siguen sin valor liquidativo nuevo (último, el fuerte jueves 17 de tecnológicas); el bitcoin se queda plano tras la caída del lunes, en un mercado cripto apagado por las fiestas.",
   "activos": {
     "msci-world": {
       "fecha": "2026-12-17",
@@ -15,10 +15,10 @@
       "por_que": "Asia siguió el tirón tecnológico de Wall Street: Taiwán subió casi un 4 % (TSMC y chips) y Corea más de un 2 % con SK Hynix. Hong Kong y China quedaron en rojo, lo que frenó parte de la subida del fondo."
     },
     "btc": {
-      "fecha": "2026-12-21",
-      "previo": "2026-12-20",
-      "cambio_pct": -0.99,
-      "por_que": "Segunda jornada de ligeros recortes, sin una noticia concreta detrás: el bitcoin sigue devolviendo parte de su rebote hacia los 51.000 $ en días de poco volumen. De fondo pesan las salidas de dinero de los ETF de bitcoin este mes. El precio de hoy es de primera hora."
+      "fecha": "2026-12-22",
+      "previo": "2026-12-21",
+      "cambio_pct": -0.04,
+      "por_que": "Día tranquilo: el bitcoin apenas se mueve tras el recorte del lunes, con poco volumen navideño. Sin una noticia concreta; pesan las salidas de los ETF de bitcoin y la espera al gran vencimiento de opciones del 25 de diciembre. Precio de primera hora."
     }
   },
   "fuentes": [
@@ -35,8 +35,12 @@
       "url": "https://theblock.co/news/markets/2026-12-16-bitcoin-stalls-below-44000-etf-outflows-raise-doubts-over-sustained-demand-455803"
     },
     {
-      "titulo": "Crypto Briefing: el bitcoin vuelve a superar los 51.000 $",
-      "url": "https://cryptobriefing.com/bitcoin-climbs-back-above-51000/"
+      "titulo": "CryptoTicker: semana 51, salidas de ETF y vencimiento de opciones de Navidad",
+      "url": "https://cryptoticker.io/en/crypto-market-week-51-2026-winners-losers-options-expiry/"
+    },
+    {
+      "titulo": "CryptoTicker: ¿aguantará el bitcoin los 46.000 $ antes del vencimiento de Navidad?",
+      "url": "https://cryptoticker.io/en/bitcoin-price-christmas-options-expiry-46000/"
     }
   ]
 }
