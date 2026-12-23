@@ -1,46 +1,31 @@
 {
-  "generado": "2026-12-22T09:14:13Z",
-  "general": "Los fondos siguen sin valor liquidativo nuevo (último, el fuerte jueves 17 de tecnológicas); el bitcoin se queda plano tras la caída del lunes, en un mercado cripto apagado por las fiestas.",
+  "generado": "2026-12-23T09:14:42Z",
+  "general": "Buen arranque de la semana navideña en bolsa, que encadena cuatro sesiones al alza tras el rebote de la IA; el bitcoin, en cambio, cede algo a la espera de los datos de inflación de EE. UU.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-17",
-      "previo": "2026-12-16",
-      "cambio_pct": 2.55,
-      "por_que": "Jornada de fuertes subidas: el S&P 500 ganó un 3,2 % y el Nasdaq un 4,1 %, con Nvidia (cerca de +9 %) y Micron al frente por el renovado optimismo en la IA. En euros sube algo menos; ese día el BCE subió tipos un cuarto de punto, lo que suele dar soporte al euro."
+      "fecha": "2026-12-21",
+      "previo": "2026-12-17",
+      "cambio_pct": 2.00,
+      "por_que": "Recoge dos sesiones (viernes 18 y lunes 21). El viernes el S&P 500 subió un 1,5 % y Europa un 1,2 %, con la subida ya extendida más allá de los chips; el lunes otro +0,7 % liderado por Alphabet. Un dólar algo más flojo restó un poco en euros."
     },
     "emergentes": {
-      "fecha": "2026-12-17",
-      "previo": "2026-12-16",
-      "cambio_pct": 1.49,
-      "por_que": "Asia siguió el tirón tecnológico de Wall Street: Taiwán subió casi un 4 % (TSMC y chips) y Corea más de un 2 % con SK Hynix. Hong Kong y China quedaron en rojo, lo que frenó parte de la subida del fondo."
+      "fecha": "2026-12-21",
+      "previo": "2026-12-17",
+      "cambio_pct": 2.22,
+      "por_que": "Recoge viernes 18 y lunes 21. Asia siguió el tirón tecnológico de Wall Street: el lunes Taiwán ganó un 2,8 % con TSMC (+3,3 %) y fuertes compras extranjeras, y Hong Kong subió animado por las medidas de apoyo de China al mercado."
     },
     "btc": {
-      "fecha": "2026-12-22",
-      "previo": "2026-12-21",
-      "cambio_pct": -0.04,
-      "por_que": "Día tranquilo: el bitcoin apenas se mueve tras el recorte del lunes, con poco volumen navideño. Sin una noticia concreta; pesan las salidas de los ETF de bitcoin y la espera al gran vencimiento de opciones del 25 de diciembre. Precio de primera hora."
+      "fecha": "2026-12-23",
+      "previo": "2026-12-22",
+      "cambio_pct": -1.23,
+      "por_que": "Ligero recorte tras el fuerte rebote del día anterior. Sin una noticia concreta: pesa la cautela ante los datos de inflación (PCE) y PIB de EE. UU. de hoy, que podrían reforzar una subida de tipos de la Fed en enero, con poco volumen navideño. Precio de primera hora."
     }
   },
   "fuentes": [
-    {
-      "titulo": "AP vía La Nación: así cerraron los índices de EE. UU. el 17/12/2026",
-      "url": "https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-thursday-12172026-nid17122026/"
-    },
-    {
-      "titulo": "Al Jazeera: las bolsas asiáticas suben por la confianza en la IA",
-      "url": "https://www.aljazeera.com/economy/2026/12/17/asian-stock-markets-climb-amid-renewed-faith-in-ai-boom"
-    },
-    {
-      "titulo": "The Block: el bitcoin se estanca con salidas de los ETF",
-      "url": "https://theblock.co/news/markets/2026-12-16-bitcoin-stalls-below-44000-etf-outflows-raise-doubts-over-sustained-demand-455803"
-    },
-    {
-      "titulo": "CryptoTicker: semana 51, salidas de ETF y vencimiento de opciones de Navidad",
-      "url": "https://cryptoticker.io/en/crypto-market-week-51-2026-winners-losers-options-expiry/"
-    },
-    {
-      "titulo": "CryptoTicker: ¿aguantará el bitcoin los 46.000 $ antes del vencimiento de Navidad?",
-      "url": "https://cryptoticker.io/en/bitcoin-price-christmas-options-expiry-46000/"
-    }
+    {"titulo": "BBN Times: el S&P 500 sube un 1,46 % el 18/12/2026", "url": "https://www.bbntimes.com/global-economy/s-p-500-today-index-closes-up-1-46-at-7-301-33-capping-its-best-three-day-run-since-april-2025"},
+    {"titulo": "TheStreet Pro: cuarta subida seguida del S&P 500 (21/12/2026)", "url": "https://pro.thestreet.com/market-commentary/a-fourth-straight-gain-erases-the-sp-500s-december-loss-as-megacaps-take-the-lead"},
+    {"titulo": "Focus Taiwan: el Taiex sube un 2,8 % el 21/12/2026", "url": "https://focustaiwan.tw/business/202612210016"},
+    {"titulo": "Zaikei: la bolsa de Hong Kong sube el 21/12 con apoyo de China", "url": "https://www.zaikei.co.jp/article/20261221/883505.html"},
+    {"titulo": "BBN Times: el bitcoin ante la Navidad, PCE y vencimiento de opciones", "url": "https://www.bbntimes.com/financial/bitcoin-price-today-btc-holds-near-46-500-as-etf-outflows-pause-and-extreme-fear-lingers-before-christmas"}
   ]
 }
