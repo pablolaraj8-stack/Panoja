@@ -1,31 +1,31 @@
 {
-  "generado": "2026-12-23T09:14:42Z",
-  "general": "Buen arranque de la semana navideña en bolsa, que encadena cuatro sesiones al alza tras el rebote de la IA; el bitcoin, en cambio, cede algo a la espera de los datos de inflación de EE. UU.",
+  "generado": "2026-12-24T09:15:03Z",
+  "general": "Las tecnológicas frenaron el martes 22 por la nueva ley de EE. UU. que endurece la exportación de chips a China, mientras Europa siguió al alza y el bitcoin rebotó algo en vísperas de Navidad.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-21",
-      "previo": "2026-12-17",
-      "cambio_pct": 2.00,
-      "por_que": "Recoge dos sesiones (viernes 18 y lunes 21). El viernes el S&P 500 subió un 1,5 % y Europa un 1,2 %, con la subida ya extendida más allá de los chips; el lunes otro +0,7 % liderado por Alphabet. Un dólar algo más flojo restó un poco en euros."
+      "fecha": "2026-12-22",
+      "previo": "2026-12-21",
+      "cambio_pct": -0.15,
+      "por_que": "Leve recorte. Wall Street cortó su racha (S&P 500 −0,4 %, Nasdaq −1,1 %) con los chips castigados por la ley de control de exportaciones a China y la rebaja de rating a Nvidia; también pesó una confianza del consumidor flojísima. Europa (+0,5 %) amortiguó la caída."
     },
     "emergentes": {
-      "fecha": "2026-12-21",
-      "previo": "2026-12-17",
-      "cambio_pct": 2.22,
-      "por_que": "Recoge viernes 18 y lunes 21. Asia siguió el tirón tecnológico de Wall Street: el lunes Taiwán ganó un 2,8 % con TSMC (+3,3 %) y fuertes compras extranjeras, y Hong Kong subió animado por las medidas de apoyo de China al mercado."
+      "fecha": "2026-12-22",
+      "previo": "2026-12-21",
+      "cambio_pct": -1.53,
+      "por_que": "Caída notable por el peso de los chips asiáticos. Taiwán se dejó un 2,2 % con TSMC (−2,3 %) y fuertes ventas extranjeras, por el temor a que la nueva ley de EE. UU. sobre exportación de chips a China retrase envíos y reste pedidos a sus fabricantes."
     },
     "btc": {
-      "fecha": "2026-12-23",
-      "previo": "2026-12-22",
-      "cambio_pct": -1.23,
-      "por_que": "Ligero recorte tras el fuerte rebote del día anterior. Sin una noticia concreta: pesa la cautela ante los datos de inflación (PCE) y PIB de EE. UU. de hoy, que podrían reforzar una subida de tipos de la Fed en enero, con poco volumen navideño. Precio de primera hora."
+      "fecha": "2026-12-24",
+      "previo": "2026-12-23",
+      "cambio_pct": 1.47,
+      "por_que": "Rebote moderado con poco volumen navideño, sin un motor claro. Llegó a superar fugazmente los 49.000 $ antes de volver a la zona de 47.000 $; el dato de inflación PCE dejó viva la opción de subida de tipos en enero y el sentimiento sigue en miedo extremo. Precio de primera hora."
     }
   },
   "fuentes": [
-    {"titulo": "BBN Times: el S&P 500 sube un 1,46 % el 18/12/2026", "url": "https://www.bbntimes.com/global-economy/s-p-500-today-index-closes-up-1-46-at-7-301-33-capping-its-best-three-day-run-since-april-2025"},
-    {"titulo": "TheStreet Pro: cuarta subida seguida del S&P 500 (21/12/2026)", "url": "https://pro.thestreet.com/market-commentary/a-fourth-straight-gain-erases-the-sp-500s-december-loss-as-megacaps-take-the-lead"},
-    {"titulo": "Focus Taiwan: el Taiex sube un 2,8 % el 21/12/2026", "url": "https://focustaiwan.tw/business/202612210016"},
-    {"titulo": "Zaikei: la bolsa de Hong Kong sube el 21/12 con apoyo de China", "url": "https://www.zaikei.co.jp/article/20261221/883505.html"},
-    {"titulo": "BBN Times: el bitcoin ante la Navidad, PCE y vencimiento de opciones", "url": "https://www.bbntimes.com/financial/bitcoin-price-today-btc-holds-near-46-500-as-etf-outflows-pause-and-extreme-fear-lingers-before-christmas"}
+    {"titulo": "Anadolu: Wall Street cae por los chips (22/12/2026)", "url": "https://aa.com.tr/en/economy/us-stocks-close-lower-as-chipmakers-tumble-over-export-restrictions/4167915"},
+    {"titulo": "IBTimes: ley de exportación de chips y confianza del consumidor", "url": "https://www.ibtimes.com.au/sp-500-falls-chip-stocks-ai-export-bill-1881581"},
+    {"titulo": "Focus Taiwan: el Taiex cae un 2,16 % el 22/12/2026", "url": "https://focustaiwan.tw/business/202612220015"},
+    {"titulo": "KuCoin: informe cripto del 24/12/2026", "url": "https://www.kucoin.com/news/articles/crypto-daily-market-report-december-24-2026"},
+    {"titulo": "The Crypto Times: el bitcoin aguanta en 47.500 $ (24/12/2026)", "url": "https://www.cryptotimes.io/2026/12/24/bitcoin-price-today-47500-holds-as-anthropics-claude-notes-fuel-debate-on-quantum-security/"}
   ]
 }
