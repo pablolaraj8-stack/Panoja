@@ -397,11 +397,8 @@ function pintarResumen(c) {
   if (cartasR && !cartasSuman()) aparte.push(["Cartas Pokémon", cartasR, "valor de mercado en 9B"]);
   if (comunR) aparte.push(["Ahorro en común", comunR, `tu parte (${eur0.format(comunR - liquidezAjena())}) ya está en Liquidez`]);
   $("#reparto").innerHTML = totalR ? filasR.map((x) => {
-    const parte = x.v / totalR, enInv = c.valor ? x.v / c.valor : 0;
+    const parte = x.v / totalR;
     const marca = x.o != null ? x.o * (c.valor / totalR) : null;
-    const sub = x.inv && (cartasR || liqR)
-      ? `${pct.format(enInv)} de las inversiones${x.o != null ? ` · obj. ${pct.format(x.o)}` : ""}`
-      : x.o != null ? `obj. ${pct.format(x.o)}` : "";
     return `<div class="rep">
       <div class="rep-cab"><span class="con-punto"><i class="punto" style="background:${x.color || "#8FA399"}"></i>${esc(x.nombre)}</span><span><b>${eur0.format(x.v)}</b> <span class="muted">· ${pct.format(parte)}</span></span></div>
       <div class="barra"><i style="width:${(parte * 100).toFixed(1)}%${x.color ? `;background:${x.color}` : ""}"></i>${marca != null ? `<b style="left:calc(${(marca * 100).toFixed(1)}% - 1px)"></b>` : ""}</div>
@@ -420,9 +417,9 @@ function pintarRebal(c, vig) {
   $("#rebal").innerHTML = rb.ids.map((id) => {
     const d = rb.sug[id] - rb.plan[id];
     return `<div class="kv"><span>${esc(corto(id))}</span><span><b>${eur0.format(rb.sug[id])}</b>${Math.abs(d) >= 5 ? ` <span class="${d > 0 ? "pos" : "neg"} small">(${d > 0 ? "+" : "−"}${eur0.format(Math.abs(d))})</span>` : ""}</span></div>`;
-  }).join("") + `<p class="nota">${cambia
+  }).join("") + `<details class="info"><summary>Más info</summary><p class="nota">${cambia
     ? `Reparto sugerido de tus ${eur0.format(rb.T)} del mes para acercarte al objetivo sin vender. Entre paréntesis, la diferencia con tu plan.`
-    : `Vas bien: aporta según tu plan (${eur0.format(rb.T)}).`}</p>`;
+    : `Vas bien: aporta según tu plan (${eur0.format(rb.T)}).`}</p></details>`;
 }
 
 function pintarIrpf(c) {
@@ -437,7 +434,7 @@ function pintarIrpf(c) {
       ? `<div class="kv"><span>IRPF aprox.</span><span>${eur.format(imp)} <span class="muted small">(${pct.format(imp / G)})</span></span></div>
          <div class="kv"><span>Te quedaría</span><span><b>${eur.format(c.valor - imp)}</b></span></div>`
       : `<div class="kv"><span>IRPF</span><span>0 €</span></div><p class="nota">Las pérdidas se pueden compensar con ganancias de los 4 años siguientes.</p>`)
-    + `<p class="nota">Escala del ahorro 2026 (19–30 %). No incluye otras ganancias o intereses que tengas ese año. Entre fondos puedes traspasar sin pagar: solo se tributa al vender. Hacienda usa FIFO; si vendes solo una parte, la cifra real puede variar. Es una estimación, no asesoramiento fiscal.</p>`;
+    + `<details class="info"><summary>Más info</summary><p class="nota">Escala del ahorro 2026 (19–30 %). No incluye otras ganancias o intereses que tengas ese año. Entre fondos puedes traspasar sin pagar: solo se tributa al vender. Hacienda usa FIFO; si vendes solo una parte, la cifra real puede variar. Es una estimación, no asesoramiento fiscal.</p></details>`;
 }
 
 function pintarProy(c, vig) {
@@ -526,8 +523,8 @@ function pintarActivos(c) {
     const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
     const gp = x.coste ? signo(x.gan / x.coste, pct) : "";
     const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h);
-    return `<details class="fila-act"><summary><div class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div><div class="muted small">${esc(x.isin ? "" : (x.real ? x.real.fuentes.map(([k]) => NOMBRE_FUENTE[k] || k).join(" + ") : x.tipo === "cripto" ? "Kraken" : ""))}${x.ul && x.ul.fecha < sumarDias(hoy(), -1) ? `${x.isin ? "" : " · "}valor del ${esc(fechaCorta(x.ul.fecha))}` : ""}</div></div></div>
-      <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(x.gan)}">${signo(x.gan, eur0)}${gp ? ` · ${gp}` : ""}</span></div></summary>
+    return `<details class="fila-act"><summary><div class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div></div></div>
+      <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(x.gan)}">${gp || signo(x.gan, eur0)}</span></div></summary>
       <div class="grid">
         <div><span>Unidades</span>${num.format(x.u)}</div>
         ${x.real ? `<div style="grid-column:1/-1"><span>Saldo real · ${esc(fechaCorta(x.real.fecha))}</span>${x.real.fuentes.map(([k, v]) => `${NOMBRE_FUENTE[k] || esc(k)} ${num.format(v.btc)}${v.error ? ' <em class="neg">(sin actualizar)</em>' : ""}`).join(" · ")}${x.real.eur ? ` · ${eur.format(x.real.eur)} en euros en Kraken` : ""}
@@ -554,17 +551,17 @@ function pintarActivos(c) {
 
 let verTodosMovs = false, movAbierto = null;
 function pintarMovs(c) {
-  const todos = [...c.ops].reverse(), ops = verTodosMovs ? todos : todos.slice(0, 6);
+  const todos = [...c.ops].reverse(), ops = verTodosMovs ? todos : todos.slice(0, 4);
   $("#lista-movs").innerHTML = ops.length ? `<div class="card">${ops.map((o) => `
     <div class="mov mov-inv${movAbierto === o.id ? " abierto" : ""}" data-mov-abrir="${esc(o.id)}">
       <span class="ico-mov" style="--c:${colorAct(o.activo)}">${o.tipo === "venta" ? "↑" : "↓"}</span>
       <div class="izq">
-        <div class="t">${esc(corto(o.activo))}${o.tipo === "venta" ? '<span class="tag neg-tag">venta</span>' : ""}${o.plan ? `<span class="tag">${o.ajustado ? "plan ✓" : "plan"}</span>` : ""}${o.pendiente ? '<span class="tag">sin precio</span>' : ""}</div>
-        <div class="muted small">${fechaCorta(o.fecha)}${o.pendiente ? "" : ` · ${num.format(Math.round(o.u * 100) / 100)} u.`}${o.precio ? ` a ${eur.format(o.precio)}` : ""}</div>
+        <div class="t">${esc(corto(o.activo))}${o.tipo === "venta" ? '<span class="tag neg-tag">venta</span>' : ""}${o.pendiente ? '<span class="tag">sin precio</span>' : ""}</div>
+        <div class="muted small">${fechaCorta(o.fecha)}${movAbierto !== o.id || o.pendiente ? "" : ` · ${num.format(Math.round(o.u * 100) / 100)} u.${o.precio ? ` a ${eur.format(o.precio)}` : ""}`}</div>
       </div>
       <b class="${o.tipo === "venta" ? "pos" : ""}">${o.tipo === "venta" ? "+" : ""}${eur.format(o.importe)}</b>
     </div>
-    ${movAbierto === o.id ? `<div class="mov-acciones">${o.plan ? `<button class="btn btn-sec" type="button" data-ajustar="${esc(o.id)}">Ajustar a la orden</button>` : ""}<button class="btn btn-sec btn-borrar" type="button" data-borrar="${esc(o.id)}">${o.plan ? "Omitir este mes" : "Borrar"}</button></div>` : ""}`).join("")}${todos.length > 6 ? `<button class="ver-mas" type="button" data-ver-movs>${verTodosMovs ? "Ver menos" : `Ver los ${todos.length}`}</button>` : ""}</div>` : `<p class="muted small" style="text-align:center">Aún no hay movimientos.</p>`;
+    ${movAbierto === o.id ? `<div class="mov-acciones">${o.plan ? `<button class="btn btn-sec" type="button" data-ajustar="${esc(o.id)}">Ajustar a la orden</button>` : ""}<button class="btn btn-sec btn-borrar" type="button" data-borrar="${esc(o.id)}">${o.plan ? "Omitir este mes" : "Borrar"}</button></div>` : ""}`).join("")}${todos.length > 4 ? `<button class="ver-mas" type="button" data-ver-movs>${verTodosMovs ? "Ver menos" : `Ver los ${todos.length}`}</button>` : ""}</div>` : `<p class="muted small" style="text-align:center">Aún no hay movimientos.</p>`;
 }
 
 function pintarAjustes() {
@@ -964,7 +961,7 @@ function pintarRenta(c) {
       <li><b>Modelo 721</b> (cripto en el extranjero): solo si a 31 de diciembre tienes más de 50.000 € en exchanges como Kraken. Ahora tienes ${eur0.format(vKr)} ahí${vKr > 50000 ? ': <b class="neg">tendrías que presentarlo</b>' : ": no te toca"}. Lo que está en tu Ledger no cuenta.</li>
     </ul>
     <button class="btn btn-sec" type="button" data-copiar-renta style="margin-top:6px">Copiar resumen para la Renta</button>
-    <p class="nota">FIFO: las primeras participaciones que compraste son las primeras que vendes, como pide Hacienda. Los intereses salen de tus movimientos con «interés» en el nombre; si falta alguno, apúntalo como ingreso con esa palabra en la nota. Casillas de la Renta 2025: Hacienda puede renumerarlas. Es una estimación, no asesoramiento fiscal.</p>`;
+    <details class="info"><summary>Más info</summary><p class="nota">FIFO: las primeras participaciones que compraste son las primeras que vendes, como pide Hacienda. Los intereses salen de tus movimientos con «interés» en el nombre; si falta alguno, apúntalo como ingreso con esa palabra en la nota. Casillas de la Renta 2025: Hacienda puede renumerarlas. Es una estimación, no asesoramiento fiscal.</p></details>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-renta-ano]");
@@ -1011,7 +1008,7 @@ function pintarObjetivos(c) {
       : m != null ? `Al ritmo actual: <b>${fechaEnMeses(m)}</b>` : `Te faltan ${eur0.format(o.importe - v)}`;
     return `<div class="rep"><div class="rep-cab"><span>${esc(o.nombre)}</span><span>${eur0.format(v)} <span class="muted">/ ${eur0.format(o.importe)}</span></span></div>
       <div class="barra"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
-      <div class="muted small" style="margin-top:4px">${pct.format(p)} · ${eta}</div></div>`;
+      <div class="muted small" style="margin-top:4px">${eta}</div></div>`;
   }).join("");
 }
 
@@ -1027,7 +1024,7 @@ function pintarEmergencia() {
   sumTxt("sum-emerg", `<span class="${p >= 1 ? "pos" : ""}">${num.format(Math.floor(meses * 10) / 10)} meses</span>`);
   $("#emerg").innerHTML = `<div class="rep"><div class="rep-cab"><span>Cubres <b>${num.format(Math.floor(meses * 10) / 10)} meses</b></span><span class="muted">objetivo ${mo} meses (${eur0.format(meta)})</span></div>
     <div class="barra"><i style="width:${(p * 100).toFixed(1)}%;background:${p >= 1 ? "var(--verde)" : "var(--oro)"}"></i></div></div>
-    <p class="nota">${p >= 1 ? `Tienes el colchón completo${liq > meta ? `; ${eur0.format(liq - meta)} por encima del objetivo` : ""}.` : `Te faltan ${eur0.format(meta - liq)} para llegar a ${mo} meses.`} Lo habitual es entre 3 y 6 meses de gastos, en algo que puedas sacar en el día.</p>`;
+    <details class="info"><summary>Más info</summary><p class="nota">${p >= 1 ? `Tienes el colchón completo${liq > meta ? `; ${eur0.format(liq - meta)} por encima del objetivo` : ""}.` : `Te faltan ${eur0.format(meta - liq)} para llegar a ${mo} meses.`} Lo habitual es entre 3 y 6 meses de gastos, en algo que puedas sacar en el día.</p></details>`;
 }
 $("#c-emerg")?.addEventListener("input", (e) => {
   const v = leerNum(e.target.value);
@@ -1053,7 +1050,7 @@ function pintarCaida(c) {
   $("#caida").innerHTML = `<div class="kv"><span>Ahora</span><span class="${ahora < -0.005 ? "neg" : "pos"}"><b>${ahora < -0.0005 ? signo(ahora, pct) : "En máximos"}</b></span></div>
     <div class="kv"><span>Peor caída en tu historial</span><span class="neg">${signo(peor, pct)}${fPeor ? ` <span class="muted small">(${fechaCorta(fPeor)})</span>` : ""}</span></div>
     ${ahora < -0.0005 ? `<div class="kv"><span>Último máximo</span><span>${fechaCorta(fMax)}</span></div>` : ""}
-    <p class="nota">Medido sin tus aportaciones, solo lo que se mueve el mercado. Para ponerlo en contexto: en EE. UU. ha habido una caída de al menos el 10 % en 28 de los últimos 50 años, y los mercados bajistas por ciclo económico han bajado de media alrededor del 30 % (<a href="https://www.ocu.org/inversiones/invertir/acciones/articulos/2026/05/como-sobrevivir-crac-bursatil" target="_blank">OCU</a>). El índice mundial MSCI ACWI llegó a caer un 43,6 % en 2008 (<a href="https://www.revistaeyn.com/finanzas/se-evaporan-us-12-billones-de-las-bolsas-mundiales-por-las-tensiones-geopoliticas-MC6532907" target="_blank">Bloomberg vía Cinco Días</a>), y en abril de 2025 cayó casi un 20 % antes de volver a máximos (<a href="https://www.schroders.com/es-es/es/inversores-particulares/visi%C3%B3n-de-mercado/cinco-graficos-que-te-ayudaran-a-mantener-la-calma-ante-el-nerviosismo-de-los-mercados" target="_blank">Schroders</a>). Vender en plena caída convierte una pérdida temporal en definitiva.</p>`;
+    <details class="info"><summary>Más info</summary><p class="nota">Medido sin tus aportaciones, solo lo que se mueve el mercado. Para ponerlo en contexto: en EE. UU. ha habido una caída de al menos el 10 % en 28 de los últimos 50 años, y los mercados bajistas por ciclo económico han bajado de media alrededor del 30 % (<a href="https://www.ocu.org/inversiones/invertir/acciones/articulos/2026/05/como-sobrevivir-crac-bursatil" target="_blank">OCU</a>). El índice mundial MSCI ACWI llegó a caer un 43,6 % en 2008 (<a href="https://www.revistaeyn.com/finanzas/se-evaporan-us-12-billones-de-las-bolsas-mundiales-por-las-tensiones-geopoliticas-MC6532907" target="_blank">Bloomberg vía Cinco Días</a>), y en abril de 2025 cayó casi un 20 % antes de volver a máximos (<a href="https://www.schroders.com/es-es/es/inversores-particulares/visi%C3%B3n-de-mercado/cinco-graficos-que-te-ayudaran-a-mantener-la-calma-ante-el-nerviosismo-de-los-mercados" target="_blank">Schroders</a>). Vender en plena caída convierte una pérdida temporal en definitiva.</p></details>`;
 }
 
 $("#f-objetivo")?.addEventListener("submit", (e) => {
@@ -1162,7 +1159,7 @@ function pintarPiso(c) {
   if (medI && medI.ing && !(datos.piso && datos.piso.netos)) { pp.netos = Math.round(medI.ing); if (document.activeElement !== f.netos) f.netos.value = pp.netos; }
   const { E, imp, gas } = escenariosPiso(pp);
   sumTxt("sum-piso", `${eur0.format(pp.precio)} · ${pp.tipo === "nueva" ? "obra nueva" : "segunda mano"}`);
-  if (!datos.piso && !pintarPiso.abierto) { $("#c-pisodatos").open = true; pintarPiso.abierto = true; }
+  
   const viable = (e) => e.ok && (e.ratio == null || e.ratio <= 0.35);
   const mejor = E.filter(viable).sort((a, b) => a.aportar - b.aportar)[0];
   $("#piso-res").innerHTML = E.map((e) => {
@@ -1173,22 +1170,24 @@ function pintarPiso(c) {
       <div class="cab"><div><h3>${e.nombre}${e === mejor ? ' <span class="estado-tag vigor">menos ahorro</span>' : ""}</h3>${e.sub ? `<div class="muted small">${e.sub}</div>` : ""}</div>
         <span class="badge ${viable(e) ? "ok" : "no"}">${!e.ok ? "No cumples" : viable(e) ? "Cumples" : "Cuota alta"}</span></div>
       ${e.motivos.length ? `<ul class="motivos">${e.motivos.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-      ${e.ok && !viable(e) ? `<ul class="motivos"><li>Cumples los requisitos, pero la cuota supera el 35 % de tu sueldo neto: lo normal es que el banco no la apruebe. Baja el precio (máx. ${eur0.format(e.precioMax)}), alarga el plazo o compra en pareja.</li></ul>` : ""}
+      ${e.ok && !viable(e) ? `<ul class="motivos"><li>La cuota pasa del 35 % de tu sueldo. Precio máximo: ${eur0.format(e.precioMax)}</li></ul>` : ""}
+      <div class="kv"><span>Necesitas ahorrado</span><span>${eur0.format(e.aportar)}</span></div>
+      <div class="kv"><span>${falta ? "Te faltan" : "Te sobran"}</span><span class="${falta ? "neg" : "pos"}">${eur0.format(falta || pp.ahorro - e.aportar)}${meses ? ` <span class="muted small">≈ ${meses} meses</span>` : ""}</span></div>
+      <div class="kv"><span>Cuota</span><span><b>${eur0.format(e.cuota)}/mes</b></span></div>
+      <details class="info"><summary>Ver detalle</summary>
       <div class="kv"><span>Financiación</span><span>${pct.format(e.fin)} · ${eur0.format(e.prestamo)}</span></div>
       <div class="kv"><span>Entrada</span><span>${eur0.format(e.entrada)}</span></div>
       <div class="kv"><span>Impuestos + gastos</span><span>${eur0.format(e.impuestos + e.gastos)}</span></div>
-      <div class="kv fuerte"><span>Necesitas ahorrado</span><span>${eur0.format(e.aportar)}</span></div>
-      <div class="kv"><span>${falta ? "Te faltan" : "Te sobran"}</span><span class="${falta ? "neg" : "pos"}">${eur0.format(falta || pp.ahorro - e.aportar)}${meses ? ` <span class="muted small">≈ ${meses} meses (${fechaEnMeses(meses)})</span>` : ""}</span></div>
-      <div class="kv"><span>Cuota (${p.plazo} años al ${String(p.interes).replace(".", ",")} %)</span><span><b>${eur.format(e.cuota)}/mes</b></span></div>
       ${ratioTxt ? `<div class="kv"><span>Esfuerzo</span><span>${ratioTxt}</span></div>` : ""}
       <div class="kv"><span>Intereses totales</span><span>${eur0.format(e.intereses)}</span></div>
       ${e.deduccion ? `<div class="kv"><span>Deducción IRPF &lt;30 años (1.er año)</span><span class="pos">−${eur0.format(e.deduccion)}</span></div>` : ""}
       ${p.netos ? `<div class="kv"><span>Precio máx. con tu sueldo</span><span>${eur0.format(e.precioMax)}</span></div>` : ""}
       <button class="btn btn-sec" type="button" data-obj-piso="${e.id}" style="margin-top:10px">Usar como objetivo de ahorro</button>
+      </details>
     </div>`;
-  }).join("") + `<div class="card"><h3>Desglose de impuestos y gastos</h3>
+  }).join("") + `<details class="card plegable"><summary><h3>Impuestos y gastos</h3><span class="sum">${eur0.format(imp.concat(gas).reduce((t, x) => t + x[1], 0))}</span></summary><div>
       ${imp.concat(gas).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><span>${eur0.format(v)}</span></div>`).join("")}
-      <p class="nota">Notaría, registro, gestoría y tasación son aproximados. Los gastos de la <b>hipoteca</b> (su notaría, registro, gestoría y el AJD del préstamo) los paga el banco por ley. Los bancos suelen pedir que la cuota no pase del 30–35 % de tus ingresos netos. Los dos avales públicos cubren el mismo tramo de la entrada: normalmente se usa uno u otro, pregunta en el banco. Esto es una simulación, no una oferta: cada banco decide.</p></div>`;
+      <details class="info"><summary>Más info</summary><p class="nota">Notaría, registro, gestoría y tasación son aproximados. Los gastos de la <b>hipoteca</b> (su notaría, registro, gestoría y el AJD del préstamo) los paga el banco por ley. Los bancos suelen pedir que la cuota no pase del 30–35 % de tus ingresos netos. Los dos avales públicos cubren el mismo tramo de la entrada: normalmente se usa uno u otro, pregunta en el banco. Esto es una simulación, no una oferta: cada banco decide.</p></details></div></details>`;
   pintarAyudas();
 }
 
@@ -1251,7 +1250,7 @@ function pintarAyudas() {
   $("#ayudas").innerHTML = AYUDAS.map((a) => `<div class="ayuda"><h4>${a.t}<span class="estado-tag ${a.e}">${a.e === "vigor" ? "en vigor" : "anunciada"}</span></h4>
     ${a.p.map((x) => `<p>${x}</p>`).join("")}
     <p class="small">Fuentes: ${a.f.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</p></div>`).join("")
-    + `<p class="nota">Revisado el 2 de diciembre de 2026. Las condiciones cambian: antes de firmar, confírmalas en el banco o en la web oficial. No es asesoramiento financiero ni fiscal.</p>`;
+    + `<details class="info"><summary>Más info</summary><p class="nota">Revisado el 2 de diciembre de 2026. Las condiciones cambian: antes de firmar, confírmalas en el banco o en la web oficial. No es asesoramiento financiero ni fiscal.</p></details>`;
 }
 
 
@@ -1333,10 +1332,6 @@ function mediasMensuales(n = 3) {
   if (!ms.length) return null;
   return { gas: ms.reduce((t, x) => t + x.gas, 0) / ms.length, ing: ms.reduce((t, x) => t + x.ing, 0) / ms.length, meses: ms.length };
 }
-function invertidoMes(ops, ym) {
-  return ops.filter((o) => o.fecha.startsWith(ym)).reduce((t, o) => t + (o.tipo === "venta" ? -o.importe : o.importe), 0);
-}
-
 // Una vez: lo que antes marcaste como Traspasos hacia inversiones o hucha pasa a Ahorro
 function migrarAhorro() {
   if (datos.migAhorro) return;
@@ -1428,19 +1423,48 @@ function graficoMeses() {
   return `<svg class="g-barras" viewBox="0 0 ${W} ${H}">${barras}</svg>
     <div class="leyenda small" style="margin:2px 0 10px"><span class="l-ing">Ingresos</span><span class="l-gas">Gastos</span><span class="l-aho">Ahorro</span></div>`;
 }
-// Dona de gastos por categoría con el total en el centro
-function donaCategorias(cats, total) {
-  const R = 46, L = 2 * Math.PI * R; let off = 0;
-  const arcos = cats.map(([k, v]) => {
-    const len = (v / total) * L, hueco = cats.length > 1 ? Math.min(1.5, len / 3) : 0;
-    const c = `<circle cx="64" cy="64" r="${R}" fill="none" stroke="${colorCat(k)}" stroke-width="18" stroke-dasharray="${Math.max(len - hueco, 0.01).toFixed(2)} ${L.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 64 64)"/>`;
-    off += len; return c;
-  }).join("");
-  return `<div class="dona">
-    <svg viewBox="0 0 128 128">${arcos}<text x="64" y="60" text-anchor="middle" font-size="10" fill="#8FA399">gastos</text><text x="64" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#EEF2EF">${eur0.format(total)}</text></svg>
-    <div class="dona-ley">${cats.map(([k, v]) => `<div><i style="background:${colorCat(k)}"></i><span>${esc(k)}</span><b>${eur0.format(v)}</b><em>${pct.format(v / total)}</em></div>`).join("")}</div>
-  </div>`;
+// Categorías del mes: una fila por categoría; al tocarla se abren todos sus gastos
+function filasCategorias(cats) {
+  const mx = cats.length ? cats[0][1] : 1;
+  return `<div class="cats">${cats.map(([k, v]) => `<button type="button" class="fila-cat" data-ver-cat="${esc(k)}">
+    <span class="fc-nom">${esc(k)}</span><b>${eur0.format(v)}</b><i class="fc-ir">›</i>
+    <span class="fc-barra"><i style="width:${Math.max(1.5, (v / mx) * 100).toFixed(1)}%;background:${colorCat(k)}"></i></span></button>`).join("")}</div>`;
 }
+let verCat = null;
+// Todos los gastos de una categoría, mes a mes (de nómina a nómina), del más nuevo al más antiguo
+function mesesDeCat(k) {
+  const fechas = (datos.dinero || []).concat(externos()).map((x) => x.fecha).concat((datos.recurrentes || []).map((x) => x.desde)).filter(Boolean).sort();
+  const out = [];
+  if (!fechas.length) return out;
+  for (let ym = mesMas(hoy().slice(0, 7), 1), ini = fechas[0].slice(0, 7); ym >= ini; ym = mesMas(ym, -1)) {
+    const l = totalesMes(ym).a.filter((x) => x.tipo === "gasto" && x.cat === k);
+    if (l.length) out.push({ ym, a: l, tot: l.reduce((t, x) => t + x.importe, 0) });
+  }
+  return out;
+}
+function pintarVerCat() {
+  if (!verCat) return;
+  const ms = mesesDeCat(verCat), mes = ms.find((m) => m.ym === gMes), n = ms.reduce((t, m) => t + m.a.length, 0);
+  const nom = (ym) => { const t = mesTexto(ym), s = ym.slice(0, 4) === hoy().slice(0, 4) ? t.split(" ")[0] : t; return s[0].toUpperCase() + s.slice(1); };
+  $("#vc-tit").innerHTML = `<i class="punto" style="background:${colorCat(verCat)}"></i>${esc(verCat)}`;
+  $("#vc-total").textContent = eur.format(mes ? mes.tot : 0);
+  $("#vc-sub").textContent = `${nom(gMes)} · ${n} ${n === 1 ? "gasto" : "gastos"} en total`;
+  $("#vc-lista").innerHTML = ms.map((m) => `<section data-cat-ym="${m.ym}"><div class="vc-mes"><span>${esc(nom(m.ym))}</span><b>${eur.format(m.tot)}</b></div>
+    ${m.a.map((x) => `<div class="mov" ${x.rec ? `data-editar-rec="${esc(x.rec)}" data-rec-fecha="${esc(x.fecha)}"` : `data-editar-ap="${esc(x.id)}"`}>
+      <span class="vc-dia">${esc(fechaCorta(x.fecha))}</span><span class="vc-nom">${esc(x.nota || x.cat)}</span><b>${eur.format(x.importe)}</b></div>`).join("")}</section>`).join("")
+    || `<p class="muted">Sin gastos.</p>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ver-cat]"); if (!b) return;
+  verCat = b.dataset.verCat;
+  if (b.dataset.verMes) gMes = b.dataset.verMes;
+  pintarVerCat();
+  const d = $("#d-vercat"); d.showModal(); d.scrollTop = 0;
+  // Si miras un mes anterior, la lista empieza en ese mes (los más nuevos quedan arriba)
+  const s = $(`#vc-lista [data-cat-ym="${gMes}"]`);
+  if (s && s.previousElementSibling) d.scrollTop = s.offsetTop - $("#d-vercat .vc-cab").offsetHeight;
+});
+$("#d-vercat")?.addEventListener("close", () => { verCat = null; pintarGastos(cartera()); });
 document.addEventListener("click", (e) => {
   const n = e.target.closest("[data-nueva-cat]");
   if (n) { const k = nuevaCategoria(n.dataset.nuevaCat); if (k) { gCat = k; guardar(false); pintarChips(); pintarCategorias(); } return; }
@@ -1473,8 +1497,8 @@ function pintarCategorias() {
     <div class="chips">${CATS[tipo].map((k) => `<span class="chip-cat"><i style="background:${colorCat(k)}"></i>${esc(k)}${k === "Otros" ? "" : `<button type="button" data-quitar-cat="${tipo}|${esc(k)}" aria-label="Quitar">✕</button>`}</span>`).join("")}
     <button type="button" class="chip-nueva" data-nueva-cat="${tipo}">＋ Nueva</button></div>`).join("")
     + `<div class="fila-nomina"><span>La nómina cobrada a partir del día</span><input type="number" min="0" max="31" inputmode="numeric" id="i-dia-nomina" value="${diaNomina() || ""}" placeholder="—"><span>empieza el mes siguiente</span></div>
-       <p class="nota" style="margin-top:4px">La nómina y todo lo que apuntes desde el día en que llega cuentan para el mes siguiente. Déjalo vacío o en 0 para usar meses normales. Se aplica a los ingresos de la categoría Nómina.</p>`
-    + `<p class="nota">Si quitas una categoría, sus apuntes pasan a "Otros". Las de serie que quites se pueden recuperar creando otra con el mismo nombre.</p>`;
+       <details class="info"><summary>Más info</summary><p class="nota" style="margin-top:4px">La nómina y todo lo que apuntes desde el día en que llega cuentan para el mes siguiente. Déjalo vacío o en 0 para usar meses normales. Se aplica a los ingresos de la categoría Nómina.</p></details>`
+    + `<details class="info"><summary>Más info</summary><p class="nota">Si quitas una categoría, sus apuntes pasan a "Otros". Las de serie que quites se pueden recuperar creando otra con el mismo nombre.</p></details>`;
   sumTxt("sum-cats", `${CATS.gasto.length + CATS.ingreso.length + CATS.ahorro.length}`);
 }
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-ir-mes]"); if (g) { gMes = g.dataset.irMes; pintarGastos(cartera()); } });
@@ -1518,10 +1542,10 @@ document.addEventListener("click", (e) => {
 });
 function filaApunte(x) {
   const titulo = x.nota || x.cat;
-  const tags = `${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.rec || x.fijoAuto ? '<span class="tag">fijo</span>' : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}`;
+  const tags = `${x.tipo === "ahorro" ? `<span class="tag" style="color:${COL.aho}">${x.retiro ? "sacas de ahorro" : "ahorro"}</span>` : ""}${x.auto && !x.revisado && x.cat === "Otros" ? '<span class="tag" style="color:var(--oro)">elige categoría</span>' : ""}`;
   return `<div class="mov"${x.rec ? ` data-editar-rec="${esc(x.rec)}" data-rec-fecha="${esc(x.fecha)}" style="cursor:pointer"` : ` data-editar-ap="${esc(x.id)}" style="cursor:pointer${x.cat === NO_CUENTA ? ";opacity:.55" : ""}"`}>
     <i class="punto" style="background:${colorCat(x.cat)}"></i>
-    <div class="izq"><div class="t">${esc(titulo)}</div><div class="muted small">${x.nota ? esc(x.cat) : ""}${tags}</div></div>
+    <div class="izq"><div class="t">${esc(titulo)}</div>${tags ? `<div class="small">${tags}</div>` : ""}</div>
     <div style="margin-left:auto">${importeAp(x)}</div></div>`;
 }
 function diaLargo(f) {
@@ -1532,58 +1556,31 @@ function diaLargo(f) {
   return s[0].toUpperCase() + s.slice(1);
 }
 function listaPorDia(a) {
-  const fj = idsFijos(); a = a.map((x) => (fj.has(x.id) ? { ...x, fijoAuto: true } : x));
   const dias = [];
   a.forEach((x) => { const u = dias[dias.length - 1]; if (u && u.f === x.fecha) u.a.push(x); else dias.push({ f: x.fecha, a: [x] }); });
   return dias.map((d) => {
-    const g = d.a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA).reduce((t, x) => t + x.importe, 0);
-    const i = d.a.filter((x) => x.tipo === "ingreso" && x.cat !== NO_CUENTA).reduce((t, x) => t + x.importe, 0);
-    const ah = d.a.filter((x) => x.tipo === "ahorro").reduce((t, x) => t + (x.retiro ? -x.importe : x.importe), 0);
-    return `<div class="dia" id="dia-${d.f}"><div class="dia-cab"><span>${diaLargo(d.f)}</span><span>${i ? `<b class="pos">+${eur.format(i)}</b> ` : ""}${Math.round(ah) ? `<b class="aho">→${eur.format(ah)}</b> ` : ""}${g ? `<b>−${eur.format(g)}</b>` : ""}</span></div>${d.a.map(filaApunte).join("")}</div>`;
+    return `<div class="dia" id="dia-${d.f}"><div class="dia-cab"><span>${diaLargo(d.f)}</span></div>${d.a.map(filaApunte).join("")}</div>`;
   }).join("");
 }
-function barrasDias(a, ym) {
-  // El periodo puede ir de nómina a nómina (p. ej. 27 nov – 26 dic)
-  const [y, m] = ym.split("-").map(Number), finMes = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
-  const corte = corteNomina(apuntesDelCalendario(ym));
-  const ini = a.reduce((mn, x) => (x.fecha < mn ? x.fecha : mn), `${ym}-01`), fin = corte ? sumarDias(corte, -1) : finMes;
-  const dias = []; for (let f = ini; f <= fin; f = sumarDias(f, 1)) dias.push(f);
-  const por = {}; a.forEach((x) => { if (x.tipo === "gasto" && x.cat !== NO_CUENTA) por[x.fecha] = (por[x.fecha] || 0) + x.importe; });
-  const vals = dias.map((f) => por[f] || 0), max = Math.max(...vals, 1), h = hoy(), total = vals.reduce((t, v) => t + v, 0);
-  const pasados = dias.filter((f) => f <= h).length;
-  const barras = dias.map((f, k) => `<button type="button" class="bd${f === h ? " hoy" : ""}${f > h ? " fut" : ""}" data-ir-dia="${f}" title="${fechaCorta(f)}: ${eur.format(vals[k])}"><i style="height:${vals[k] ? Math.max(4, vals[k] / max * 100) : 0}%"></i></button>`).join("");
-  const et = (f) => esc(fechaCorta(f));
-  return `<div class="barras-dias">${barras}</div><div class="bd-eje"><span>${et(dias[0])}</span><span>${et(dias[Math.floor(dias.length / 2)])}</span><span>${et(dias[dias.length - 1])}</span></div>
-    ${pasados && total ? `<p class="muted small" style="margin:4px 0 8px">Media ${eur.format(total / pasados)}/día · día más caro ${eur.format(Math.max(...vals))}</p>` : ""}`;
-}
-document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-ir-dia]"); if (!b) return;
-  const el = document.getElementById("dia-" + b.dataset.irDia);
-  if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("brilla"); setTimeout(() => el.classList.remove("brilla"), 1200); }
-});
 let gVerTodo = false;
 document.addEventListener("click", (e) => { if (e.target.closest("[data-g-ver-todo]")) { gVerTodo = true; pintarGastos(cartera()); } });
 function pintarGastos(c) {
   categorizarAuto();
   const mt = mesTexto(gMes), per = textoPeriodo(gMes);
-  $("#g-mes").innerHTML = esc(mt[0].toUpperCase() + mt.slice(1)) + (per ? `<small class="muted" style="display:block;font-size:12px;font-weight:500">${esc(per)}</small>` : "");
-  const t = totalesMes(gMes), inv = invertidoMes(c.ops, gMes);
+  $("#g-mes").innerHTML = esc(mt[0].toUpperCase() + mt.slice(1)) + (per ? `<small>${esc(per)}</small>` : "");
+  const t = totalesMes(gMes);
   const porCat = {};
   t.a.filter((x) => x.tipo === "gasto" && x.cat !== NO_CUENTA).forEach((x) => { porCat[x.cat] = (porCat[x.cat] || 0) + x.importe; });
   const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
-  $("#g-resumen").innerHTML = `
-    ${graficoMeses()}
-    <div class="g-kpis">
-      <div><span>Ingresos</span><b class="pos">${eur0.format(t.ing)}</b></div>
-      <div><span>Gastos</span><b class="neg">${eur0.format(t.gas)}</b></div>
-      <div><span>Ahorro${t.tasa != null && t.aho > 0 ? ` · ${pct.format(t.tasa)}` : ""}</span><b class="${t.aho < 0 ? "neg" : "aho"}">${eur0.format(t.aho)}</b></div>
-    </div>
-    ${""}
-    ${htmlPrevision(prevision(gMes))}
-    ${cats.length ? donaCategorias(cats, t.gas) : `<p class="muted small" style="margin-top:10px">Aún no hay gastos este mes.</p>`}`;
+  $("#g-resumen").innerHTML = `<div class="muted small">Gastado</div><div class="g-total">${eur0.format(t.gas)}</div>
+    <div class="g-sub"><span>Ingresos <b class="pos">${eur0.format(t.ing)}</b></span><span>Ahorro <b class="${t.aho < 0 ? "neg" : "aho"}">${eur0.format(t.aho)}</b></span></div>
+    ${htmlPrevision(prevision(gMes))}`;
+  $("#g-porcat").innerHTML = cats.length ? filasCategorias(cats) : `<p class="muted small">Aún no hay gastos este mes.</p>`;
+  $("#g-meses").innerHTML = graficoMeses();
+  pintarVerCat();
   if (gBuscar.length >= 2) pintarBusqueda();
   else {
-    const dias = [...new Set(t.a.map((x) => x.fecha))], corte = gVerTodo ? null : dias[6];
+    const dias = [...new Set(t.a.map((x) => x.fecha))], corte = gVerTodo ? null : dias[3];
     const vis = corte ? t.a.filter((x) => x.fecha >= corte) : t.a;
     $("#g-lista").innerHTML = t.a.length ? listaPorDia(vis) + (vis.length < t.a.length ? `<button class="ver-mas" type="button" data-g-ver-todo>Ver todo el mes (${t.a.length})</button>` : "") : `<p class="muted small">Nada apuntado.</p>`;
   }
@@ -1605,7 +1602,7 @@ function pintarGastos(c) {
             <div class="muted small">${esc(f.cat)} · hacia el día ${f.dia} · ${f.meses} meses</div></div>
             <div style="display:flex;align-items:center;margin-left:auto"><b class="${f.tipo === "ingreso" ? "pos" : ""}">${f.tipo === "ingreso" ? "+" : "−"}${eur.format(f.importe)}</b>
             <button class="x" type="button" data-ignorar-fijo="${esc(f.clave)}" title="No es un fijo">✕</button></div></div>`).join("")
-          + `<p class="nota">Salen solos de tus movimientos: mismo comercio e importe parecido en meses seguidos. Toca ✕ si alguno no es un fijo.</p>`; })()
+          + `<details class="info"><summary>Más info</summary><p class="nota">Salen solos de tus movimientos: mismo comercio e importe parecido en meses seguidos. Toca ✕ si alguno no es un fijo.</p></details>`; })()
     + (recFin.length ? `<button class="ver-mas" type="button" data-ver-rec-fin>${verRecFin ? "Ocultar los que ya terminaron" : `Ver los que ya terminaron (${recFin.length})`}</button>` : "");
   pintarChips();
   pintarCategorias();
@@ -1655,10 +1652,10 @@ $("#f-cat-importe")?.addEventListener("submit", (e) => {
   $("#d-cat").close(); catEdit = null; guardar();
 });
 // Cambiar el importe de un fijo: desde el mes que estás viendo en adelante; los meses anteriores no se tocan
-function editarFijo(id, fecha) {
+function editarFijo(id, fecha, ym = gMes) {
   const r = (datos.recurrentes || []).find((x) => x.id === id);
   if (!r) return;
-  const ini = `${gMes}-01`, txt = prompt(`Nuevo importe de ${r.cat}${r.nota ? " · " + r.nota : ""} (€).\nSe aplica desde ${mesTexto(gMes)}; los meses anteriores no cambian.${fecha ? "\nPon 0 para quitarlo solo de este mes." : ""}`, String(r.importe).replace(".", ","));
+  const ini = `${ym}-01`, txt = prompt(`Nuevo importe de ${r.cat}${r.nota ? " · " + r.nota : ""} (€).\nSe aplica desde ${mesTexto(ym)}; los meses anteriores no cambian.${fecha ? "\nPon 0 para quitarlo solo de este mes." : ""}`, String(r.importe).replace(".", ","));
   if (txt == null) return;
   const v = leerNum(txt);
   if (fecha && v === 0 && String(txt).trim() !== "") { (r.omitidas ||= []).push(fecha); guardar(); return; }
@@ -1674,7 +1671,7 @@ function editarFijo(id, fecha) {
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-fin-rec],[data-borrar-ap]")) return;
   const r = e.target.closest("[data-editar-rec]");
-  if (r) editarFijo(r.dataset.editarRec, r.dataset.recFecha);
+  if (r) editarFijo(r.dataset.editarRec, r.dataset.recFecha, r.closest("[data-cat-ym]")?.dataset.catYm);
 });
 $("#f-gasto")?.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -1711,7 +1708,7 @@ function pintarBench(c) {
   $("#bench").innerHTML = `<div class="kv"><span>Tu cartera</span><span><b>${eur0.format(c.valor)}</b>${tReal != null ? ` <span class="muted small">TIR ${signo(tReal, pct)}</span>` : ""}</span></div>
     <div class="kv"><span>Todo en MSCI World</span><span><b>${eur0.format(vIdx)}</b>${tIdx != null ? ` <span class="muted small">TIR ${signo(tIdx, pct)}</span>` : ""}</span></div>
     <div class="kv fuerte"><span>Diferencia</span><span class="${claseSigno(dif)}">${signo(dif)}</span></div>
-    <p class="nota">Simula que cada euro que has metido (en las mismas fechas) hubiera ido al MSCI World. ${dif >= 0 ? "Tus otras apuestas (emergentes, BTC…) te están sumando." : "Por ahora, diversificar fuera del MSCI World te está restando."} En plazos cortos es normal que cambie de signo.</p>`;
+    <details class="info"><summary>Más info</summary><p class="nota">Simula que cada euro que has metido (en las mismas fechas) hubiera ido al MSCI World. ${dif >= 0 ? "Tus otras apuestas (emergentes, BTC…) te están sumando." : "Por ahora, diversificar fuera del MSCI World te está restando."} En plazos cortos es normal que cambie de signo.</p></details>`;
 }
 
 // ------------------------------------------------------------ resumen del mes
@@ -1723,8 +1720,8 @@ function pintarMes(c) {
   const g = totalesMes(ym);
   if (!b && !g.a.length) { $("#c-mes").classList.add("hidden"); return; }
   $("#c-mes").classList.remove("hidden");
-  const per = textoPeriodo(ym);
-  $("#mes-tit").innerHTML = `Resumen de ${esc(mesTexto(ym).split(" ")[0])}${per ? ` <small class="muted" style="font-size:12px;font-weight:500">· ${esc(per)}</small>` : ""}`;
+  sumTxt("sum-mes", g.a.length ? `ahorrado ${eur0.format(g.aho)}` : "");
+  $("#mes-tit").innerHTML = `Resumen de ${esc(mesTexto(ym).split(" ")[0])}`;
   const aport = b ? b.neto - (a ? a.neto : 0) : 0, mercado = b ? (b.valor - (a ? a.valor : 0)) - aport : 0;
   const rows = [];
   if (b) {
@@ -1820,15 +1817,9 @@ function finEstimado(ym) {
 }
 function filaPresu(x, ym) {
   const queda = x.tope - x.gastado;
-  let ritmo = "";
-  if (ym === mesDe(hoy()) && x.p < 1 && x.gastado > 0) {
-    const [a] = periodoMes(ym), b = finEstimado(ym), tot = diasEntre(a, b) + 1, van = diasEntre(a, hoy()) + 1;
-    if (van >= 5 && van < tot) { const proy = (x.gastado / van) * tot; if (proy > x.tope * 1.05) ritmo = ` · <span class="neg">a este ritmo acabarás en ${eur0.format(proy)}</span>`; }
-  }
-  return `<div class="rep"><div class="rep-cab"><span style="display:flex;align-items:center;gap:7px"><i class="punto" style="background:${colorCat(x.cat)}"></i>${esc(x.cat)}</span>
-      <span><b class="${x.p >= 1 ? "neg" : ""}">${eur0.format(x.gastado)}</b> <span class="muted">/ ${eur0.format(x.tope)}</span></span></div>
-    <div class="barra"><i style="width:${Math.min(100, x.p * 100).toFixed(1)}%;background:${colorPresu(x.p)}"></i></div>
-    <div class="muted small" style="margin-top:3px">${queda >= 0 ? `Te quedan ${eur0.format(queda)}` : `<span class="neg">Te has pasado ${eur0.format(-queda)}</span>`} · ${Math.round(x.p * 100)} %${ritmo}</div></div>`;
+  return `<div class="rep toca" data-ver-cat="${esc(x.cat)}" data-ver-mes="${ym}"><div class="rep-cab"><span class="con-punto"><i class="punto" style="background:${colorCat(x.cat)}"></i>${esc(x.cat)}</span>
+      ${queda >= 0 ? `<span class="muted">quedan ${eur0.format(queda)}</span>` : `<span class="neg">te pasas ${eur0.format(-queda)}</span>`}</div>
+    <div class="barra"><i style="width:${Math.min(100, x.p * 100).toFixed(1)}%;background:${colorPresu(x.p)}"></i></div></div>`;
 }
 function pintarPresupuesto() {
   const el = $("#presu"); if (!el) return;
@@ -1849,7 +1840,6 @@ function pintarPresupuesto() {
     return;
   }
   el.innerHTML = est.map((x) => filaPresu(x, ym)).join("")
-    + (est.length > 1 ? `<div class="kv fuerte"><span>Total con tope</span><span class="${totG > totT ? "neg" : ""}">${eur0.format(totG)} / ${eur0.format(totT)}</span></div>` : "")
     + `<button class="ver-mas" type="button" data-presu-editar>Cambiar topes</button>`;
 }
 // En Resumen: solo lo que está al 80 % o más este mes
@@ -1868,7 +1858,6 @@ document.addEventListener("click", (e) => {
     for (const [k, v] of Object.entries(med)) if (v >= 10 && k !== NO_CUENTA && !(Number(P[k]) > 0)) P[k] = Math.ceil(v / 10) * 10;
     guardar(false); pintarPresupuesto(); return;
   }
-  if (e.target.closest("#c-presu-alerta")) ir("gastos");
 });
 document.addEventListener("change", (e) => {
   const t = e.target.closest("[data-presu]"); if (!t) return;
@@ -1949,7 +1938,7 @@ function pintarPatrimonio(c, s) {
     <div class="tip-patri small" id="tip-patri">${tipPatri(ult[ult.length - 1])}</div>
     <div class="leyenda small" style="margin:2px 0 10px"><span class="l-valor">Inversiones</span><span class="l-liq">Liquidez</span>${ult.some((m) => m.cartas) ? `<span class="l-cartas">Cartas</span>` : ""}</div>
     ${filas}
-    ${conLiq.length < ult.length ? `<p class="nota">La liquidez de cada mes se guarda desde ${esc(mesTexto((ms.find((m) => m.liq != null) || z).ym))}; antes solo se ven las inversiones. Cada mes queda guardado el último valor que vio Panoja.</p>` : `<p class="nota">Cada mes guarda el último valor que vio Panoja (inversiones + liquidez${cartasSuman() ? " + cartas" : ""}).</p>`}`;
+    ${conLiq.length < ult.length ? `<details class="info"><summary>Más info</summary><p class="nota">La liquidez de cada mes se guarda desde ${esc(mesTexto((ms.find((m) => m.liq != null) || z).ym))}; antes solo se ven las inversiones. Cada mes queda guardado el último valor que vio Panoja.</p></details>` : `<details class="info"><summary>Más info</summary><p class="nota">Cada mes guarda el último valor que vio Panoja (inversiones + liquidez${cartasSuman() ? " + cartas" : ""}).</p></details>`}`;
 }
 
 // ------------------------------------------------------------ tu año
@@ -2008,7 +1997,7 @@ function pintarAno(c, s) {
     + (d.invertido || d.mercado ? `<div class="kv"><span>Has invertido</span><span>${eur0.format(d.invertido)}</span></div>
        <div class="kv"><span>El mercado te ha dado</span><span class="${claseSigno(d.mercado)}">${signo(d.mercado, eur0)}</span></div>` : "")
     + (d.patri != null ? `<div class="kv fuerte"><span>Tu patrimonio ha crecido</span><span class="${claseSigno(d.patri)}">${signo(d.patri, eur0)}</span></div>` : "")
-    + (topG.length ? `<p class="muted small" style="margin:14px 0 6px">En qué se te fue</p>` + topG.map(([k, v]) => `<div class="rep"><div class="rep-cab"><span>${esc(k)}</span><span><b>${eur0.format(v)}</b> <span class="muted">· ${pct.format(v / d.gas)}</span></span></div>
+    + (topG.length ? `<p class="muted small" style="margin:14px 0 6px">En qué se te fue</p>` + topG.map(([k, v]) => `<div class="rep toca" data-ver-cat="${esc(k)}"><div class="rep-cab"><span>${esc(k)}</span><b>${eur0.format(v)}</b></div>
         <div class="barra"><i style="width:${((v / mxC) * 100).toFixed(1)}%;background:${colorCat(k)}"></i></div></div>`).join("") : "")
     + (d.coms.length ? `<p class="muted small" style="margin:14px 0 4px">Donde más has gastado</p>` + d.coms.map((o, i) => `<div class="kv"><span>${i + 1}. ${esc(o.nombre)} <span class="small">· ${o.n} ${o.n === 1 ? "vez" : "veces"}</span></span><span>${eur0.format(o.v)}</span></div>`).join("") : "")
     + `<p class="muted small" style="margin:14px 0 4px">Datos curiosos</p>`
@@ -2106,14 +2095,14 @@ function prevision(ym) {
 }
 function htmlPrevision(p) {
   if (!p) return "";
-  return `<details class="prevision"><summary><span>Previsión a fin de mes <em class="muted">(${esc(fechaCorta(p.fin))})</em></span><b class="${p.final >= 0 ? "pos" : "neg"}">${p.final >= 0 ? "" : "−"}${eur0.format(Math.abs(p.final))}</b></summary>
+  return `<details class="prevision"><summary><span>Te quedarán a fin de mes</span><b class="${p.final >= 0 ? "pos" : "neg"}">${p.final >= 0 ? "" : "−"}${eur0.format(Math.abs(p.final))}</b></summary>
     <div class="kv"><span>Te quedan hoy</span><span>${eur0.format(p.ahora)}</span></div>
     ${p.pg ? `<div class="kv"><span>Fijos que faltan</span><span class="neg">−${eur0.format(p.pg)}</span></div>` : ""}
     ${p.pa ? `<div class="kv"><span>Ahorro que falta</span><span class="aho">−${eur0.format(p.pa)}</span></div>` : ""}
     ${p.pi ? `<div class="kv"><span>Ingresos que faltan</span><span class="pos">+${eur0.format(p.pi)}</span></div>` : ""}
     <div class="kv"><span>Día a día (${eur.format(p.ritmo)}/día × ${p.quedan} días)</span><span class="neg">−${eur0.format(p.gasVar)}</span></div>
     ${p.pend.length ? `<p class="muted small" style="margin:8px 0 2px">Fijos pendientes</p>` + p.pend.map((x) => `<div class="kv small"><span>${esc(fechaCorta(x.fecha))} · ${esc(x.nombre)}</span><span>${x.tipo === "ingreso" ? "+" : "−"}${eur.format(x.importe)}</span></div>`).join("") : ""}
-    <p class="nota">Lo que te quedaría en la cuenta sin gastar ni apartar al cobrar la próxima nómina, si sigues al ritmo de este mes (sin contar los fijos).</p></details>`;
+    <details class="info"><summary>Más info</summary><p class="nota">Lo que te quedaría en la cuenta sin gastar ni apartar al cobrar la próxima nómina, si sigues al ritmo de este mes (sin contar los fijos).</p></details></details>`;
 }
 
 // ------------------------------------------------------------ buscador de apuntes
@@ -2155,13 +2144,13 @@ function pintarRarezas() {
   const rs = rarezas(45);
   card.classList.toggle("hidden", !rs.length);
   if (!rs.length) return;
-  const txt = (r) => (r.tipo === "subida" ? `Antes ${eur.format(r.antes)} · <span class="neg">+${eur.format(r.importe - r.antes)}</span>`
-    : r.tipo === "nuevo" ? "Fijo nuevo: dos meses seguidos" : `Mucho más de lo normal (sueles pagar ${eur0.format(r.tipico)})`);
+  const txt = (r) => (r.tipo === "subida" ? `<span class="neg">+${eur.format(r.importe - r.antes)}</span>`
+    : r.tipo === "nuevo" ? "Fijo nuevo" : `Más de lo normal`);
   $("#raro").innerHTML = rs.map((r) => `<div class="mov" data-editar-ap="${esc(r.id)}" style="cursor:pointer">
       <span class="ico-raro ${r.tipo}">${r.tipo === "subida" ? "↗" : r.tipo === "nuevo" ? "＋" : "!"}</span>
       <div class="izq"><div class="t">${esc(r.nombre)}</div><div class="muted small">${esc(fechaCorta(r.fecha))} · ${txt(r)}</div></div>
       <div style="display:flex;align-items:center;margin-left:auto"><b>−${eur.format(r.importe)}</b><button class="x" type="button" data-ok-raro="${esc(r.id)}" title="Está bien">✓</button></div></div>`).join("")
-    + `<p class="nota">Toca ✓ si está bien y desaparece. Si tienes los avisos activados, te llegan al móvil en cuanto los ve el banco.</p>`;
+    + ``;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-ok-raro]"); if (!b) return;
@@ -2216,6 +2205,7 @@ function pintarVentas() {
     <div><span>A Hacienda</span><b class="${iv.extra > 0.5 ? "neg" : ""}">${eur0.format(Math.max(0, iv.extra))}</b></div>`;
   const sin = vs.filter((v) => calcVenta(v).sinCoste), sinTicket = vs.filter((v) => calcVenta(v).gan > 0 && !(v.tickets || []).length);
   const perdNo = cs.filter((c, i) => c.gan < 0 && vs[i].uso !== "reventa").reduce((s, c) => s + c.gan, 0);
+  sumTxt("sum-vth", sin.length ? `<span class="neg">${sin.length} sin coste</span>` : sinTicket.length ? `${sinTicket.length} sin ticket` : "");
   $("#vt-hacienda").innerHTML = `<div class="kv"><span>Ganancias que declaras<br><em class="muted small">Casilla 1624 y siguientes (otros elementos patrimoniales)</em></span><span class="${claseSigno(iv.Gv)}">${signo(iv.Gv)}</span></div>
     ${perdNo ? `<div class="kv"><span>Pérdidas que no cuentan<br><em class="muted small">Cosas tuyas vendidas por menos de lo que costaron</em></span><span class="muted">${eur.format(perdNo)}</span></div>` : ""}
     <div class="kv"><span>Te pedirán por tus ventas<br><em class="muted small">${iv.Gv > 0 ? `Del ${pct.format(iv.extra / iv.Gv)} de media, según el resto de tu Renta del ahorro` : "Solo tributa lo que ganas"}</em></span><span><b>${eur.format(Math.max(0, iv.extra))}</b></span></div>
@@ -2239,7 +2229,7 @@ function pintarDac7(vs) {
       <div class="barra"><i style="width:${Math.min(100, p * 100).toFixed(1)}%;background:${on ? "#F2766B" : p >= 0.7 ? "#E9C46A" : "#4CC38A"}"></i></div>
       <div class="muted small" style="margin-top:3px">${on ? `<span class="neg">${esc(k)} enviará tus ventas de ${vtAno} a Hacienda</span> (modelo 238, en enero).` : `Informará si llegas a 30 ventas o a 2.000 €.`}</div></div>`;
   }).join("") : `<p class="muted small">Aún no hay ventas en plataformas este año.</p>`)
-    + `<p class="nota">Desde 2024, Vinted, Wallapop, eBay y compañía avisan a Hacienda de quien vende <b>30 veces o más, o 2.000 € o más</b> al año en su plataforma (norma DAC7). Que informen no significa que debas pagar: solo tributa lo que ganas. Pero Hacienda verá tus ventas y puede pedirte que justifiques lo que pagaste.</p>`
+    + `<details class="info"><summary>Más info</summary><p class="nota">Desde 2024, Vinted, Wallapop, eBay y compañía avisan a Hacienda de quien vende <b>30 veces o más, o 2.000 € o más</b> al año en su plataforma (norma DAC7). Que informen no significa que debas pagar: solo tributa lo que ganas. Pero Hacienda verá tus ventas y puede pedirte que justifiques lo que pagaste.</p></details>`
     + (vs.filter((v) => v.uso === "reventa" && calcVenta(v).gan > 0).length >= 25 ? `<p class="nota neg">Muchas ventas con beneficio de cosas compradas para vender: si es habitual, Hacienda puede considerarlo una actividad económica (alta de autónomo e IVA). Consúltalo con un asesor.</p>` : "");
 }
 function pintarListaVentas() {

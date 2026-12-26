@@ -300,3 +300,56 @@ dialog { border-color: transparent; }
 .dia .mov .izq { margin-left: 10px; }
 .hero { padding: 10px 4px 16px; }
 .btn-peligro { width: 100%; margin-top: 14px; }
+
+/* ---- aire: una cifra grande por pantalla y filas de una línea ---- */
+main { padding: 0 16px; }
+.card { padding: 18px; margin-bottom: 14px; }
+.plegable { padding: 0; }
+.card.lista { padding: 6px 18px; }
+.plegable > summary { padding: 16px 18px; }
+.plegable > :not(summary) { padding: 0 18px 18px; }
+.plegable > details.info { padding: 0 18px 12px; }
+.card h3 { margin-bottom: 14px; }
+.plegable > summary h3, .esc .cab h3, .mes-nav h3 { margin: 0; }
+.kv { padding: 8px 0; }
+.fila-act > summary { padding: 15px 0; }
+.rep { margin-bottom: 16px; }
+.rep-cab { font-size: 14.5px; margin-bottom: 7px; }
+.barra { height: 5px; }
+.toca { cursor: pointer; }
+.mes-nav { margin-bottom: 14px; }
+.mes-nav h3 { text-align: center; font-weight: 600; }
+.mes-nav h3 small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.mes-nav button { background: none; color: var(--muted); width: 44px; height: 44px; margin: 0 -10px; }
+.g-total { font-size: 38px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+#g-resumen { text-align: center; }
+#g-resumen .prevision { text-align: left; margin-top: 16px; }
+.g-sub { display: flex; justify-content: center; gap: 22px; margin-top: 6px; color: var(--muted); font-size: 14px; }
+.g-sub b { font-weight: 600; }
+#g-porcat { padding: 8px 18px; }
+.fila-cat { display: grid; grid-template-columns: 1fr auto 14px; gap: 9px 8px; align-items: center; width: 100%; background: none; border: 0; padding: 13px 0; color: var(--texto); font: inherit; font-size: 15.5px; text-align: left; cursor: pointer; }
+.fc-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-ir { font-style: normal; color: var(--muted); font-size: 19px; line-height: 1; text-align: right; }
+.fc-barra { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: var(--linea); }
+.fc-barra i { display: block; height: 100%; border-radius: 4px; }
+.dia-cab { padding: 16px 2px 4px; font-weight: 500; }
+.dia .mov { padding: 10px 2px; }
+.mov .t { font-weight: 500; }
+.dia .mov .t, .vc-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mov b { font-weight: 600; white-space: nowrap; }
+.info { margin-top: 10px; }
+.info > summary { list-style: none; color: var(--muted); font-size: 13px; cursor: pointer; padding: 6px 0; }
+.info > summary::-webkit-details-marker { display: none; }
+.info > summary::after { content: " ›"; }
+.info[open] > summary::after { content: " ⌄"; }
+/* todos los gastos de una categoría */
+#d-vercat { height: 92vh; height: 92dvh; padding-top: 0; overscroll-behavior: contain; }
+.vc-cab { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; height: 56px; margin: 0 -16px; padding: 0 8px 0 16px; background: var(--card); }
+.vc-cab h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 17px; }
+.vc-cab .x { width: 44px; height: 44px; }
+.vc-mes { position: sticky; top: 56px; z-index: 1; display: flex; justify-content: space-between; background: var(--card); padding: 22px 0 8px; color: var(--muted); font-size: 14px; }
+.vc-mes b { font-weight: 600; }
+#d-vercat .mov { justify-content: flex-start; gap: 12px; padding: 13px 0; border: 0; cursor: pointer; }
+.vc-dia { flex: none; width: 74px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.vc-nom { flex: 1; min-width: 0; }
+body.privado .g-total, body.privado .g-sub b, body.privado .fila-cat b, body.privado .vc-mes b, body.privado .rep-cab > b { filter: blur(7px); }
