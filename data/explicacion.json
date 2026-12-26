@@ -1,31 +1,46 @@
 {
-  "generado": "2026-12-24T09:15:03Z",
-  "general": "Las tecnológicas frenaron el martes 22 por la nueva ley de EE. UU. que endurece la exportación de chips a China, mientras Europa siguió al alza y el bitcoin rebotó algo en vísperas de Navidad.",
+  "generado": "2026-12-26T09:14:52Z",
+  "general": "Rebote de las bolsas el miércoles 23 con las tecnológicas recuperando terreno en EE. UU. y Europa, mientras Asia sufrió por los chips de Taiwán y el bitcoin se animó en Nochebuena por la menor tensión geopolítica.",
   "activos": {
     "msci-world": {
-      "fecha": "2026-12-22",
-      "previo": "2026-12-21",
-      "cambio_pct": -0.15,
-      "por_que": "Leve recorte. Wall Street cortó su racha (S&P 500 −0,4 %, Nasdaq −1,1 %) con los chips castigados por la ley de control de exportaciones a China y la rebaja de rating a Nvidia; también pesó una confianza del consumidor flojísima. Europa (+0,5 %) amortiguó la caída."
+      "fecha": "2026-12-23",
+      "previo": "2026-12-22",
+      "cambio_pct": 1.03,
+      "por_que": "Subida clara. Wall Street rebotó tras la caída del martes (S&P 500 +0,8 %, Nasdaq +1,1 %) con Nvidia y los valores de IA a la cabeza y el petróleo más barato; Europa también subió con fuerza antes de Navidad (DAX +1,4 %, CAC +1,1 %)."
     },
     "emergentes": {
-      "fecha": "2026-12-22",
-      "previo": "2026-12-21",
-      "cambio_pct": -1.53,
-      "por_que": "Caída notable por el peso de los chips asiáticos. Taiwán se dejó un 2,2 % con TSMC (−2,3 %) y fuertes ventas extranjeras, por el temor a que la nueva ley de EE. UU. sobre exportación de chips a China retrase envíos y reste pedidos a sus fabricantes."
+      "fecha": "2026-12-23",
+      "previo": "2026-12-22",
+      "cambio_pct": -0.19,
+      "por_que": "Día casi plano con fuerzas opuestas. Taiwán se desplomó un 3,6 % (TSMC −3,7 %) por la ley de EE. UU. que limita la venta de chips de IA a China y el desplome previo de los chips en Wall Street, pero Corea subió un 1 % y compensó buena parte."
     },
     "btc": {
-      "fecha": "2026-12-24",
-      "previo": "2026-12-23",
-      "cambio_pct": 1.47,
-      "por_que": "Rebote moderado con poco volumen navideño, sin un motor claro. Llegó a superar fugazmente los 49.000 $ antes de volver a la zona de 47.000 $; el dato de inflación PCE dejó viva la opción de subida de tipos en enero y el sentimiento sigue en miedo extremo. Precio de primera hora."
+      "fecha": "2026-12-25",
+      "previo": "2026-12-24",
+      "cambio_pct": 1.37,
+      "por_que": "Subida moderada en plena Navidad y con poco volumen. Llegó a rozar los 50.000 $ el día 24 por la menor tensión con Irán, la prórroga de la tregua comercial EE. UU.-China y entradas en los ETF, aunque luego cedió parte ante el gran vencimiento de opciones del 25."
     }
   },
   "fuentes": [
-    {"titulo": "Anadolu: Wall Street cae por los chips (22/12/2026)", "url": "https://aa.com.tr/en/economy/us-stocks-close-lower-as-chipmakers-tumble-over-export-restrictions/4167915"},
-    {"titulo": "IBTimes: ley de exportación de chips y confianza del consumidor", "url": "https://www.ibtimes.com.au/sp-500-falls-chip-stocks-ai-export-bill-1881581"},
-    {"titulo": "Focus Taiwan: el Taiex cae un 2,16 % el 22/12/2026", "url": "https://focustaiwan.tw/business/202612220015"},
-    {"titulo": "KuCoin: informe cripto del 24/12/2026", "url": "https://www.kucoin.com/news/articles/crypto-daily-market-report-december-24-2026"},
-    {"titulo": "The Crypto Times: el bitcoin aguanta en 47.500 $ (24/12/2026)", "url": "https://www.cryptotimes.io/2026/12/24/bitcoin-price-today-47500-holds-as-anthropics-claude-notes-fuel-debate-on-quantum-security/"}
+    {
+      "titulo": "investingLive: Wall Street cierra al alza con el rebote de la IA (23/12/2026)",
+      "url": "https://investinglive.com/stocks/us-stocks-close-higher-as-ai-shares-rebound-but-the-rally-lacks-fireworks/"
+    },
+    {
+      "titulo": "ABC News/AP: cómo cerraron los índices de EE. UU. el 23/12/2026",
+      "url": "https://abcnews.com/Business/wireStory/major-us-stock-indexes-fared-wednesday-12232026-139154854"
+    },
+    {
+      "titulo": "The Edge Malaysia: Taiwán cae un 3,6 % y Corea sube (23/12/2026)",
+      "url": "https://theedgemalaysia.com/node/830804"
+    },
+    {
+      "titulo": "Focus Taiwan: cierre del Taiex el 23/12/2026",
+      "url": "https://focustaiwan.tw/business/202612230009"
+    },
+    {
+      "titulo": "Cointelegraph: el bitcoin se acerca a 50.000 $ al relajarse las tensiones",
+      "url": "https://cointelegraph.com/news/bitcoin-nears-50k-as-global-tensions-ease-but-christmas-rally-faces-risks"
+    }
   ]
 }
