@@ -1,6 +1,6 @@
 {
-  "generado": "2026-12-27T09:14:23Z",
-  "general": "Mercados casi cerrados por las fiestas: las bolsas siguen con la última sesión del 23 (rebote tecnológico en EE. UU. y Europa) y el bitcoin devolvió el 26 parte del impulso navideño con muy poco volumen.",
+  "generado": "2026-12-28T09:14:31Z",
+  "general": "Mercados en pausa navideña: las bolsas siguen con la última sesión del 23 (rebote tecnológico en EE. UU. y Europa) y el bitcoin recuperó el domingo 27 algo de lo perdido, con muy poco volumen.",
   "activos": {
     "msci-world": {
       "fecha": "2026-12-23",
@@ -15,10 +15,10 @@
       "por_que": "Día casi plano con fuerzas opuestas. Taiwán se desplomó un 3,6 % (TSMC −3,7 %) por la ley de EE. UU. que limita la venta de chips de IA a China y el desplome previo de los chips en Wall Street, pero Corea subió un 1 % y compensó buena parte."
     },
     "btc": {
-      "fecha": "2026-12-26",
-      "previo": "2026-12-25",
-      "cambio_pct": -1.06,
-      "por_que": "Caída moderada en un día de liquidez mínima. El salto de Navidad por encima de los 50.000 $ se desinfló tras el gran vencimiento de opciones y volvió por debajo de 49.000 $, con los ETF de bitcoin acumulando salidas de dinero en diciembre."
+      "fecha": "2026-12-27",
+      "previo": "2026-12-26",
+      "cambio_pct": 0.5,
+      "por_que": "Ligera subida en un domingo de liquidez mínima, sin una noticia concreta detrás: el bitcoin recuperó parte de la caída del 26 y siguió moviéndose en rango, en un diciembre lastrado por las salidas de los ETF y uno de sus peores meses en años."
     }
   },
   "fuentes": [
@@ -31,16 +31,8 @@
       "url": "https://abcnews.com/Business/wireStory/major-us-stock-indexes-fared-wednesday-12232026-139154854"
     },
     {
-      "titulo": "FinanceFeeds: liquidación de opciones de bitcoin en Navidad",
-      "url": "https://financefeeds.com/bitcoin-christmas-options-expiry-settlement/"
-    },
-    {
       "titulo": "Crypto Briefing: bitcoin y su segunda Navidad seguida en negativo",
       "url": "https://cryptobriefing.com/bitcoin-back-to-back-christmas-declines-2013/"
-    },
-    {
-      "titulo": "Cointelegraph: el bitcoin cae bajo 46.000 $ por salidas de los ETF",
-      "url": "https://cointelegraph.com/news/bitcoin-slips-46k-900m-weekly-etf-outflows"
     }
   ]
 }
