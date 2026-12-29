@@ -570,3 +570,4 @@ body::after { background: radial-gradient(1px 1px at 24px 40px, #fff9, transpare
 .tabs button { min-width: 0; min-height: 50px; padding: 7px 0 5px; border-radius: 21px; } .tabs button.on { background: rgba(233,196,106,.13); }
 .fab { bottom: calc(92px + env(safe-area-inset-bottom)); } #v-ventas { padding-bottom: 72px; }
 button:focus-visible, summary:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+#carrera-extra { white-space: pre-line; }

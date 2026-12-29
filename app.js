@@ -228,6 +228,9 @@ function cartera() {
   return { ops, filas, valor, coste, h };
 }
 
+// Lo que ya ganabas antes de traspasar a tus fondos de ahora: ese dinero consta como invertido, pero no lo pusiste tú
+const ganadoAntes = () => Number(datos.ganadoAntes) || 0;
+
 function serie(ops) {
   if (!ops.length && (datos.otros || []).length) ops = [{ fecha: (datos.otros || []).map((o) => o.fecha || hoy()).sort()[0], activo: "_", tipo: "compra", importe: 0, u: 0 }];
   if (!ops.length) return [];
@@ -364,9 +367,9 @@ function pintarCabecera(c) {
   const liq = liquidez();
   const cartas = NB9 ? NB9.valor : 0;
   $("#total").textContent = eur.format(c.valor + liq + (cartasSuman() ? cartas : 0));
-  const g = c.valor - c.coste;
+  const antes = c.coste ? ganadoAntes() : 0, g = c.valor - c.coste + antes, puesto = c.coste - antes;
   $("#ganancia").className = "ganancia " + claseSigno(g);
-  $("#ganancia").innerHTML = c.coste ? `${signo(g)} (${signo(g / c.coste, pct)}) en total` : "";
+  $("#ganancia").innerHTML = c.coste ? `${signo(g)}${puesto > 0 ? ` (${signo(g / puesto, pct)})` : ""} en total` : "";
   const cambio = c.filas.reduce((t, x) => t + x.cambio, 0);
   const partes = [];
   if (c.coste) partes.push(`Último cierre <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
@@ -426,10 +429,11 @@ function pintarRebal(c, vig) {
 function pintarIrpf(c) {
   const conPrecio = c.filas.filter((x) => x.coste > 0);
   if (!conPrecio.length) { $("#irpf").innerHTML = `<p class="muted small">Sin datos todavía.</p>`; return; }
-  const G = conPrecio.reduce((t, x) => t + x.gan, 0);
+  const antes = ganadoAntes(), G = conPrecio.reduce((t, x) => t + x.gan, 0) + antes;
   const imp = G > 0 ? impuestoAhorro(G) : 0;
   sumTxt("sum-irpf", G > 0 ? `IRPF ≈ ${eur0.format(imp)}` : "Sin impuestos");
   $("#irpf").innerHTML = conPrecio.map((x) => `<div class="kv"><span>${esc(x.corto || x.nombre)}</span><span class="${claseSigno(x.gan)}">${signo(x.gan)}</span></div>`).join("")
+    + (antes ? `<div class="kv"><span>Antes del traspaso</span><span class="${claseSigno(antes)}">${signo(antes)}</span></div>` : "")
     + `<div class="kv fuerte"><span>Ganancia total</span><span class="${claseSigno(G)}">${signo(G)}</span></div>`
     + (G > 0
       ? `<div class="kv"><span>IRPF aprox.</span><span>${eur.format(imp)} <span class="muted small">(${pct.format(imp / G)})</span></span></div>
@@ -892,6 +896,8 @@ $("#f-mov")?.addEventListener("submit", (e) => {
   $("#d-mov").close();
   guardar();
 });
+
+$("#f-antes").addEventListener("submit", (e) => { e.preventDefault(); const v = e.target.antes.value.trim(); datos.ganadoAntes = v ? leerNum(v) || 0 : 0; e.target.antes.blur(); guardar(); });
 
 $("#f-inicial")?.addEventListener("submit", (e) => {
   e.preventDefault();

@@ -11,7 +11,7 @@ function chispa(id, dias = 90) {
 
 // ------------------------------------------------------------ la carrera
 
-let carreraDias = 182, carreraSel = null; // carreraDias = 0: desde la primera compra
+let carreraDias = 0, carreraSel = null; // carreraDias = 0: desde la primera compra
 const diasCarrera = (c) => carreraDias || Math.max(30, c.ops.length ? diasEntre(c.ops[0].fecha, c.h) : 365);
 // Lo que has ganado en el periodo elegido: valor de hoy − valor al empezar − aportado + vendido.
 // Así una aportación nunca cuenta como ganancia. En «Todo» es la ganancia de lo que tienes hoy.
@@ -43,6 +43,7 @@ function gananciaPeriodo(c) {
     }
     por[x.id] = { g, base }; res.G += g; res.base += base;
   }
+  if (!carreraDias && c.coste) { res.antes = ganadoAntes(); res.G += res.antes; res.base -= res.antes; }
   return res;
 }
 // Lo ganado con un activo día a día, desde el inicio del periodo. El último día es la misma cifra que la de la lista.
@@ -65,8 +66,8 @@ function pintarCarrera(c, anima) {
   const act = c.filas.filter((x) => !x.otro && x.valor > 0.5 && PRECIOS[x.id]), el = $("#carrera"), h = hoy(), N = 90, W = 390, H = 250, izq = 14, der = 118, arr = 16, aba = 22;
   const P = gananciaPeriodo(c), { G, base: C0 } = P, dias = diasCarrera(c), cuando = { 0: "todo este tiempo", 30: "el último mes", 91: "3 meses", 182: "6 meses", 365: "el último año" }[carreraDias];
   $("#carrera-tit").textContent = `${G < -0.5 ? "Has perdido" : "Has ganado"} en ${carreraDias ? cuando : "total"}`;
-  $("#carrera-tot").className = "total " + claseSigno(G); $("#carrera-tot").textContent = signo(G, eur0); $("#carrera-pct").textContent = C0 ? `${signo(G / C0, pct)} sobre ${carreraDias ? "lo que tenías y has aportado" : "lo invertido"}` : "";
-  const extra = !carreraDias && Math.abs(P.cobrado) >= 1 ? `Aparte, ${signo(P.cobrado, eur0)} ya cobrados en ventas` : P.fuera ? "Sin contar los activos que valoras a mano" : ""; $("#carrera-extra").textContent = extra; $("#carrera-extra").classList.toggle("hidden", !extra);
+  $("#carrera-tot").className = "total " + claseSigno(G); $("#carrera-tot").textContent = signo(G, eur0); $("#carrera-pct").textContent = C0 > 0 ? `${signo(G / C0, pct)} sobre ${carreraDias ? "lo que tenías y has aportado" : "lo invertido"}` : "";
+  const extra = [P.antes ? `Incluye ${signo(P.antes, eur0)} de antes del traspaso` : "", !carreraDias && Math.abs(P.cobrado) >= 1 ? `Aparte, ${signo(P.cobrado, eur0)} ya cobrados en ventas` : "", P.fuera ? "Sin contar los activos que valoras a mano" : ""].filter(Boolean).join("\n"); $("#carrera-extra").textContent = extra; $("#carrera-extra").classList.toggle("hidden", !extra);
   $$("#carrera-rangos button").forEach((b) => { const on = Number(b.dataset.carrera) === carreraDias; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   const ini = sumarDias(h, -dias), S = act.map((x) => { const p0 = precioEn(x.id, ini) || (precioDesde(x.id, ini) || {}).precio; return p0 ? { id: x.id, n: corto(x.id), v: Array.from({ length: N + 1 }, (_, i) => { const p = precioEn(x.id, sumarDias(ini, Math.round(i / N * dias))); return p ? p / p0 - 1 : 0; }) } : null; }).filter(Boolean);
   const E = {}; for (const x of c.filas) if (!x.otro && c.ops.some((o) => o.activo === x.id)) E[x.id] = ganDias(c, x, dias, P.por[x.id].g);
@@ -81,7 +82,7 @@ function pintarCarrera(c, anima) {
     <defs>${S.map((s) => `<linearGradient id="ca-${s.id}" gradientUnits="userSpaceOnUse" x1="${izq}" y1="0" x2="${W - der}" y2="0"><stop offset="0" stop-color="${colorAct(s.id)}" stop-opacity=".12"/><stop offset="1" stop-color="${colorAct(s.id)}"/></linearGradient>`).join("")}</defs>
     <path d="M${izq},${Y(0).toFixed(1)}H${W - der}" stroke="#4A4F80" stroke-dasharray="2 5"/><text x="${izq}" y="${H - 4}" class="eje">${esc(fechaCorta(ini))}</text><text x="${W - der}" y="${H - 4}" class="eje" text-anchor="end">hoy</text>
     ${orden.slice().reverse().map((s) => { const col = colorAct(s.id), x = X(N), y = s.y, d = s.v.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""); return `<g class="corredor${carreraSel && carreraSel !== s.id ? " apagado" : ""}" data-corredor="${s.id}"><path class="estela brillo" pathLength="1" d="${d}" stroke="url(#ca-${s.id})"/><path class="estela" pathLength="1" d="${d}" stroke="url(#ca-${s.id})"/><g class="cabeza"><circle cx="${x}" cy="${y.toFixed(1)}" r="13" fill="${col}" opacity=".22"/>${RETRATOS[s.id] ? `<image href="${RETRATOS[s.id]}" x="${x - 15}" y="${(y - 15).toFixed(1)}" width="30" height="30"/>` : `<circle cx="${x}" cy="${y.toFixed(1)}" r="5.5" fill="${col}"/>`}<text x="${x + 17}" y="${(s.ty - 1).toFixed(1)}" class="nom">${esc(s.n)}</text><text x="${x + 17}" y="${(s.ty + 15).toFixed(1)}" class="val ${claseSigno(s.v[N])}" data-val="${s.id}">${signo(s.v[N], fmt)}</text></g><rect x="${x - 6}" y="${(s.ty - 17).toFixed(1)}" width="${der}" height="36" fill="transparent"/></g>`; }).join("")}<g id="ca-dedo"></g></svg>`;
-  carreraVista = { S, N, W, X, Y, izq, der, H, fmt, fecha: (i) => sumarDias(ini, dia(i)), total: (i) => otrosG + Object.values(E).reduce((t, v) => t + v[dia(i)], 0), ini };
+  carreraVista = { S, N, W, X, Y, izq, der, H, fmt, fecha: (i) => sumarDias(ini, dia(i)), total: (i) => otrosG + (P.antes || 0) + Object.values(E).reduce((t, v) => t + v[dia(i)], 0), ini };
   const a = orden[0], b = orden[orden.length - 1], s = carreraSel && S.find((q) => q.id === carreraSel), x = s && c.filas.find((q) => q.id === s.id), gs = x && P.por[x.id].g;
   $("#carrera-frase").innerHTML = s ? `<b>${esc(s.n)}</b> ha ido de ${eur.format(precioEn(s.id, ini) || precioDesde(s.id, ini).precio)} a ${eur.format(x.ul.precio)}. Con él ${gs < 0 ? "has perdido" : "has ganado"} <b class="${claseSigno(gs)}">${eur0.format(Math.abs(gs))}</b>.` : carreraEuros ? (a.v[N] > 0.5 ? `En ${cuando}, quien más te ha dado es <b>${esc(a.n)}</b>: <b class="pos">${signo(a.v[N], eur0)}</b>.` : `En ${cuando}, ninguno te ha dado ganancias.`) : orden.length > 1 ? `En ${cuando} va primero <b>${esc(a.n)}</b>, ${((a.v[N] - b.v[N]) * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} puntos por delante de ${esc(b.n)}. Es el precio de cada uno, no tu dinero.` : `Precio de ${esc(a.n)} en ${cuando}.`;
 }
@@ -181,6 +182,7 @@ function pintarEstados() {
   const viejo = (f, d) => !f || diasEntre(f, h) > d, saldos = cs.filter((x) => viejo(x.revisado, 31)), val = otros.filter((o) => viejo(o.act || o.fecha, 35)), ini = datos.movimientos.length;
   sumTxt("sum-a-ini", ini ? `${ini} apunte${ini === 1 ? "" : "s"}` : ""); sumTxt("sum-a-cuentas", eur0.format(liquidez())); sumTxt("sum-a-otros", otros.length ? eur0.format(valorOtros()) : "Ninguno"); sumTxt("sum-a-9b", NB9 ? eur0.format(NB9.valor) : "Sin conectar");
   sumTxt("sum-a-plan", mes ? `${eur0.format(mes)}/mes` : "Sin plan"); sumTxt("sum-a-obj", obj ? `${obj} objetivo${obj === 1 ? "" : "s"}` : "Ninguno"); sumTxt("sum-a-nube", nube ? `<span class="pos">Activada</span>` : "Apagada"); sumTxt("sum-a-avisos", push ? `<span class="pos">Activados</span>` : "Apagados");
+  sumTxt("sum-a-antes", ganadoAntes() ? signo(ganadoAntes(), eur0) : "Nada"); { const i = $("#f-antes").antes; if (document.activeElement !== i) i.value = ganadoAntes() ? ganadoAntes().toLocaleString("es-ES", { useGrouping: false }) : ""; }
   const T = [];
   if (saldos.length) T.push(["saldo", saldos.length === 1 ? `Actualiza el saldo de ${saldos[0].nombre}` : `Actualiza ${saldos.length} saldos`, saldos.length === 1 ? "Lleva más de un mes sin revisar" : "Llevan más de un mes sin revisar", "c-cuentas"]);
   if (val.length) T.push(["sube", `Actualiza el valor de ${val.length === 1 ? val[0].nombre : `${val.length} activos`}`, "Lo pones tú a mano", "c-otros"]);
