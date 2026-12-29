@@ -603,13 +603,14 @@ function viajar(f) {
 }
 
 function pintarActivos(c) {
+  const P = gananciaPeriodo(c).por, dias = diasCarrera(c);
   const enPlan = new Set(datos.plan.map((r) => r.activo));
   const filas = c.filas.filter((x) => !x.otro && (x.u > 1e-9 || x.pend || x.coste || enPlan.has(x.id))).map((x) => {
     const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
-    const gp = x.coste ? signo(x.gan / x.coste, pct) : "";
+    const q = P[x.id], gp = `${signo(q.g, eur0)}${q.base > 0.5 ? ` · ${signo(q.g / q.base, pct)}` : ""}`;
     const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h);
-    return `<details class="fila-act"><summary><div class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div></div></div>${chispa(x.id)}
-      <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(x.gan)}">${gp || signo(x.gan, eur0)}</span></div></summary>
+    return `<details class="fila-act"><summary><div class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div></div></div>${chispa(x.id, dias)}
+      <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(q.g)}">${gp}</span></div></summary>
       <div class="grid">
         <div><span>Unidades</span>${num.format(x.u)}</div>
         ${x.real ? `<div style="grid-column:1/-1"><span>Saldo real · ${esc(fechaCorta(x.real.fecha))}</span>${x.real.fuentes.map(([k, v]) => `${NOMBRE_FUENTE[k] || esc(k)} ${num.format(v.btc)}${v.error ? ' <em class="neg">(sin actualizar)</em>' : ""}`).join(" · ")}${x.real.eur ? ` · ${eur.format(x.real.eur)} en euros en Kraken` : ""}
@@ -617,7 +618,7 @@ function pintarActivos(c) {
         <div><span>Precio</span>${pr}</div>
         ${x.coste && (x.uCalc || x.u) ? `<div><span>Tu precio medio</span>${eur.format(x.coste / (x.uCalc || x.u))}</div>` : ""}
         <div><span>Invertido</span>${eur.format(x.coste)}</div>
-        <div><span>Ganancia</span><em class="${claseSigno(x.gan)}">${signo(x.gan)}</em></div>
+        <div><span>Ganancia total</span><em class="${claseSigno(x.gan)}">${signo(x.gan)}</em></div>
         ${t != null && anosDesde(ops) >= 0.25 ? `<div><span>TIR anual</span><em class="${claseSigno(t)}">${signo(t, pct)}</em></div>` : ""}
         ${x.pend ? `<div><span>Pendiente de precio</span>${eur.format(x.pend)}</div>` : ""}
         ${["msci-world", "emergentes"].includes(x.id) ? `<div style="grid-column:1/-1"><button class="btn btn-sec" type="button" data-ent="rayos" data-f="${x.id}">🔬 De qué está hecho</button></div>` : ""}
