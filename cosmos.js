@@ -131,6 +131,13 @@ const Cosmos = (() => {
     cx.restore();
   }
 
+  // Un planeta suelto, quieto, para usarlo de icono fuera del cosmos
+  function retrato(d) {
+    const n = 128, el = document.createElement("canvas"), antes = cx, ya = porId.get(d.id); el.width = el.height = n; cx = el.getContext("2d");
+    try { esfera({ ...d, id: "retrato", cambio: 0, fase: 2, gira: 0, nivel: 1, tex: d.tipo === "cristal" ? null : (ya && ya.tipo === d.tipo && ya.tex) || pintarTextura(d) }, n / 2, n / 2, n * (d.anillo ? 0.26 : d.tipo === "lava" ? 0.29 : d.tipo === "hielo" ? 0.31 : 0.36), [-0.75, -0.65], 0); } finally { cx = antes; }
+    return el.toDataURL("image/png");
+  }
+
   // ---- estrellas de fondo
   const estrellas = Array.from({ length: 170 }, (_, i) => { const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12543.123, c = Math.sin(i * 39.425) * 9631.77; return { x: a - Math.floor(a), y: b - Math.floor(b), p: c - Math.floor(c) }; });
   function fondo(t) {
@@ -315,5 +322,5 @@ const Cosmos = (() => {
     supernova: () => { if (!quieto) { fx.push({ tipo: "nova", t: 0, dura: 3.4 }); mover(); } },
     inclinar: (x, y) => { if (!quieto) { incl.tx = Math.max(-1, Math.min(1, x)); incl.ty = Math.max(-1, Math.min(1, y)); } },
     gestos: (comparar, tocarCometa) => { alComparar = comparar; alCometa = tocarCometa; },
-    iniciar, datos: datosP, viaje, enfocar: (id) => { foco = id; mover(); }, ids: () => planetas.map((p) => p.id) };
+    retrato, iniciar, datos: datosP, viaje, enfocar: (id) => { foco = id; mover(); }, ids: () => planetas.map((p) => p.id) };
 })();

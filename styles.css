@@ -533,6 +533,40 @@ body.privado #carrera.euros .val, body.privado .meses-d .kv span:last-child, bod
 .esfuerzo .muted { white-space: nowrap; margin-left: 10px; }
 #lista-cuentas input.parte-comp { display: inline-block; width: 64px; }
 .rangos.modo { width: 210px; margin: 12px auto 0; background: rgba(255,255,255,.05); border-radius: 12px; padding: 3px; } .rangos.modo button { min-height: 38px; }
-#carrera { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .carrera svg.dedo .cabeza circle { opacity: 0; }
+#carrera { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .carrera svg.dedo .cabeza circle, .carrera svg.dedo .cabeza image { opacity: 0; }
 .meses-b { display: flex; margin: 10px -4px 6px; } .meses-b button { flex: 1; min-width: 0; background: none; border: 0; padding: 4px 3px; border-radius: 9px; color: var(--muted); font: inherit; } .meses-b button.on { background: var(--linea); color: var(--texto); }
 .meses-b span { display: block; position: relative; } .meses-b i { position: absolute; left: 1px; right: 1px; border-radius: 4px; } .meses-b small { font-size: 11px; }
+
+/* ---- un solo cielo: fondo, superficies, iconos y planetas (dic 2026) ---- */
+:root { --cielo: #3B3F9C; --capa: rgba(34,38,74,.5); --redonda: ui-rounded, "SF Pro Rounded", -apple-system, Inter, system-ui, sans-serif; }
+body[data-vista="activos"] { --cielo: #7A5A2E; } body[data-vista="ventas"] { --cielo: #5B3A8C; } body[data-vista="piso"] { --cielo: #1F6B66; } body[data-vista="ajustes"] { --cielo: #34508F; }
+body { background: none; padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body::before { background: radial-gradient(90% 46% at 88% 104%, color-mix(in srgb, var(--cielo) 46%, transparent), transparent), radial-gradient(80% 38% at 0% 62%, color-mix(in srgb, var(--cielo) 20%, transparent), transparent); }
+body::after { background: radial-gradient(1px 1px at 24px 40px, #fff9, transparent), radial-gradient(1.3px 1.3px at 138px 92px, #FFE3A3b0, transparent), radial-gradient(1px 1px at 88px 176px, #BFD4FF99, transparent), radial-gradient(1px 1px at 196px 214px, #fff7, transparent), radial-gradient(1.4px 1.4px at 58px 262px, #BFD4FF88, transparent), radial-gradient(1px 1px at 168px 24px, #fff6, transparent); background-size: 230px 290px; }
+.total, .g-total, .ficha-valor, h1, h2, h3, .fila-act .der b, .prox-cab b, .rotulo b, .mosaico .sum, .ysi-res b { font-family: var(--redonda); }
+.top h1 { font-weight: 800; }
+.card, .ysi, .ent button, #isla-planes { background: var(--capa); border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(190,200,255,.07), inset 0 1px 0 rgba(215,222,255,.09); }
+.card.plegable + .card.plegable { box-shadow: inset 0 0 0 1px rgba(190,200,255,.05); }
+.mosaico > .card.plegable, .mosaico > .card.plegable + .card.plegable { border-radius: 22px !important; box-shadow: inset 0 0 0 1px rgba(190,200,255,.07), inset 0 1px 0 rgba(215,222,255,.09); }
+#isla-planes { border-radius: 16px; }
+.rangos button.on, #isla-planes button.on { background: rgba(150,162,235,.2); }
+.seccion { font-family: var(--redonda); font-size: 20px; font-weight: 700; text-transform: none; letter-spacing: -.02em; color: var(--texto); margin: 30px 4px 12px; } .seccion-cab { margin: 30px 4px 12px; }
+
+:where(.mos-i, .aj-i, .ent i, .rev i, .ico-mov) { --c: #A9B4FF; }
+.ico { width: 20px; height: 20px; display: block; }
+.mos-i, .aj-i, .ent i, .rev i, .ico-mov { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; color: color-mix(in srgb, var(--c) 78%, #fff); background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--c) 46%, transparent), color-mix(in srgb, var(--c) 13%, transparent) 72%); }
+.mos-i { width: 36px; height: 36px; margin-bottom: 4px; }
+[data-ico="telescopio"], [data-ico="lugar"] { --c: #8FB8E8; } [data-ico="tormenta"], [data-ico="diana"], [data-ico="cartas"] { --c: #B388EB; } [data-ico="lupa"], [data-ico="sube"], [data-ico="salvavidas"] { --c: #5BC0BE; }
+[data-ico="moneda"], [data-ico="saldo"], [data-ico="cometa"], [data-ico="meta"] { --c: #E9C46A; } [data-ico="baja"], [data-ico="aviso"] { --c: #F2866B; } .rev i { --c: #E9C46A; } .rev.ok i { --c: #4CC38A; }
+.ent button { min-height: 66px; gap: 11px; } .plegable > summary:has(.aj-i) { padding-top: 11px; padding-bottom: 11px; gap: 13px; }
+
+.planeta { width: 24px; height: 24px; flex: none; background: center / contain no-repeat; margin: -3px 0; } .planeta.grande { width: 44px; height: 44px; margin: -8px 0 -8px -8px; }
+.fila-act .con-punto { gap: 8px; } .barra { height: 7px; border-radius: 7px; background: rgba(150,162,235,.14); } .barra i { border-radius: 7px; } .barra b { top: -3px; height: 13px; }
+.estela.brillo { stroke-width: 11; opacity: .13; }
+.meses-b button.on { background: rgba(150,162,235,.2); }
+
+.tabs { left: 12px; right: 12px; bottom: calc(10px + max(0px, env(safe-area-inset-bottom) - 14px)); max-width: 520px; margin: 0 auto; padding: 5px; border: 0; border-radius: 26px; background: rgba(24,27,54,.78); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(190,200,255,.1), 0 12px 34px rgba(2,3,12,.6); z-index: 6; }
+.tabs button { min-width: 0; min-height: 50px; padding: 7px 0 5px; border-radius: 21px; } .tabs button.on { background: rgba(233,196,106,.13); }
+.fab { bottom: calc(92px + env(safe-area-inset-bottom)); } #v-ventas { padding-bottom: 72px; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }

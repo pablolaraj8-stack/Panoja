@@ -320,7 +320,7 @@ function pintarPorque(c) {
   const filas = c.filas.filter((x) => e.activos[x.id] && (x.u > 0 || x.valor > 0)).map((x) => {
     const a = e.activos[x.id], pct = Number(a.cambio_pct) || 0;
     const tuyo = x.ul && x.ul.fecha === a.fecha ? x.cambio : null;
-    return `<div class="porque-fila"><div class="rep-cab"><span class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><b>${esc(x.corto || x.nombre)}</b> <span class="muted small">${esc(fechaCorta(a.fecha))}</span></span>
+    return `<div class="porque-fila"><div class="rep-cab"><span class="con-punto">${planeta(x.id, colorAct(x.id))}<b>${esc(x.corto || x.nombre)}</b> <span class="muted small">${esc(fechaCorta(a.fecha))}</span></span>
       <span><b class="${pct >= 0 ? "pos" : "neg"}">${pct >= 0 ? "+" : "−"}${Math.abs(pct).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} %</b>${tuyo != null && Math.abs(tuyo) >= 0.5 ? ` <span class="muted small">(${signo(tuyo, eur)})</span>` : ""}</span></div>
       <p class="small" style="margin:4px 0 0">${esc(a.por_que || "")}</p></div>`;
   });
@@ -397,9 +397,9 @@ function pintarResumen(c) {
   // El objetivo (del plan) es sobre las inversiones: la rayita se coloca en su sitio equivalente del total.
   const liqR = liquidez(), cartasR = NB9 ? NB9.valor : 0, comunR = liquidezComun();
   const totalR = c.valor + liqR + (cartasSuman() ? cartasR : 0);
-  const filasR = c.filas.filter((x) => x.valor || obj[x.id]).map((x) => ({ nombre: x.corto || x.nombre, v: x.valor, o: obj[x.id], inv: true, color: colorAct(x.id) }));
-  if (cartasR && cartasSuman()) filasR.push({ nombre: "Cartas Pokémon", v: cartasR, color: "#7FD1A8" });
-  if (liqR) filasR.push({ nombre: "Liquidez", v: liqR, color: "#8FB8E8" });
+  const filasR = c.filas.filter((x) => x.valor || obj[x.id]).map((x) => ({ id: x.id, nombre: x.corto || x.nombre, v: x.valor, o: obj[x.id], inv: true, color: colorAct(x.id) }));
+  if (cartasR && cartasSuman()) filasR.push({ id: "cartas", nombre: "Cartas Pokémon", v: cartasR, color: "#7FD1A8" });
+  if (liqR) filasR.push({ id: "liq", nombre: "Liquidez", v: liqR, color: "#8FB8E8" });
   // Aparte: se ven, pero no forman parte del total
   const aparte = [];
   if (cartasR && !cartasSuman()) aparte.push(["Cartas Pokémon", cartasR, "valor de mercado en 9B"]);
@@ -408,7 +408,7 @@ function pintarResumen(c) {
     const parte = x.v / totalR;
     const marca = x.o != null ? x.o * (c.valor / totalR) : null;
     return `<div class="rep">
-      <div class="rep-cab"><span class="con-punto"><i class="punto" style="background:${x.color || "#8FB8E8"}"></i>${esc(x.nombre)}</span><span><b>${eur0.format(x.v)}</b> <span class="muted">· ${pct.format(parte)}</span></span></div>
+      <div class="rep-cab"><span class="con-punto">${planeta(x.id, x.color || "#8FB8E8")}${esc(x.nombre)}</span><span><b>${eur0.format(x.v)}</b> <span class="muted">· ${pct.format(parte)}</span></span></div>
       <div class="barra"><i style="width:${(parte * 100).toFixed(1)}%${x.color ? `;background:${x.color}` : ""}"></i>${marca != null ? `<b style="left:calc(${(marca * 100).toFixed(1)}% - 1px)"></b>` : ""}</div>
     </div>`;
   }).join("")
@@ -553,6 +553,7 @@ function proximaAportacion() {
 }
 function pintarCosmos(c) {
   if (!cosmosListo) { cosmosListo = true; Cosmos.iniciar($("#cosmos"), enfocarPlaneta); Cosmos.gestos(abrirComparar, verCometa); }
+  retratar(planetasDe(c), () => pintar());
   if (futuro) pintarFuturo(); else if (!viajando) Cosmos.datos(planetasDe(c), proximaAportacion());
   pintarInvitacion(c);
   if (cosmosFoco) pintarFicha(c);
@@ -610,7 +611,7 @@ function pintarActivos(c) {
     const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
     const q = P[x.id], gp = `${signo(q.g, eur0)}${q.base > 0.5 ? ` · ${signo(q.g / q.base, pct)}` : ""}`;
     const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h);
-    return `<details class="fila-act"><summary><div class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div></div></div>${chispa(x.id, dias)}
+    return `<details class="fila-act"><summary><div class="con-punto">${planeta(x.id, colorAct(x.id), "grande")}<div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div></div></div>${chispa(x.id, dias)}
       <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(q.g)}">${gp}</span></div></summary>
       <div class="grid">
         <div><span>Unidades</span>${num.format(x.u)}</div>
@@ -622,17 +623,17 @@ function pintarActivos(c) {
         <div><span>Ganancia total</span><em class="${claseSigno(x.gan)}">${signo(x.gan)}</em></div>
         ${t != null && anosDesde(ops) >= 0.25 ? `<div><span>TIR anual</span><em class="${claseSigno(t)}">${signo(t, pct)}</em></div>` : ""}
         ${x.pend ? `<div><span>Pendiente de precio</span>${eur.format(x.pend)}</div>` : ""}
-        ${["msci-world", "emergentes"].includes(x.id) ? `<div style="grid-column:1/-1"><button class="btn btn-sec" type="button" data-ent="rayos" data-f="${x.id}">🔬 De qué está hecho</button></div>` : ""}
+        ${["msci-world", "emergentes"].includes(x.id) ? `<div style="grid-column:1/-1"><button class="btn btn-sec" type="button" data-ent="rayos" data-f="${x.id}">De qué está hecho</button></div>` : ""}
       </div></details>`;
   });
   for (const x of c.filas.filter((f) => f.otro)) {
     const o = x.otro, dias = diasEntre(o.act || o.fecha || hoy(), hoy());
-    filas.push(`<details class="fila-act"><summary><div class="con-punto"><i class="punto" style="background:${colorAct(x.id)}"></i><div><div class="t" style="font-weight:600">${esc(x.nombre)}</div><div class="muted small">${esc(o.donde || "A mano")}</div></div></div>
+    filas.push(`<details class="fila-act"><summary><div class="con-punto">${planeta(x.id, colorAct(x.id), "grande")}<div><div class="t" style="font-weight:600">${esc(x.nombre)}</div><div class="muted small">${esc(o.donde || "A mano")}</div></div></div>
       <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(x.gan)}">${signo(x.gan, eur0)}${x.coste ? ` · ${signo(x.gan / x.coste, pct)}` : ""}</span></div></summary>
       <div class="grid"><div><span>Invertido</span>${eur.format(x.coste)}</div><div><span>Actualizado</span>${fechaCorta(o.act || o.fecha)}${dias > 35 ? ' <em class="neg">(revísalo)</em>' : ""}</div>
       <div style="grid-column:1/-1"><button class="btn btn-sec" type="button" data-valor-otro="${esc(o.id)}">Actualizar valor</button></div></div></details>`);
   }
-  if (NB9) filas.push(`<details class="fila-act"><summary><div><div class="t" style="font-weight:600">Cartas Pokémon</div><div class="muted small">9Bolsillos · ${esc(NB9.fecha_txt || "")}</div></div>
+  if (NB9) filas.push(`<details class="fila-act"><summary><div class="con-punto">${planeta("cartas", "#7FD1A8", "grande")}<div><div class="t" style="font-weight:600">Cartas Pokémon</div><div class="muted small">9Bolsillos · ${esc(NB9.fecha_txt || "")}</div></div></div>
       <div class="der"><b>${eur0.format(NB9.valor)}</b><span class="small ${claseSigno(NB9.mes)}">${signo(NB9.mes || 0, eur0)} en un mes</span></div></summary>
       <div class="grid"><div><span>Último cambio</span><em class="${claseSigno(NB9.cambio)}">${signo(NB9.cambio || 0)}</em></div></div></details>`);
   $("#lista-activos").innerHTML = filas.join("") || `<p class="muted small">Aún no tienes inversiones. Empieza en Ajustes → Posición actual.</p>`;
@@ -672,6 +673,7 @@ function pintarAjustes() {
 // ------------------------------------------------------------ eventos
 
 function ir(v) {
+  document.body.dataset.vista = v;
   $$(".vista").forEach((s) => s.classList.toggle("activa", s.id === "v-" + v));
   $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.ir === v));
   window.scrollTo(0, 0);
@@ -1713,7 +1715,7 @@ function pintarVentas() {
     ${perdNo ? `<div class="kv"><span>Pérdidas que no cuentan<br><em class="muted small">Cosas tuyas vendidas por menos de lo que costaron</em></span><span class="muted">${eur.format(perdNo)}</span></div>` : ""}
     <div class="kv"><span>Te pedirán por tus ventas<br><em class="muted small">${iv.Gv > 0 ? `Del ${pct.format(iv.extra / iv.Gv)} de media, según el resto de tu Renta del ahorro` : "Solo tributa lo que ganas"}</em></span><span><b>${eur.format(Math.max(0, iv.extra))}</b></span></div>
     ${sin.length ? `<p class="nota neg">⚠️ ${sin.length} venta${sin.length > 1 ? "s" : ""} sin precio de compra: cuentan enteras como ganancia. Apunta lo que te costaron.</p>` : ""}
-    ${sinTicket.length ? `<p class="nota">📷 ${sinTicket.length} venta${sinTicket.length > 1 ? "s" : ""} con ganancia sin justificante. Si Hacienda pregunta, el ticket de compra demuestra cuánto pagaste.</p>` : ""}
+    ${sinTicket.length ? `<p class="nota">${sinTicket.length} venta${sinTicket.length > 1 ? "s" : ""} con ganancia sin justificante. Si Hacienda pregunta, el ticket de compra demuestra cuánto pagaste.</p>` : ""}
     <div class="fila" style="margin-top:10px"><button class="btn btn-sec" type="button" data-copiar-ventas>Copiar para la Renta</button><button class="btn btn-sec" type="button" data-compartir-tickets>Justificantes</button></div>`;
   pintarDac7(vs);
   pintarCategorias(vs);
@@ -1750,7 +1752,6 @@ function pintarListaVentas() {
       <div class="der" style="text-align:right"><b>${eur.format(v.precio)}</b><div class="small ${claseSigno(c.gan)}">${signo(c.gan)}</div></div></div>`;
   }).join("") : `<p class="muted small">${vtBuscar.length >= 2 ? "Nada con esa búsqueda." : "Aún no has apuntado ventas este año. Toca ＋ al vender algo: lo que vendes, lo que te costó y la foto del ticket."}</p>`;
 }
-const ICO_CAT = { Cartas: "🃏", Sellado: "📦", Relojes: "⌚", Ropa: "👕", "Electrónica": "📱", Otros: "•" };
 const colorVenta = (k) => ({ Cartas: "#F7931A", Sellado: "#B388EB", Relojes: "#E9C46A", Ropa: "#5BC0BE", "Electrónica": "#5FA8D3" })[k] || "#8FB8E8";
 
 // ---- formulario
