@@ -46,7 +46,7 @@ const Isla = (() => {
     for (const [z0, z1, k] of [[0.12, 0.58, 1], [0.36, 0.8, 0.78], [0.6, 1, 0.54]]) { poli([[a, b - h * z1], [a + w * k, b - h * z0], [a, b - h * z0 + w * 0.22 * k]], oro[0]); poli([[a, b - h * z1], [a - w * k, b - h * z0], [a, b - h * z0 + w * 0.22 * k]], oro[1]); }
   }
   function volcan(q) {
-    const [a, b] = P(1.75, 5.9), h = u * (2.1 + 2.3 * q), R = u * (1.75 + 0.35 * q), r = u * 0.55, n = 11;
+    const [a, b] = P(1.75, 5.9), h = u * (0.6 + 3.8 * q), R = u * (0.75 + 1.35 * q), r = u * (0.24 + 0.32 * q), n = 11;
     const pt = (k, rr, z) => { const t = (k / n) * TAU + 0.2, m = 1 + (azar(k % n, 4) - 0.5) * 0.16; return [a + Math.cos(t) * rr * m, b - z + Math.sin(t) * rr * 0.5 * m]; };
     for (let k = 0; k < n; k++) { const t = ((k + 0.5) / n) * TAU + 0.2; if (Math.sin(t) < -0.45) continue; const l = 0.55 + 0.4 * (Math.cos(t) + 1) / 2; const m1 = pt(k, R * 0.62, h * 0.45), m2 = pt(k + 1, R * 0.62, h * 0.45); poli([pt(k, R, 0), pt(k + 1, R, 0), m2, m1], col("#5B4560", l)); poli([m1, m2, pt(k + 1, r, h), pt(k, r, h)], col("#7A566A", l)); }
     g.fillStyle = "#FF8A2A"; g.beginPath(); g.ellipse(a, b - h, r, r * 0.5, 0, 0, TAU); g.fill(); g.fillStyle = "#FFE08A"; g.beginPath(); g.ellipse(a, b - h + 1, r * 0.6, r * 0.27, 0, 0, TAU); g.fill();
@@ -54,7 +54,7 @@ const Isla = (() => {
     E.crater = [a, b - h, r]; return [a, b - h * 0.45, R];
   }
   function cristales(q) {
-    const [a, b] = P(8.75, 5.4), s = u * (0.75 + 0.75 * q);
+    const [a, b] = P(8.75, 5.4), s = u * (0.4 + 1.1 * q);
     for (const [dx, dy, h, w, l] of [[-0.55, -0.1, 1.2, 0.3, -0.25], [0.55, -0.05, 1.05, 0.28, 0.28], [0, 0, 2, 0.4, 0.04], [-0.28, 0.2, 0.8, 0.24, -0.16], [0.32, 0.24, 0.65, 0.22, 0.2]]) {
       const x = a + dx * s, y = b + dy * s, tx = x + l * s, ty = y - h * s, v = w * s; poli([[x - v, y - h * s * 0.12], [tx - v * 0.8, ty + v * 1.2], [tx, ty], [x, y + v * 0.3]], "#7E4FC4"); poli([[x + v, y - h * s * 0.12], [tx + v * 0.8, ty + v * 1.2], [tx, ty], [x, y + v * 0.3]], "#C9A2FF");
     }
@@ -104,7 +104,7 @@ const Isla = (() => {
     if (!E || !W) return;
     base = document.createElement("canvas"); base.width = W * dpr; base.height = H * dpr; g = base.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); zonas = [];
     const v = E.valores, mayor = Math.max(1, ...Object.values(v)), q = (k) => Math.sqrt((v[k] || 0) / mayor);
-    const nAgua = v.lago > 0.5 ? Math.round(3 + 11 * q("lago")) : 0, agua = new Set(cerca(5.4, 8.6, (i, j) => !enObra(i, j) && !(i >= 7 && j >= 7)).slice(0, nAgua).map(([i, j]) => i + "," + j)); E.agua = [...agua].map((s) => s.split(",").map(Number));
+    const nAgua = v.lago > 0.5 ? Math.round(2 + 12 * q("lago")) : 0, agua = new Set(cerca(5.4, 8.6, (i, j) => !enObra(i, j) && !(i >= 7 && j >= 7)).slice(0, nAgua).map(([i, j]) => i + "," + j)); E.agua = [...agua].map((s) => s.split(",").map(Number));
     suelo(agua);
     const libres = cerca(8, 1.6, (i, j) => !enObra(i, j) && !agua.has(i + "," + j) && !enVolcan(i, j) && !enCristal(i, j) && !(i >= 7 && j >= 7)), arb = [];
     for (let k = 0; k < Math.min(E.arboles, libres.length * 2); k++) { const [i, j] = libres[k % libres.length], s = k >= libres.length; arb.push([i + (s ? 0.75 : 0.35) + azar(i, j) * 0.15, j + (s ? 0.25 : 0.65) + azar(j, i) * 0.12, azar(k, 2)]); }

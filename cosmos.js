@@ -55,23 +55,28 @@ const Cosmos = (() => {
   const lentes = {};
   function lente(nivel) { // 0: de cerca (256 px), 1: en órbita (128), 2: pequeño (64)
     if (lentes[nivel]) return lentes[nivel];
-    const n = 256 >> nivel, tw = TW >> nivel, th = TH >> nivel, u = new Int32Array(n * n), fila = new Int32Array(n * n).fill(-1), lienzo = document.createElement("canvas"); lienzo.width = lienzo.height = n;
-    const c = lienzo.getContext("2d"), img = c.createImageData(n, n);
+    const n = 256 >> nivel, tw = TW >> nivel, th = TH >> nivel, u = new Int32Array(n * n), fila = new Int32Array(n * n).fill(-1);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = (i + 0.5) / n * 2 - 1, y = (j + 0.5) / n * 2 - 1, d = Math.min(0.9999, x * x + y * y); if (x * x + y * y > 1.06) continue; // un poco de margen: el borde lo recorta el lienzo
       const z = Math.sqrt(1 - d), k = j * n + i; u[k] = Math.round((Math.atan2(x, z) / TAU + 1) * tw * 256); fila[k] = Math.round((Math.asin(Math.max(-1, Math.min(1, y))) / Math.PI + 0.5) * (th - 1)) * tw;
     }
-    return (lentes[nivel] = { n, tw, u, fila, lienzo, c, img, d: new Uint32Array(img.data.buffer) });
+    return (lentes[nivel] = { n, tw, u, fila });
+  }
+  // Cada planeta pinta en su propio lienzo: compartido, el iPhone acababa poniendo a unos la superficie de otros
+  function lienzoDe(p, nivel, n) {
+    const ls = (p.lienzos ||= {}); if (ls[nivel]) return ls[nivel];
+    const el = document.createElement("canvas"); el.width = el.height = n; const c = el.getContext("2d", { willReadFrequently: true }), img = c.createImageData(n, n);
+    return (ls[nivel] = { el, c, img, d: new Uint32Array(img.data.buffer) });
   }
   // Pinta la esfera girada; el giro avanza por fracciones de píxel (mezcla de dos vecinos), sin saltos
-  function girar(L, T, vuelta) {
-    const { tw, u, fila, d } = L, m = tw - 1, rot = Math.floor((vuelta - Math.floor(vuelta)) * tw * 256);
+  function girar(L, Z, T, vuelta) {
+    const { tw, u, fila } = L, d = Z.d, m = tw - 1, rot = Math.floor((vuelta - Math.floor(vuelta)) * tw * 256);
     for (let k = 0; k < d.length; k++) {
       const fi = fila[k]; if (fi < 0) { d[k] = 0; continue; }
       const q = u[k] + rot, i = q >> 8, f = q & 255, g = 256 - f, a = T[fi + (i & m)], b = T[fi + ((i + 1) & m)];
       d[k] = 0xff000000 | ((((a & 0xff00ff) * g + (b & 0xff00ff) * f) >>> 8) & 0xff00ff) | ((((a & 0xff00) * g + (b & 0xff00) * f) >>> 8) & 0xff00);
     }
-    L.c.putImageData(L.img, 0, 0);
+    Z.c.putImageData(Z.img, 0, 0);
   }
   function esfera(p, x, y, r, luz, t) {
     const nivel = p.id === foco || cam.z > 1.6 ? 0 : p.nivel, vuelta = p.fase * 0.17 + (quieto ? 0 : t * p.gira / TW);
@@ -80,13 +85,44 @@ const Cosmos = (() => {
     let g = cx.createRadialGradient(x, y, r * 0.85, x, y, hr); const al = 0.42 + 0.26 * br;
     g.addColorStop(0, p.color + Math.round(al * 255).toString(16).padStart(2, "0")); g.addColorStop(1, p.color + "00");
     cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, hr, 0, TAU); cx.fill();
+    if (p.tipo === "cristal") return gema(p, x, y, r, luz, vuelta);
+    if (p.tipo === "lava") corona(p, x, y, r, t);
     if (p.anillo) anillo(p, x, y, r, true);
+    if (p.tipo === "hielo") aro(x, y, r, true);
     cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.clip();
-    { const L = lente(nivel); girar(L, p.tex[nivel], vuelta); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high"; cx.drawImage(L.lienzo, x - r - 0.5, y - r - 0.5, r * 2 + 1, r * 2 + 1); }
+    { const L = lente(nivel), Z = lienzoDe(p, nivel, L.n); girar(L, Z, p.tex[nivel], vuelta); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high"; cx.drawImage(Z.el, x - r - 0.5, y - r - 0.5, r * 2 + 1, r * 2 + 1); }
     g = cx.createRadialGradient(x + luz[0] * r * 0.55, y + luz[1] * r * 0.55, r * 0.15, x + luz[0] * r * 0.4, y + luz[1] * r * 0.4, r * 1.45);
     g.addColorStop(0, "rgba(255,240,210,.16)"); g.addColorStop(0.35, "rgba(5,6,18,0)"); g.addColorStop(1, "rgba(5,6,18,.82)");
     cx.fillStyle = g; cx.fillRect(x - r, y - r, r * 2, r * 2); cx.restore();
     if (p.anillo) anillo(p, x, y, r, false);
+    if (p.tipo === "hielo") aro(x, y, r, false);
+    if (p.tipo === "mundo") { const a = quieto ? 0.8 : t * 0.5 + 0.8, lx = x + Math.cos(a) * r * 1.42, ly = y + Math.sin(a) * r * 0.4, lr = r * 0.13; if (Math.sin(a) > 0 || Math.hypot(lx - x, ly - y) > r + lr) { const q = cx.createRadialGradient(lx + luz[0] * lr * 0.5, ly + luz[1] * lr * 0.5, 0, lx, ly, lr); q.addColorStop(0, "#F4F1E6"); q.addColorStop(1, "#7C7A8C"); cx.fillStyle = q; cx.beginPath(); cx.arc(lx, ly, lr, 0, TAU); cx.fill(); } }
+  }
+  // Bitcoin: llamaradas alrededor
+  function corona(p, x, y, r, t) {
+    const q = cx.createRadialGradient(x, y, r * 0.9, x, y, r * 1.7); q.addColorStop(0, "rgba(255,196,90,.75)"); q.addColorStop(0.3, "rgba(255,130,35,.42)"); q.addColorStop(1, "rgba(230,70,10,0)"); cx.fillStyle = q;
+    for (const [k, f, v] of [[0.75, 7, 0.5], [0.55, 11, -0.7], [0.4, 17, 0.9]]) {
+      cx.beginPath();
+      for (let i = 0; i <= 180; i++) { const a = i / 180 * TAU, R = r * (1.03 + k * Math.pow(0.5 + 0.5 * Math.sin(a * f + t * v + Math.sin(a * 3 - t * 0.6) * 1.4), 2)); cx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); }
+      cx.fill();
+    }
+  }
+  // Liquidez: un aro de hielo fino y casi vertical
+  function aro(x, y, r, detras) { cx.save(); cx.translate(x, y); cx.rotate(1.2); for (const [k, w, c] of [[1.42, 0.05, "rgba(225,242,255,.85)"], [1.56, 0.025, "rgba(160,205,255,.6)"]]) { cx.strokeStyle = c; cx.lineWidth = Math.max(0.8, r * w); cx.beginPath(); cx.ellipse(0, 0, r * k, r * k * 0.24, 0, detras ? Math.PI : 0, detras ? TAU : Math.PI); cx.stroke(); } cx.restore(); }
+  // Cartas: no es un planeta, es una gema tallada
+  function gema(p, x, y, r, luz, vuelta) {
+    const n = 6, g0 = vuelta * TAU * 1.5, R = r * 0.86, c = rgb(p.color), caras = [];
+    const v = (k, rr, yy) => { const a = g0 + k / n * TAU; return [Math.sin(a) * rr, yy, Math.cos(a) * rr]; };
+    for (let k = 0; k < n; k++) { const a1 = v(k, R * 0.62, -R * 0.85), a2 = v(k + 1, R * 0.62, -R * 0.85), b1 = v(k, R, -R * 0.3), b2 = v(k + 1, R, -R * 0.3), q = [0, R * 1.2, 0]; caras.push([a1, a2, b2, b1], [b1, b2, q]); }
+    caras.push(Array.from({ length: n }, (_, k) => v(n - k, R * 0.62, -R * 0.85)));
+    const inc = 0.42, gir = ([a, b, z]) => [a, b * Math.cos(inc) + z * Math.sin(inc) * 0.999, z * Math.cos(inc) - b * Math.sin(inc)];
+    for (const f of caras.map((q) => q.map(gir))) {
+      const e = f[1].map((w, i) => w - f[0][i]), h = f[2].map((w, i) => w - f[0][i]); let m = [e[1] * h[2] - e[2] * h[1], e[2] * h[0] - e[0] * h[2], e[0] * h[1] - e[1] * h[0]];
+      const cen = [0, 1, 2].map((i) => f.reduce((s, w) => s + w[i], 0) / f.length); if (m[0] * cen[0] + m[1] * cen[1] + m[2] * cen[2] < 0) m = m.map((w) => -w);
+      const l = Math.hypot(...m) || 1; if (m[2] / l <= 0.01) continue;
+      const s = 0.42 + 0.5 * Math.max(0, (m[0] * luz[0] * 0.6 + m[1] * luz[1] * 0.4 + m[2] * 0.7) / l) + 0.35 * Math.pow(Math.max(0, (m[2] * 0.8 - m[1] * 0.6) / l), 6);
+      cx.beginPath(); f.forEach((w, i) => (i ? cx.lineTo(x + w[0], y + w[1]) : cx.moveTo(x + w[0], y + w[1]))); cx.closePath(); cx.fillStyle = `rgb(${c.map((w) => Math.min(255, Math.round(w * s + Math.max(0, s - 0.95) * 260)))})`; cx.fill(); cx.strokeStyle = "rgba(225,255,240,.55)"; cx.lineWidth = Math.max(0.5, r * 0.02); cx.stroke();
+    }
   }
   function anillo(p, x, y, r, detras) {
     cx.save(); cx.translate(x, y); cx.rotate(-0.32);
@@ -106,7 +142,7 @@ const Cosmos = (() => {
     }
     cx.globalAlpha = 1;
   }
-  const centroY = () => H * 0.625;
+  const centroY = () => H * 0.635;
   const INCL = 0.8, LADEO = -0.3;
   function orbita(a, th) { const x = Math.cos(th) * a, y = Math.sin(th) * a * INCL; return [x * Math.cos(LADEO) - y * Math.sin(LADEO), x * Math.sin(LADEO) + y * Math.cos(LADEO)]; }
   const aPant = (x, y) => [W / 2 + (x - cam.x) * cam.z, centroY() + (y - cam.y) * cam.z];
@@ -117,15 +153,16 @@ const Cosmos = (() => {
     const k = quieto ? 1 : 1 - Math.exp(-dt * 5);
     if (!arr) { vel *= Math.exp(-dt * 2.2); if (!foco && !quieto) giro += (0.035 + vel) * dt; }
     const vivos = planetas.filter((p) => p.v > 0.001 || p.meta > 0), mayor = Math.max(1, ...planetas.map((p) => p.tope));
-    const n = planetas.length, a0 = Math.min(74, W * 0.19), a1 = Math.min(W / 2 - 36, H * 0.29);
+    const n = planetas.length, a0 = Math.min(74, W * 0.19), a1 = Math.min(W / 2 - 50, H * 0.275);
     planetas.forEach((p, i) => {
       if (p.tex) p.v += (p.meta - p.v) * k; // no aparece hasta tener su superficie
       const pa = n > 1 ? a0 + (a1 - a0) * (i / (n - 1)) : (a0 + a1) / 2; let pd = i * (TAU / Math.max(n, 1)) * (n > 3 ? 2 : 1) + (n > 3 && n % 2 === 0 ? (i >= n / 2 ? TAU / n : 0) : 0);
       if (p.a == null) { p.a = pa; p.d = pd; }
       pd = p.d + ((((pd - p.d) % TAU) + TAU * 1.5) % TAU) - Math.PI; p.a += (pa - p.a) * k * 0.4; p.d += (pd - p.d) * k * 0.4; p.th = giro + p.d;
       [p.x, p.y] = orbita(p.a, p.th); p.prof = Math.sin(p.th);
-      p.nivel = (9 + 26 * Math.sqrt(p.tope / mayor)) * dpr > 40 ? 1 : 2;
-      p.r = p.v <= 0.5 || !p.tex ? 0 : (9 + 26 * Math.sqrt(p.v / mayor)) * Math.min(1, p.v / (p.tope * 0.04 + 1)) * (1 + 0.14 * p.prof) * Math.min(1, W / 390);
+      const RM = Math.min(46, W * 0.118), rt = RM * Math.sqrt(p.tope / mayor) * dpr;
+      p.nivel = rt > 58 ? 0 : rt > 26 ? 1 : 2;
+      p.r = p.v <= 0.5 || !p.tex ? 0 : Math.max(4.5 * Math.min(1, p.v / (p.tope * 0.04 + 1)), RM * Math.sqrt(p.v / mayor)) * (1 + 0.05 * p.prof); // el área del disco es proporcional al valor
     });
     const pf = foco && porId.get(foco), obj = pf ? { x: pf.x, y: pf.y + H * 0.29 / Math.max(1, 86 / Math.max(pf.r, 8)), z: 86 / Math.max(pf.r, 8) } : { x: 0, y: 0, z: 1 };
     for (const q of ["x", "y", "z"]) cam[q] += (obj[q] - cam[q]) * (quieto ? 1 : 1 - Math.exp(-dt * 4.2));
