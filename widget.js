@@ -3,8 +3,8 @@
 // y descarga en cada actualización este archivo y nucleo.js de la web. Así el widget se actualiza solo.
 // Usa la misma lógica de dinero que la app (nucleo.js).
 
-const ORO = new Color("#E9C46A"), FONDO = new Color("#0E1512"), TEXTO = new Color("#EEF2EF"),
-  GRIS = new Color("#8FA399"), VERDE = new Color("#4CC38A"), ROJO = new Color("#F2766B");
+const ORO = new Color("#E9C46A"), FONDO = new Color("#080A17"), TEXTO = new Color("#F1F2FA"),
+  GRIS = new Color("#9DA3C7"), VERDE = new Color("#4CC38A"), ROJO = new Color("#F2766B");
 
 const eurW = (n, dec = 0) => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: dec, minimumFractionDigits: dec, useGrouping: true }).format(n);
 const signoW = (n) => (n >= 0 ? "+" : "−") + eurW(Math.abs(n));

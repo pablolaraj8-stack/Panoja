@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dinero</title>
-<meta name="theme-color" content="#0E1512">
+<meta name="theme-color" content="#080A17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="styles.css?v=38">
+<link rel="stylesheet" href="styles.css?v=39">
 </head>
 <body>
 <header class="top">
@@ -29,20 +29,26 @@
       <button class="btn" data-ir="ajustes">Añadir posición actual</button>
     </div>
 
-    <div class="hero">
-      <div class="muted small">Patrimonio total</div>
-      <div id="total" class="total">—</div>
-      <div id="ganancia" class="ganancia"></div>
-      <div id="dia" class="muted small"></div>
-      <div id="tir" class="hidden"></div>
+    <div class="cosmos" id="cosmos">
+      <canvas aria-hidden="true"></canvas>
+      <div class="hero">
+        <div id="total-tit" class="muted small">Patrimonio total</div>
+        <div id="total" class="total">—</div>
+        <div id="ganancia" class="ganancia"></div>
+        <div id="dia" class="muted small"></div>
+        <div id="tir" class="hidden"></div>
+      </div>
+      <div class="etiquetas"></div>
+      <div class="ficha" id="ficha" inert></div>
     </div>
 
-    <div class="card">
+    <div class="tiempo">
+      <div id="grafico" class="grafico"></div>
+      <div class="leyenda small"><span class="l-valor">Inversiones</span><span class="l-aport">Aportado</span><span id="l-cartas" class="l-cartas hidden" role="button">Cartas</span></div>
       <div class="rangos" id="rangos">
         <button data-r="30">1M</button><button data-r="90">3M</button><button data-r="182">6M</button><button data-r="365">1A</button><button data-r="0" class="on">Todo</button>
       </div>
-      <div id="grafico" class="grafico"></div>
-      <div class="leyenda small"><span class="l-valor">Inversiones</span><span class="l-aport">Aportado</span><span id="l-cartas" class="l-cartas hidden" role="button">Cartas</span></div>
+      <p class="muted small pista">Desliza por la línea para ver tu cosmos en otra fecha</p>
     </div>
 
     <div class="card hidden" id="c-conservar">
@@ -461,7 +467,8 @@
   </form>
 </dialog>
 
-<script src="nucleo.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="nucleo.js?v=39"></script>
+<script src="cosmos.js?v=39"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>

@@ -356,11 +356,10 @@ function pintar() {
   pintarAvisos();
 }
 
-function pintarResumen(c) {
-  const vacio = !datos.movimientos.length && !datos.plan.length;
-  $("#vacio").classList.toggle("hidden", !vacio);
+function pintarCabecera(c) {
+  $("#total-tit").textContent = "Patrimonio total";
   const liq = liquidez();
-  const cartas = NB9 ? NB9.valor : 0, comun = liquidezComun();
+  const cartas = NB9 ? NB9.valor : 0;
   $("#total").textContent = eur.format(c.valor + liq + (cartasSuman() ? cartas : 0));
   const g = c.valor - c.coste;
   $("#ganancia").className = "ganancia " + claseSigno(g);
@@ -368,9 +367,13 @@ function pintarResumen(c) {
   const cambio = c.filas.reduce((t, x) => t + x.cambio, 0);
   const partes = [];
   if (c.coste) partes.push(`Último cierre <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
-  if (NB9) partes.push(`Cartas ${eur0.format(cartas)}${cartasSuman() ? "" : " aparte"}`);
-  if (comun) partes.push(`En común ${eur0.format(comun)} (tu parte ya suma)`);
   $("#dia").innerHTML = partes.join(" · ");
+}
+function pintarResumen(c) {
+  const vacio = !datos.movimientos.length && !datos.plan.length;
+  $("#vacio").classList.toggle("hidden", !vacio);
+  if (!viajando) pintarCabecera(c);
+  pintarCosmos(c);
   const t = tir(c.ops, c.valor - valorOtros(), c.h), anos = anosDesde(c.ops);
   $("#tir").innerHTML = t != null && anos >= 0.25
     ? `Rentabilidad anualizada (TIR): <span class="${claseSigno(t)}">${signo(t, pct)}</span>${anos < 1 ? " · menos de 1 año, orientativa" : ""}`
@@ -392,7 +395,7 @@ function pintarResumen(c) {
   const totalR = c.valor + liqR + (cartasSuman() ? cartasR : 0);
   const filasR = c.filas.filter((x) => x.valor || obj[x.id]).map((x) => ({ nombre: x.corto || x.nombre, v: x.valor, o: obj[x.id], inv: true, color: colorAct(x.id) }));
   if (cartasR && cartasSuman()) filasR.push({ nombre: "Cartas Pokémon", v: cartasR, color: "#7FD1A8" });
-  if (liqR) filasR.push({ nombre: "Liquidez", v: liqR, color: "#8FA399" });
+  if (liqR) filasR.push({ nombre: "Liquidez", v: liqR, color: "#8FB8E8" });
   // Aparte: se ven, pero no forman parte del total
   const aparte = [];
   if (cartasR && !cartasSuman()) aparte.push(["Cartas Pokémon", cartasR, "valor de mercado en 9B"]);
@@ -401,7 +404,7 @@ function pintarResumen(c) {
     const parte = x.v / totalR;
     const marca = x.o != null ? x.o * (c.valor / totalR) : null;
     return `<div class="rep">
-      <div class="rep-cab"><span class="con-punto"><i class="punto" style="background:${x.color || "#8FA399"}"></i>${esc(x.nombre)}</span><span><b>${eur0.format(x.v)}</b> <span class="muted">· ${pct.format(parte)}</span></span></div>
+      <div class="rep-cab"><span class="con-punto"><i class="punto" style="background:${x.color || "#8FB8E8"}"></i>${esc(x.nombre)}</span><span><b>${eur0.format(x.v)}</b> <span class="muted">· ${pct.format(parte)}</span></span></div>
       <div class="barra"><i style="width:${(parte * 100).toFixed(1)}%${x.color ? `;background:${x.color}` : ""}"></i>${marca != null ? `<b style="left:calc(${(marca * 100).toFixed(1)}% - 1px)"></b>` : ""}</div>
     </div>`;
   }).join("")
@@ -496,11 +499,13 @@ function pintarGrafico(s) {
     ${hayCartas ? `<path d="${banda}" fill="#7FD1A8" opacity=".22"/><path d="${linea("total")}" fill="none" stroke="#7FD1A8" stroke-width="1.6" stroke-linejoin="round"/>` : ""}
     <path d="${linea("coste")}" fill="none" stroke="#6E8379" stroke-width="1.5" stroke-dasharray="4 4"/>
     <path d="${linea("valor")}" fill="none" stroke="#E9C46A" stroke-width="2" stroke-linejoin="round"/>
-    <line id="cursor" y1="0" y2="${H}" stroke="#8FA399" stroke-width="1" visibility="hidden"/>
+    <line id="cursor" y1="0" y2="${H}" stroke="#8FB8E8" stroke-width="1" visibility="hidden"/>
     <circle id="punto" r="4" fill="#E9C46A" visibility="hidden"/>
   </svg><div class="tip hidden"></div>`;
   const svg = $("svg", el), tip = $(".tip", el), cur = $("#cursor", el), pt = $("#punto", el);
+  let tSalir = 0;
   const mover = (ev) => {
+    clearTimeout(tSalir);
     const r = svg.getBoundingClientRect();
     const i = Math.max(0, Math.min(s.length - 1, Math.round(((ev.clientX - r.left) / r.width) * (s.length - 1))));
     const p = s[i], x = X(i);
@@ -508,14 +513,94 @@ function pintarGrafico(s) {
     pt.setAttribute("cx", x); pt.setAttribute("cy", Y(p.total)); pt.setAttribute("visibility", "visible");
     tip.classList.remove("hidden");
     tip.innerHTML = `${fechaCorta(p.f)} · <b>${eur0.format(p.total)}</b>` + (p.cartas ? `<br><span class="muted">inversiones ${eur0.format(p.valor)} · cartas ${eur0.format(p.cartas)}</span>` : ` <span class="muted">/ ${eur0.format(p.coste)}</span>`);
+    viajar(p.f);
     const px = (x / W) * r.width;
     tip.style.left = Math.max(tip.offsetWidth / 2, Math.min(r.width - tip.offsetWidth / 2, px)) + "px";
   };
-  const salir = () => { cur.setAttribute("visibility", "hidden"); pt.setAttribute("visibility", "hidden"); tip.classList.add("hidden"); };
+  const salir = () => { cur.setAttribute("visibility", "hidden"); pt.setAttribute("visibility", "hidden"); tip.classList.add("hidden"); viajar(null); };
   svg.addEventListener("pointerdown", mover);
   svg.addEventListener("pointermove", mover);
-  svg.addEventListener("pointerleave", salir);
-  svg.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") setTimeout(salir, 1500); });
+  svg.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") salir(); });
+  svg.addEventListener("pointercancel", salir);
+  svg.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") { clearTimeout(tSalir); tSalir = setTimeout(salir, 1800); } });
+}
+
+// ------------------------------------------------------------ el cosmos (cosmos.js lo dibuja)
+
+const TIPO_PLANETA = { "msci-world": "mundo", emergentes: "gas", btc: "lava" };
+let cosmosFoco = null, cosmosListo = false, viajando = false;
+function planetasDe(c) {
+  const ps = c.filas.filter((x) => x.valor > 0.5).map((x) => {
+    const previo = x.valor - x.cambio;
+    return { id: x.id, nombre: x.corto || x.nombre, valor: x.valor, color: colorAct(x.id), tipo: TIPO_PLANETA[x.id] || "gas", anillo: x.id === "emergentes", cambio: previo > 0 ? x.cambio / previo : 0, clase: claseSigno(x.cambio) };
+  });
+  const liq = liquidez();
+  if (liq > 0.5) ps.push({ id: "liq", nombre: "Liquidez", valor: liq, color: "#8FB8E8", tipo: "hielo", cambio: 0 });
+  if (NB9 && NB9.valor > 0.5) ps.push({ id: "cartas", nombre: cartasSuman() ? "Cartas" : "Cartas · aparte", valor: NB9.valor, color: "#7FD1A8", tipo: "cristal", aparte: !cartasSuman(), cambio: (NB9.cambio || 0) / NB9.valor, clase: claseSigno(NB9.cambio || 0) });
+  // los pequeños dentro y los grandes fuera, para que no se pisen
+  const orden = ps.sort((a, b) => a.valor - b.valor);
+  return orden.map((p) => ({ ...p, texto: eur0.format(p.valor), var: Math.abs(p.cambio) >= 0.0005 ? signo(p.cambio, pct) : "" }));
+}
+function proximaAportacion() {
+  const h = hoy(); let mejor = null;
+  for (const r of datos.plan) for (const ym of [h.slice(0, 7), mesMas(h.slice(0, 7), 1)]) {
+    const f = `${ym}-${String(r.dia).padStart(2, "0")}`;
+    if (f <= h || f < r.desde || (r.hasta && f > r.hasta) || (r.omitidas || []).includes(f)) continue;
+    if (!mejor || f < mejor.f) mejor = { f, t: Number(r.importe) }; else if (f === mejor.f) mejor.t += Number(r.importe);
+    break;
+  }
+  if (!mejor) return null;
+  const dias = diasEntre(h, mejor.f);
+  return { dias, texto: `+${eur0.format(mejor.t)}`, cuando: dias === 1 ? "mañana" : `en ${dias} días` };
+}
+function pintarCosmos(c) {
+  if (!cosmosListo) { cosmosListo = true; Cosmos.iniciar($("#cosmos"), enfocarPlaneta); }
+  Cosmos.datos(planetasDe(c), proximaAportacion());
+  if (cosmosFoco) pintarFicha(c);
+}
+function enfocarPlaneta(id) {
+  if (viajando) return;
+  cosmosFoco = id; Cosmos.enfocar(id);
+  $("#cosmos").classList.toggle("cerca", !!id);
+  $("#ficha").classList.toggle("abierta", !!id); $("#ficha").inert = !id;
+  if (id) pintarFicha(cartera());
+}
+function pintarFicha(c) {
+  const p = planetasDe(c).find((x) => x.id === cosmosFoco); if (!p) return;
+  const x = c.filas.find((f) => f.id === p.id), tot = c.valor + liquidez() + (cartasSuman() && NB9 ? NB9.valor : 0);
+  const dato = (n, v, k = "") => `<div><span>${n}</span><b class="${k}">${v}</b></div>`, ds = [];
+  if (!p.aparte) ds.push(dato("De tu patrimonio", pct.format(p.valor / tot)));
+  if (x) {
+    if (x.ul) ds.push(dato(`Último cierre · ${fechaCorta(x.ul.fecha)}`, signo(x.cambio), claseSigno(x.cambio)));
+    ds.push(dato("Ganancia", `${signo(x.gan, eur0)}${x.coste ? ` · ${signo(x.gan / x.coste, pct)}` : ""}`, claseSigno(x.gan)), dato("Invertido", eur0.format(x.coste)));
+  } else if (p.id === "cartas") ds.push(dato("Último cambio", signo(NB9.cambio || 0), claseSigno(NB9.cambio || 0)), dato("En un mes", signo(NB9.mes || 0, eur0), claseSigno(NB9.mes || 0)));
+  else if (liquidezComun()) ds.push(dato("Ahorro en común", eur0.format(liquidezComun())));
+  const ex = EXPLICA && EXPLICA.activos && Date.now() - Date.parse(EXPLICA.generado) < 5 * 864e5 && EXPLICA.activos[p.id];
+  $("#ficha").innerHTML = `<div class="ficha-cab"><button type="button" data-planeta="-1" aria-label="Anterior">‹</button><div><h2>${esc(p.nombre)}</h2><div class="ficha-valor">${eur.format(p.valor)}</div></div><button type="button" data-planeta="1" aria-label="Siguiente">›</button></div>
+    <div class="ficha-datos">${ds.join("")}</div>${ex && ex.por_que ? `<p>${esc(ex.por_que)}</p>` : ""}<button type="button" class="ficha-volver" data-planeta="0">Volver al cosmos</button>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-planeta]"); if (!b) return;
+  const d = Number(b.dataset.planeta), ids = Cosmos.ids();
+  enfocarPlaneta(d ? ids[(ids.indexOf(cosmosFoco) + d + ids.length) % ids.length] : null);
+});
+// Viaje en el tiempo: al arrastrar por el gráfico, el cosmos enseña lo que tenías ese día
+let viajeF = null;
+function viajar(f) {
+  if (f && f >= hoy()) f = null;
+  if (f === viajeF) return;
+  viajeF = f;
+  if (!f) { viajando = false; $("#cosmos").classList.remove("viaje"); Cosmos.viaje(null); pintarCabecera(cartera()); return; }
+  if (cosmosFoco) enfocarPlaneta(null);
+  viajando = true;
+  const st = {}, v = {}; let tot = 0;
+  for (const o of operaciones()) { if (o.fecha > f) break; aplicar(st, o); }
+  const pon = (id, n) => { if (n > 0.5) v[id] = { valor: n, texto: eur0.format(n) }; };
+  for (const [id, s] of Object.entries(st)) { const n = valorar({ [id]: s }, f).valor; tot += n; pon(id, n); }
+  for (const o of datos.otros || []) if (f >= (o.fecha || hoy())) { const n = Number(o.valor) || 0; tot += n; pon("otro:" + o.id, n); }
+  pon("cartas", cartasEn()(f) || 0);
+  $("#cosmos").classList.add("viaje"); Cosmos.viaje(v);
+  $("#total-tit").textContent = `Tus inversiones el ${fechaCorta(f)}`; $("#total").textContent = eur0.format(tot);
 }
 
 function pintarActivos(c) {
@@ -586,6 +671,7 @@ function ir(v) {
   $$(".vista").forEach((s) => s.classList.toggle("activa", s.id === "v-" + v));
   $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.ir === v));
   window.scrollTo(0, 0);
+  if (v !== "resumen" && cosmosFoco) enfocarPlaneta(null);
   if (v === "resumen") pintar(); // el gráfico necesita el ancho visible
   if (v === "ventas") pintarVentas();
 }
@@ -965,6 +1051,15 @@ function aportacionMensual() {
   return datos.plan.filter((r) => !r.hasta || r.hasta >= h).reduce((t, r) => t + Number(r.importe), 0);
 }
 
+// Cada objetivo es una constelación: 10 estrellas, una por cada 10 % conseguido
+function constelacion(p, id) {
+  let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const al = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };
+  const pt = Array.from({ length: 10 }, (_, i) => [16 + i * 34 + (al() - 0.5) * 12, i === 9 ? 26 : 16 + al() * 44]), n = Math.floor(p * 10 + 1e-9), f = p * 10 - n;
+  const lin = pt.slice(1).map((q, i) => { const a = pt[i]; if (i + 1 < n) return `<path d="M${a}L${q}" class="on"/>`; const m = i + 1 === n ? [a[0] + (q[0] - a[0]) * f, a[1] + (q[1] - a[1]) * f] : null; return `<path d="M${a}L${q}"/>${m ? `<path d="M${a}L${m}" class="on"/>` : ""}`; }).join("");
+  const est = pt.map(([x, y], i) => { const r = i === 9 ? 9 : 5.5, k = r * 0.22; return `${i < n ? `<circle cx="${x}" cy="${y}" r="${r * 1.9}" class="luz"/>` : ""}<path class="est${i < n ? " on" : ""}" d="M${x},${y - r}L${x + k},${y - k}L${x + r},${y}L${x + k},${y + k}L${x},${y + r}L${x - k},${y + k}L${x - r},${y}L${x - k},${y - k}Z"/>`; }).join("");
+  return `<svg class="constela" viewBox="0 0 340 76" role="img" aria-label="${Math.round(p * 100)} % conseguido">${lin}${est}</svg>`;
+}
 function pintarObjetivos(c) {
   const obs = datos.objetivos || [];
   $("#c-objetivos").classList.toggle("hidden", !obs.length);
@@ -975,8 +1070,8 @@ function pintarObjetivos(c) {
     const eta = v >= o.importe ? `<span class="pos">¡Conseguido!</span>`
       : m != null ? `Al ritmo actual: <b>${fechaEnMeses(m)}</b>` : `Te faltan ${eur0.format(o.importe - v)}`;
     return `<div class="rep"><div class="rep-cab"><span>${esc(o.nombre)}</span><span>${eur0.format(v)} <span class="muted">/ ${eur0.format(o.importe)}</span></span></div>
-      <div class="barra"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
-      <div class="muted small" style="margin-top:4px">${eta}</div></div>`;
+      ${constelacion(p, o.id)}
+      <div class="muted small">${eta}</div></div>`;
   }).join("");
 }
 
@@ -1423,9 +1518,9 @@ function pintarPatrimonio(c, s) {
     const x = i * paso + paso / 2, k = (base - 6) / mx;
     const hi = m.inv * k, hl = (m.liq || 0) * k, hc = m.cartas * k;
     return `<g data-patri-i="${i}" class="${i === ult.length - 1 ? "sel" : ""}"><rect x="${x - paso / 2}" y="0" width="${paso}" height="${H}" fill="transparent"/><rect x="${x - bw / 2}" y="${base - hi}" width="${bw}" height="${Math.max(hi, 0)}" fill="#E9C46A" rx="2"/>
-      <rect x="${x - bw / 2}" y="${base - hi - hl}" width="${bw}" height="${Math.max(hl, 0)}" fill="#8FA399" rx="2"/>
+      <rect x="${x - bw / 2}" y="${base - hi - hl}" width="${bw}" height="${Math.max(hl, 0)}" fill="#8FB8E8" rx="2"/>
       ${hc ? `<rect x="${x - bw / 2}" y="${base - hi - hl - hc}" width="${bw}" height="${hc}" fill="#7FD1A8" rx="2"/>` : ""}
-      <text x="${x}" y="${H - 3}" text-anchor="middle" font-size="10" fill="#8FA399">${mesTexto(m.ym).slice(0, 1).toUpperCase()}</text></g>`;
+      <text x="${x}" y="${H - 3}" text-anchor="middle" font-size="10" fill="#8FB8E8">${mesTexto(m.ym).slice(0, 1).toUpperCase()}</text></g>`;
   }).join("");
   const filas = ms.slice(-7).reverse().map((m, i, a) => {
     const prev = ms[ms.length - 2 - i], comparable = prev && (prev.liq != null) === (m.liq != null);
@@ -1602,7 +1697,7 @@ function pintarListaVentas() {
   }).join("") : `<p class="muted small">${vtBuscar.length >= 2 ? "Nada con esa búsqueda." : "Aún no has apuntado ventas este año. Toca ＋ al vender algo: lo que vendes, lo que te costó y la foto del ticket."}</p>`;
 }
 const ICO_CAT = { Cartas: "🃏", Sellado: "📦", Relojes: "⌚", Ropa: "👕", "Electrónica": "📱", Otros: "•" };
-const colorVenta = (k) => ({ Cartas: "#F7931A", Sellado: "#B388EB", Relojes: "#E9C46A", Ropa: "#5BC0BE", "Electrónica": "#5FA8D3" })[k] || "#8FA399";
+const colorVenta = (k) => ({ Cartas: "#F7931A", Sellado: "#B388EB", Relojes: "#E9C46A", Ropa: "#5BC0BE", "Electrónica": "#5FA8D3" })[k] || "#8FB8E8";
 
 // ---- formulario
 function abrirVenta(id) {
