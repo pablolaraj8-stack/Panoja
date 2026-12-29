@@ -366,11 +366,10 @@ function pintarCabecera(c) {
   $("#total").textContent = eur.format(c.valor + liq + (cartasSuman() ? cartas : 0));
   const g = c.valor - c.coste;
   $("#ganancia").className = "ganancia " + claseSigno(g);
-  $("#ganancia").innerHTML = c.coste ? `${signo(g)} (${signo(g / c.coste, pct)})` : "";
+  $("#ganancia").innerHTML = c.coste ? `${signo(g)} (${signo(g / c.coste, pct)}) en total` : "";
   const cambio = c.filas.reduce((t, x) => t + x.cambio, 0);
   const partes = [];
   if (c.coste) partes.push(`Último cierre <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
-  { const f = faltaHito(total(c)); if (f) partes.push(f); }
   $("#dia").innerHTML = partes.join(" · ");
 }
 function pintarResumen(c) {

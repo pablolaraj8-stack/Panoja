@@ -39,7 +39,6 @@ function verCometa() {
   const f = sumarDias(h, prox.dias), ops = datos.plan.filter((r) => Number(f.slice(8, 10)) === Number(r.dia) && f >= r.desde && (!r.hasta || f <= r.hasta) && !(r.omitidas || []).includes(f));
   choque(ops, `Así llegará el ${fechaCorta(f)}`);
 }
-function faltaHito(T) { const s = HITOS.find((x) => x > T); return s && T / s > 0.93 ? `A ${eur0.format(Math.ceil(s - T))} de los ${eur0.format(s)}` : ""; }
 
 // ------------------------------------------------------------ comparar dos planetas
 
