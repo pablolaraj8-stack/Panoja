@@ -1,0 +1,32 @@
+name: Composición y crisis
+
+# Una vez al mes: de qué están hechos tus fondos y cómo fueron las grandes caídas (para los rayos X y las tormentas)
+on:
+  schedule:
+    - cron: "17 5 4 * *"
+  workflow_dispatch: {}
+  push:
+    paths: ["scripts/entender.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: entender
+
+jobs:
+  entender:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/entender.py
+      - name: Guardar en el repo
+        run: |
+          git config user.name "panoja-bot"
+          git config user.email "panoja-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || (git commit -m "Composición y crisis $(date -u +%Y-%m-%d)" && git pull --rebase && git push)
