@@ -347,6 +347,7 @@ function pintar() {
   pintarCaida(c);
   pintarActivos(c);
   pintarCarrera(c);
+  pintarMeses(c);
   pintarRitmo(c);
   pintarRenta(c);
   pintarMovs(c);

@@ -526,9 +526,13 @@ body.privado #tor-datos b, body.privado #tor-txt b, body.privado .rx-eur, body.p
 #por-revisar h3 { margin-bottom: 4px; } .rev { display: flex; align-items: center; gap: 14px; width: 100%; padding: 11px 0; background: none; border: 0; border-top: 1px solid var(--linea); color: var(--texto); font: inherit; text-align: left; } h3 + .rev, .rev.ok { border-top: 0; } .rev i { font-style: normal; font-size: 22px; } .rev span { flex: 1; } .rev b { display: block; font-size: 15px; font-weight: 600; } .rev small { color: var(--muted); font-size: 13px; } .rev em { font-style: normal; color: var(--muted); font-size: 20px; }
 #lista-cuentas .mov { flex-wrap: wrap; } #lista-cuentas .izq { flex: 1 1 100%; } #lista-cuentas .mov > div:last-child { width: 100%; justify-content: flex-end; } #lista-cuentas .chip-comp { margin-right: auto; min-height: 36px; }
 .fila > label { flex: 1; min-width: 0; } .fila > .btn { flex: 1; min-width: 0; } .form input, .form select { min-width: 0; max-width: 100%; } .form input[type=date] { -webkit-appearance: none; appearance: none; min-height: 48px; }
-body.privado #carrera-tot, body.privado #carrera-extra, body.privado #carrera-frase b, body.privado .prox-cab > div b, body.privado .cat-c b, body.privado .tabla-planes b, body.privado .plan-ley b, body.privado #piso-precio-t { filter: blur(7px); }
+body.privado #carrera.euros .val, body.privado .meses-d .kv span:last-child, body.privado #carrera-tot, body.privado #carrera-extra, body.privado #carrera-frase b, body.privado .prox-cab > div b, body.privado .cat-c b, body.privado .tabla-planes b, body.privado .plan-ley b, body.privado #piso-precio-t { filter: blur(7px); }
 @media (prefers-reduced-motion: reduce) { .corre .estela, .corre .cabeza { animation: none; } .corre .estela { stroke-dasharray: 1 0; } }
 .mosaico > .card.plegable { border-radius: 18px !important; margin: 0 !important; }
 .plegable > summary:has(.aj-i)::after { margin-left: auto; } .plegable > summary:has(.aj-i) .sum + *, .plegable > summary:has(.aj-i):has(.sum)::after { margin-left: 4px; }
 .esfuerzo .muted { white-space: nowrap; margin-left: 10px; }
 #lista-cuentas input.parte-comp { display: inline-block; width: 64px; }
+.rangos.modo { width: 210px; margin: 12px auto 0; background: rgba(255,255,255,.05); border-radius: 12px; padding: 3px; } .rangos.modo button { min-height: 38px; }
+#carrera { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .carrera svg.dedo .cabeza circle { opacity: 0; }
+.meses-b { display: flex; margin: 10px -4px 6px; } .meses-b button { flex: 1; min-width: 0; background: none; border: 0; padding: 4px 3px; border-radius: 9px; color: var(--muted); font: inherit; } .meses-b button.on { background: var(--linea); color: var(--texto); }
+.meses-b span { display: block; position: relative; } .meses-b i { position: absolute; left: 1px; right: 1px; border-radius: 4px; } .meses-b small { font-size: 11px; }

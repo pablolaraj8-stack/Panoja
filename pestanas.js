@@ -31,7 +31,7 @@ function gananciaPeriodo(c) {
         if (o.fecha <= ini) { antes = true; aplicar(st, o); }
         else if (o.tipo === "venta") saca += Number(o.importe);
         // una «posición inicial» entra por lo que valía ese día: lo ganado antes no es de este periodo
-        else mete += o.inicial && o.u ? o.u * (precioEn(x.id, o.fecha) || o.precio) : Number(o.importe);
+        else mete += entraPor(o);
       }
       if (carreraDias) {
         const s = { ...(st[x.id] || s0) };
@@ -45,6 +45,22 @@ function gananciaPeriodo(c) {
   }
   return res;
 }
+// Lo ganado con un activo día a día, desde el inicio del periodo. El último día es la misma cifra que la de la lista.
+const entraPor = (o) => (o.inicial && o.u ? o.u * (precioEn(o.activo, o.fecha) || o.precio) : Number(o.importe));
+function ganDias(c, x, dias, gHoy) {
+  const ops = c.ops.filter((o) => o.activo === x.id), ini = sumarDias(c.h, -dias), st = {}, out = []; let i = 0, flujo = 0, v0 = 0, du = 0;
+  while (i < ops.length && ops[i].fecha <= ini) aplicar(st, ops[i++]);
+  if (x.real && (i || !carreraDias)) du = x.u - x.uCalc;
+  const val = (f) => { const s = st[x.id]; return s ? valorar({ [x.id]: { ...s, u: s.u > 0 ? Math.max(0, s.u + du) : 0 } }, f).valor : 0; };
+  v0 = val(ini);
+  for (let k = 0; k <= dias; k++) {
+    const f = sumarDias(ini, k); while (i < ops.length && ops[i].fecha <= f) { const o = ops[i++]; flujo += o.tipo === "venta" ? -o.importe : entraPor(o); aplicar(st, o); }
+    out.push(carreraDias ? val(f) - v0 - flujo : val(f) - ((st[x.id] || {}).coste || 0));
+  }
+  out[dias] = gHoy; return out;
+}
+
+let carreraEuros = false, carreraVista = null; try { carreraEuros = localStorage.getItem("dinero:carrera") === "euros"; } catch (e) {}
 function pintarCarrera(c, anima) {
   const act = c.filas.filter((x) => !x.otro && x.valor > 0.5 && PRECIOS[x.id]), el = $("#carrera"), h = hoy(), N = 90, W = 390, H = 250, izq = 14, der = 118, arr = 16, aba = 22;
   const P = gananciaPeriodo(c), { G, base: C0 } = P, dias = diasCarrera(c), cuando = { 0: "todo este tiempo", 30: "el último mes", 91: "3 meses", 182: "6 meses", 365: "el último año" }[carreraDias];
@@ -53,16 +69,59 @@ function pintarCarrera(c, anima) {
   const extra = !carreraDias && Math.abs(P.cobrado) >= 1 ? `Aparte, ${signo(P.cobrado, eur0)} ya cobrados en ventas` : P.fuera ? "Sin contar los activos que valoras a mano" : ""; $("#carrera-extra").textContent = extra; $("#carrera-extra").classList.toggle("hidden", !extra);
   $$("#carrera-rangos button").forEach((b) => { const on = Number(b.dataset.carrera) === carreraDias; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   const ini = sumarDias(h, -dias), S = act.map((x) => { const p0 = precioEn(x.id, ini) || (precioDesde(x.id, ini) || {}).precio; return p0 ? { id: x.id, n: corto(x.id), v: Array.from({ length: N + 1 }, (_, i) => { const p = precioEn(x.id, sumarDias(ini, Math.round(i / N * dias))); return p ? p / p0 - 1 : 0; }) } : null; }).filter(Boolean);
-  el.classList.toggle("hidden", !S.length); $("#carrera-frase").classList.toggle("hidden", !S.length); if (!S.length) return;
+  const E = {}; for (const x of c.filas) if (!x.otro && c.ops.some((o) => o.activo === x.id)) E[x.id] = ganDias(c, x, dias, P.por[x.id].g);
+  const otrosG = c.filas.reduce((t, x) => t + (x.otro && P.por[x.id] ? P.por[x.id].g : 0), 0), dia = (i) => Math.round(i / N * dias), fmt = carreraEuros ? eur0 : pct;
+  if (carreraEuros) for (const s of S) s.v = Array.from({ length: N + 1 }, (_, i) => (E[s.id] ? E[s.id][dia(i)] : 0));
+  $$("#carrera-modo button").forEach((b) => { const on = (b.dataset.modo === "euros") === carreraEuros; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); el.classList.toggle("euros", carreraEuros); $("#carrera-modo").classList.toggle("hidden", !S.length);
+  carreraVista = null; el.classList.toggle("hidden", !S.length); $("#carrera-frase").classList.toggle("hidden", !S.length); if (!S.length) return;
   const lo = Math.min(0, ...S.flatMap((s) => s.v)), hi = Math.max(0, ...S.flatMap((s) => s.v)), k = hi - lo || 0.01, X = (i) => izq + i / N * (W - izq - der), Y = (v) => arr + (hi - v) / k * (H - arr - aba);
   const orden = S.slice().sort((a, b) => b.v[N] - a.v[N]); let ult = -99; orden.forEach((s) => { s.y = Y(s.v[N]); s.ty = Math.max(s.y, ult + 34); ult = s.ty; }); const sobra = ult - (H - 14); if (sobra > 0) for (let i = orden.length - 1, max = H - 14; i >= 0; i--) { orden[i].ty = Math.min(orden[i].ty, max); max = orden[i].ty - 34; }
   if (carreraSel && !S.some((s) => s.id === carreraSel)) carreraSel = null;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="${anima ? "corre" : ""}" role="img" aria-label="${esc(orden.map((s) => `${s.n} ${signo(s.v[N], pct)}`).join(", "))}">
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="${anima ? "corre" : ""}" role="img" aria-label="${esc(orden.map((s) => `${s.n} ${signo(s.v[N], fmt)}`).join(", "))}">
     <defs>${S.map((s) => `<linearGradient id="ca-${s.id}" gradientUnits="userSpaceOnUse" x1="${izq}" y1="0" x2="${W - der}" y2="0"><stop offset="0" stop-color="${colorAct(s.id)}" stop-opacity=".12"/><stop offset="1" stop-color="${colorAct(s.id)}"/></linearGradient>`).join("")}</defs>
     <path d="M${izq},${Y(0).toFixed(1)}H${W - der}" stroke="#4A4F80" stroke-dasharray="2 5"/><text x="${izq}" y="${H - 4}" class="eje">${esc(fechaCorta(ini))}</text><text x="${W - der}" y="${H - 4}" class="eje" text-anchor="end">hoy</text>
-    ${orden.slice().reverse().map((s) => { const col = colorAct(s.id), x = X(N), y = s.y, d = s.v.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""); return `<g class="corredor${carreraSel && carreraSel !== s.id ? " apagado" : ""}" data-corredor="${s.id}"><path class="estela" pathLength="1" d="${d}" stroke="url(#ca-${s.id})"/><g class="cabeza"><circle cx="${x}" cy="${y.toFixed(1)}" r="13" fill="${col}" opacity=".22"/><circle cx="${x}" cy="${y.toFixed(1)}" r="5.5" fill="${col}"/><circle cx="${x}" cy="${y.toFixed(1)}" r="2.3" fill="#fff"/><text x="${x + 17}" y="${(s.ty - 1).toFixed(1)}" class="nom">${esc(s.n)}</text><text x="${x + 17}" y="${(s.ty + 15).toFixed(1)}" class="val ${claseSigno(s.v[N])}">${signo(s.v[N], pct)}</text></g><rect x="${x - 6}" y="${(s.ty - 17).toFixed(1)}" width="${der}" height="36" fill="transparent"/></g>`; }).join("")}</svg>`;
+    ${orden.slice().reverse().map((s) => { const col = colorAct(s.id), x = X(N), y = s.y, d = s.v.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""); return `<g class="corredor${carreraSel && carreraSel !== s.id ? " apagado" : ""}" data-corredor="${s.id}"><path class="estela" pathLength="1" d="${d}" stroke="url(#ca-${s.id})"/><g class="cabeza"><circle cx="${x}" cy="${y.toFixed(1)}" r="13" fill="${col}" opacity=".22"/><circle cx="${x}" cy="${y.toFixed(1)}" r="5.5" fill="${col}"/><circle cx="${x}" cy="${y.toFixed(1)}" r="2.3" fill="#fff"/><text x="${x + 17}" y="${(s.ty - 1).toFixed(1)}" class="nom">${esc(s.n)}</text><text x="${x + 17}" y="${(s.ty + 15).toFixed(1)}" class="val ${claseSigno(s.v[N])}" data-val="${s.id}">${signo(s.v[N], fmt)}</text></g><rect x="${x - 6}" y="${(s.ty - 17).toFixed(1)}" width="${der}" height="36" fill="transparent"/></g>`; }).join("")}<g id="ca-dedo"></g></svg>`;
+  carreraVista = { S, N, W, X, Y, izq, der, H, fmt, fecha: (i) => sumarDias(ini, dia(i)), total: (i) => otrosG + Object.values(E).reduce((t, v) => t + v[dia(i)], 0), ini };
   const a = orden[0], b = orden[orden.length - 1], s = carreraSel && S.find((q) => q.id === carreraSel), x = s && c.filas.find((q) => q.id === s.id), gs = x && P.por[x.id].g;
-  $("#carrera-frase").innerHTML = s ? `<b>${esc(s.n)}</b> ha ido de ${eur.format(precioEn(s.id, ini) || precioDesde(s.id, ini).precio)} a ${eur.format(x.ul.precio)}. Con él ${gs < 0 ? "has perdido" : "has ganado"} <b class="${claseSigno(gs)}">${eur0.format(Math.abs(gs))}</b>.` : orden.length > 1 ? `En ${cuando} va primero <b>${esc(a.n)}</b>, ${((a.v[N] - b.v[N]) * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} puntos por delante de ${esc(b.n)}. Es el precio de cada uno, no tu dinero.` : `Precio de ${esc(a.n)} en ${cuando}.`;
+  $("#carrera-frase").innerHTML = s ? `<b>${esc(s.n)}</b> ha ido de ${eur.format(precioEn(s.id, ini) || precioDesde(s.id, ini).precio)} a ${eur.format(x.ul.precio)}. Con él ${gs < 0 ? "has perdido" : "has ganado"} <b class="${claseSigno(gs)}">${eur0.format(Math.abs(gs))}</b>.` : carreraEuros ? (a.v[N] > 0.5 ? `En ${cuando}, quien más te ha dado es <b>${esc(a.n)}</b>: <b class="pos">${signo(a.v[N], eur0)}</b>.` : `En ${cuando}, ninguno te ha dado ganancias.`) : orden.length > 1 ? `En ${cuando} va primero <b>${esc(a.n)}</b>, ${((a.v[N] - b.v[N]) * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} puntos por delante de ${esc(b.n)}. Es el precio de cada uno, no tu dinero.` : `Precio de ${esc(a.n)} en ${cuando}.`;
+}
+
+// Pasar el dedo por la gráfica: cuánto llevabas ganado ese día y cómo iba cada uno
+let caIni = null, caMueve = false, caTras = 0;
+function dedoCarrera(ev) {
+  const V = carreraVista, svg = $("#carrera svg"); if (!V || !svg) return; const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * V.W, i = Math.max(0, Math.min(V.N, Math.round((x - V.izq) / (V.W - V.izq - V.der) * V.N))), f = V.fecha(i), G = V.total(i), px = V.X(i).toFixed(1);
+  svg.classList.remove("corre"); svg.classList.add("dedo");
+  $("#ca-dedo").innerHTML = `<path d="M${px},6V${V.H - 22}" stroke="#D5D8EE" stroke-opacity=".5"/>` + V.S.map((s) => `<circle cx="${px}" cy="${V.Y(s.v[i]).toFixed(1)}" r="4.5" fill="${colorAct(s.id)}" stroke="#0A0B1A" stroke-width="1.5"/>`).join("");
+  for (const s of V.S) { const t = $(`#carrera [data-val="${s.id}"]`); t.textContent = signo(s.v[i], V.fmt); t.setAttribute("class", "val " + claseSigno(s.v[i])); }
+  $("#carrera-tit").textContent = `El ${fechaCorta(f)} ${G < -0.5 ? "ibas perdiendo" : "llevabas ganado"}`; $("#carrera-tot").textContent = signo(G, eur0); $("#carrera-tot").className = "total " + claseSigno(G); $("#carrera-pct").textContent = `desde el ${fechaCorta(V.ini)}`;
+}
+function sueltaCarrera() { if (caMueve) { caTras = Date.now(); pintarCarrera(cartera()); } caIni = null; caMueve = false; }
+document.addEventListener("pointerdown", (e) => { if (e.target.closest("#carrera")) caIni = { x: e.clientX, y: e.clientY }; });
+document.addEventListener("pointermove", (e) => {
+  if (!caIni) return; if (!caMueve) { if (Math.abs(e.clientX - caIni.x) < 6) return; caMueve = true; try { $("#carrera").setPointerCapture(e.pointerId); } catch (x) {} }
+  dedoCarrera(e);
+});
+for (const n of ["pointerup", "pointercancel"]) window.addEventListener(n, sueltaCarrera);
+
+// ------------------------------------------------------------ tus meses: lo que te dio el mercado en cada uno
+
+let mesSel = null;
+function ganMes(c, x, m) {
+  const a = sumarDias(m + "-01", -1), fin = sumarDias(mesMas(m, 1) + "-01", -1), b = fin < c.h ? fin : c.h, st = {}; let flujo = 0, v0 = 0, du = 0, hecho = false;
+  const val = (f) => { const s = st[x.id]; return s ? valorar({ [x.id]: { ...s, u: s.u > 0 ? Math.max(0, s.u + du) : 0 } }, f).valor : 0; }, abre = () => { if (hecho) return; hecho = true; if (x.real && st[x.id]) du = x.u - x.uCalc; v0 = val(a); };
+  for (const o of c.ops) { if (o.activo !== x.id) continue; if (o.fecha > b) break; if (o.fecha > a) { abre(); flujo += o.tipo === "venta" ? -o.importe : entraPor(o); } aplicar(st, o); }
+  abre(); return val(b) - v0 - flujo;
+}
+function pintarMeses(c) {
+  const el = $("#meses"), pri = c.ops.length ? c.ops[0].fecha.slice(0, 7) : null, act = c.h.slice(0, 7), ms = Array.from({ length: 12 }, (_, i) => mesMas(act, i - 11)).filter((m) => pri && m >= pri);
+  el.classList.toggle("hidden", ms.length < 2); if (ms.length < 2) return;
+  const xs = c.filas.filter((x) => !x.otro && c.ops.some((o) => o.activo === x.id)), D = ms.map((m) => { const p = xs.map((x) => [x.id, ganMes(c, x, m)]); return { m, p, g: p.reduce((t, q) => t + q[1], 0) }; });
+  if (!ms.includes(mesSel)) mesSel = act;
+  const mx = Math.max(1, ...D.map((d) => Math.abs(d.g))), hi = Math.max(0, ...D.map((d) => d.g)) / mx, lo = Math.max(0, ...D.map((d) => -d.g)) / mx, k = 96 / (hi + lo || 1), sel = D.find((d) => d.m === mesSel), buenos = D.filter((d) => d.g > 0).length, o = D.slice().sort((a, b) => b.g - a.g), mejor = o[0], peor = o[o.length - 1];
+  el.innerHTML = `<p class="ritmo-t">Ganaste en <b>${buenos} de ${ms.length} meses</b></p>
+    <div class="meses-b">${D.map((d) => { const alto = Math.max(3, Math.abs(d.g) / mx * k), top = d.g >= 0 ? hi * k - alto : hi * k; return `<button type="button" data-mes-gan="${d.m}" class="${d.m === mesSel ? "on" : ""}" aria-pressed="${d.m === mesSel}" aria-label="${esc(mesTexto(d.m))}: ${signo(d.g, eur0)}"><span style="height:102px"><i style="top:${(top + 3).toFixed(1)}px;height:${alto.toFixed(1)}px;background:var(--${d.g < 0 ? "rojo" : "verde"})"></i></span><small>${mesTexto(d.m)[0].toUpperCase()}</small></button>`; }).join("")}</div>
+    <div class="meses-d"><div class="kv fuerte"><span>${esc(mesTexto(sel.m))}${sel === mejor && sel.g > 0 ? " · tu mejor mes" : sel === peor && sel.g < 0 ? " · tu peor mes" : ""}</span><span class="${claseSigno(sel.g)}">${signo(sel.g, eur0)}</span></div>
+    ${sel.p.filter((q) => Math.abs(q[1]) >= 0.5).map(([id, g]) => `<div class="kv"><span class="con-punto"><i class="punto" style="background:${colorAct(id)}"></i>${esc(corto(id))}</span><span class="${claseSigno(g)}">${signo(g, eur0)}</span></div>`).join("")}</div>`;
 }
 
 // ------------------------------------------------------------ próxima aportación y ritmo
@@ -131,8 +190,11 @@ function pintarEstados() {
 }
 
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-carrera],[data-corredor],[data-vt-filtro],[data-revisar]"); if (!t) return; const d = t.dataset;
-  if (d.carrera) { carreraDias = Number(d.carrera); const c = cartera(); pintarActivos(c); pintarCarrera(c, true); }
+  const t = e.target.closest("[data-modo],[data-mes-gan],[data-carrera],[data-corredor],[data-vt-filtro],[data-revisar]"); if (!t) return; const d = t.dataset;
+  if (d.modo) { carreraEuros = d.modo === "euros"; try { localStorage.setItem("dinero:carrera", d.modo); } catch (x) {} pintarCarrera(cartera(), true); }
+  else if (d.mesGan) { mesSel = d.mesGan; pintarMeses(cartera()); }
+  else if (d.corredor && Date.now() - caTras < 400) return;
+  else if (d.carrera) { carreraDias = Number(d.carrera); const c = cartera(); pintarActivos(c); pintarCarrera(c, true); }
   else if (d.corredor) { carreraSel = carreraSel === d.corredor ? null : d.corredor; pintarCarrera(cartera()); }
   else if (d.vtFiltro != null) { vtFiltro = d.vtFiltro || null; if (t.classList.contains("cat-fila")) $("#c-lista-ventas").scrollIntoView({ block: "start", behavior: "smooth" }); pintarVentas(); }
   else if (d.revisar === "ventas") { vtFiltro = "_ticket"; const y = (datos.ventas || []).filter(faltaTicket).map((v) => v.fecha.slice(0, 4)).sort().pop(); if (y) vtAno = y; ir("ventas"); $("#c-lista-ventas").scrollIntoView({ block: "start" }); }
