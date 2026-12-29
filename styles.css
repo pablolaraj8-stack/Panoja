@@ -410,3 +410,67 @@ body.privado .et span, body.privado .ficha-valor, body.privado .ficha-datos b, b
 #isla-planes { background: var(--card); border-radius: 14px; padding: 4px; margin-bottom: 14px; }
 #isla-planes button { padding: 9px 0; }
 body.privado #isla-pct, body.privado #isla-sub, body.privado .isla-pie b { filter: blur(7px); }
+
+/* ---- ¿y si…?, sucesos, comparar, historias, puerto ---- */
+.cosmos canvas, .isla canvas, .puerto canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.btn-ysi { display: block; margin: 14px auto 0; padding: 11px 20px; min-height: 44px; border-radius: 999px; border: 1px solid #4A4F80; background: rgba(38,42,72,.6); color: var(--texto); font: inherit; font-size: 14.5px; font-weight: 600; }
+#b-ysi-piso { margin: 0 auto 18px; }
+.ysi { background: var(--card); border-radius: 18px; padding: 16px 18px; margin: 0 0 16px; }
+.ysi-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 16px; }
+.ysi-cab button { background: none; border: 0; color: var(--oro); font: inherit; font-size: 14.5px; min-height: 44px; padding: 0 0 0 16px; }
+.ysi label { display: block; margin-bottom: 8px; }
+.ysi label > span { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+.ysi label b { color: var(--texto); font-size: 15.5px; }
+.ysi input[type=range] { width: 100%; height: 36px; margin: 0; accent-color: var(--oro); touch-action: pan-y; }
+.ysi-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); }
+.ysi-r .rangos { margin: 0; flex: 0 1 200px; }
+.ysi-r .rangos button { min-height: 40px; }
+.ysi-res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
+.ysi-res span { display: block; font-size: 12px; color: var(--muted); }
+.ysi-res b { font-size: 15.5px; }
+.ysi-frase { margin: 8px 0 0; font-size: 15px; }
+.rotulo { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; pointer-events: none; opacity: 0; transform: scale(.85); transition: opacity .35s, transform .5s cubic-bezier(.2,1.4,.4,1); text-shadow: 0 0 14px var(--bg), 0 0 6px var(--bg); }
+.rotulo.on { opacity: 1; transform: none; }
+.etiquetas { transition: opacity .3s; }
+.cosmos:has(.rotulo.on) .etiquetas { opacity: .15; }
+.rotulo b { display: block; font-size: 34px; letter-spacing: -.03em; color: #FFE9AE; line-height: 1.15; }
+.rotulo span { font-size: 14px; }
+.ficha-pie { display: flex; justify-content: center; gap: 8px; }
+.ficha-volver { min-height: 44px; }
+.cmp-cab { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+.cmp-cab svg { width: 100%; max-width: 150px; }
+.cmp-cab select { width: 100%; min-height: 44px; font: inherit; font-size: 16px; font-weight: 600; text-align: center; text-align-last: center; color: var(--texto); background: var(--bg); border: 1px solid var(--linea); border-radius: 12px; }
+.cmp-frase { text-align: center; margin: 14px 0 6px; }
+.cmp-fila { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--linea); text-align: center; }
+.cmp-fila span { color: var(--muted); font-size: 13px; }
+.cmp-fila b { font-weight: 500; }
+.cmp-fila b.gana { font-weight: 800; }
+.invita { margin-bottom: 16px; }
+.invita button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 18px; border: 0; border-radius: 18px; background: linear-gradient(110deg, #3A2A78, #7A3F86 60%, #C9765A); color: #fff; font: inherit; text-align: left; }
+.invita i { width: 40px; height: 40px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF3C4, #E9C46A 45%, #7A4A1E); box-shadow: 0 0 0 3px #ffffff55; }
+.invita span { flex: 1; } .invita b { display: block; font-size: 16px; } .invita small { font-size: 13px; opacity: .9; } .invita em { font-style: normal; font-size: 24px; }
+dialog.historias { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: #080A17; }
+#historia { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 30%, var(--fondo), #080A17 75%); transition: background .4s; }
+.h-cont { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 80px 28px 60px; text-align: center; font-size: 18px; animation: h-entra .5s ease-out; }
+.h-cont > * { position: relative; margin: 0; } .h-cont > .h-cielo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.h-cont h2 { font-size: clamp(48px, 15vw, 72px); letter-spacing: -.04em; line-height: 1.05; margin: 0; }
+.h-cont .h-anio { font-size: clamp(90px, 30vw, 140px); background: linear-gradient(#FFF6D8, #E9C46A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.h-orb { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #E9D8FF, #8B5BD6 40%, #22123F 85%); box-shadow: 0 0 60px #8B5BD688; }
+.h-orb.sol { background: radial-gradient(circle, #FFFBE6, #FFE08A 45%, #E9963A); box-shadow: 0 0 90px #E9C46Aaa; }
+.h-cont > .h-lluvia { position: absolute; inset: 0; }
+.h-lluvia i { position: absolute; width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 14px currentColor; animation: h-cae 1.1s cubic-bezier(.3,.1,.5,1) backwards; }
+.h-barras { width: 100%; max-width: 380px; } .h-barras rect { transform-origin: 0 92px; animation: h-crece .6s ease-out backwards; }
+.h-planetas { width: 100%; max-width: 340px; } .h-planetas > div { display: flex; align-items: center; gap: 16px; text-align: left; } .h-planetas svg { width: 104px; flex: none; } .h-planetas b { display: block; } .h-planetas span { font-size: 15px; color: #D5D8EE; }
+.crece { transform-origin: 65px 65px; animation: h-planeta 1.3s cubic-bezier(.2,.8,.2,1) backwards; }
+.h-nave { font-size: 76px; animation: h-despega 1.2s cubic-bezier(.2,.8,.2,1); }
+#hist-barras { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 4px; }
+#hist-barras i { flex: 1; height: 3px; border-radius: 3px; background: #ffffff44; overflow: hidden; } #hist-barras b { display: block; height: 100%; width: 0; background: #fff; }
+.h-lado { position: absolute; top: 0; bottom: 0; background: none; border: 0; } .h-lado.izq { left: 0; width: 35%; } .h-lado.der { right: 0; width: 65%; }
+.h-x { position: absolute; top: calc(18px + env(safe-area-inset-top)); right: 8px; width: 48px; height: 48px; color: #fff; }
+@keyframes h-entra { from { opacity: 0; transform: translateY(16px); } } @keyframes h-cae { from { transform: translateY(-90vh); opacity: 0; } } @keyframes h-crece { from { transform: scaleY(0); } } @keyframes h-planeta { from { transform: scale(var(--de)); } } @keyframes h-despega { from { transform: translateY(60vh); } }
+.puerto { position: relative; height: clamp(380px, 54vh, 460px); height: clamp(380px, 54svh, 460px); margin: -46px -16px 0; overflow: hidden; }
+.puerto canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.puerto-pie { text-align: center; font-size: 14px; color: var(--muted); min-height: 44px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+.puerto-pie button { background: none; border: 0; color: var(--texto); font: inherit; min-height: 44px; }
+body.privado .rotulo b, body.privado .ysi-res b, body.privado .ysi-frase, body.privado #ysi-nota, body.privado #ysi-mes, body.privado #ysi-piso-mes-t, body.privado .cmp-fila b, body.privado #puerto-tot, body.privado .puerto-pie button, body.privado .h-cont h2:not(.h-anio), body.privado .h-planetas span { filter: blur(7px); }
+@media (prefers-reduced-motion: reduce) { .h-cont, .h-cont *, .rotulo { animation: none !important; transition: none !important; } }

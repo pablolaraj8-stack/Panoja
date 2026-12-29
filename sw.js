@@ -1,6 +1,6 @@
 // Service worker: la app funciona sin conexión con los últimos precios descargados.
-const CACHE = "panoja-v41";
-const APP = ["./", "index.html", "styles.css", "nucleo.js", "cosmos.js", "isla.js", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
+const CACHE = "panoja-v42";
+const APP = ["./", "index.html", "styles.css", "nucleo.js", "cosmos.js", "isla.js", "puerto.js", "vivo.js", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));

@@ -367,6 +367,7 @@ function pintarCabecera(c) {
   const cambio = c.filas.reduce((t, x) => t + x.cambio, 0);
   const partes = [];
   if (c.coste) partes.push(`Último cierre <span class="${claseSigno(cambio)}">${signo(cambio)}</span>`);
+  { const f = faltaHito(total(c)); if (f) partes.push(f); }
   $("#dia").innerHTML = partes.join(" · ");
 }
 function pintarResumen(c) {
@@ -554,8 +555,9 @@ function proximaAportacion() {
   return { dias, texto: `+${eur0.format(mejor.t)}`, cuando: dias === 1 ? "mañana" : `en ${dias} días` };
 }
 function pintarCosmos(c) {
-  if (!cosmosListo) { cosmosListo = true; Cosmos.iniciar($("#cosmos"), enfocarPlaneta); }
-  Cosmos.datos(planetasDe(c), proximaAportacion());
+  if (!cosmosListo) { cosmosListo = true; Cosmos.iniciar($("#cosmos"), enfocarPlaneta); Cosmos.gestos(abrirComparar, verCometa); }
+  if (futuro) pintarFuturo(); else if (!viajando) Cosmos.datos(planetasDe(c), proximaAportacion());
+  pintarInvitacion(c);
   if (cosmosFoco) pintarFicha(c);
 }
 function enfocarPlaneta(id) {
@@ -577,7 +579,7 @@ function pintarFicha(c) {
   else if (liquidezComun()) ds.push(dato("Ahorro en común", eur0.format(liquidezComun())));
   const ex = EXPLICA && EXPLICA.activos && Date.now() - Date.parse(EXPLICA.generado) < 5 * 864e5 && EXPLICA.activos[p.id];
   $("#ficha").innerHTML = `<div class="ficha-cab"><button type="button" data-planeta="-1" aria-label="Anterior">‹</button><div><h2>${esc(p.nombre)}</h2><div class="ficha-valor">${eur.format(p.valor)}</div></div><button type="button" data-planeta="1" aria-label="Siguiente">›</button></div>
-    <div class="ficha-datos">${ds.join("")}</div>${ex && ex.por_que ? `<p>${esc(ex.por_que)}</p>` : ""}<button type="button" class="ficha-volver" data-planeta="0">Volver al cosmos</button>`;
+    <div class="ficha-datos">${ds.join("")}</div>${ex && ex.por_que ? `<p>${esc(ex.por_que)}</p>` : ""}<div class="ficha-pie"><button type="button" class="ficha-volver" data-comparar>Comparar</button><button type="button" class="ficha-volver" data-planeta="0">Volver al cosmos</button></div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-planeta]"); if (!b) return;
@@ -587,6 +589,7 @@ document.addEventListener("click", (e) => {
 // Viaje en el tiempo: al arrastrar por el gráfico, el cosmos enseña lo que tenías ese día
 let viajeF = null;
 function viajar(f) {
+  if (futuro) return;
   if (f && f >= hoy()) f = null;
   if (f === viajeF) return;
   viajeF = f;
@@ -672,7 +675,9 @@ function ir(v) {
   $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.ir === v));
   window.scrollTo(0, 0);
   if (v !== "resumen" && cosmosFoco) enfocarPlaneta(null);
-  if (v === "resumen") pintar(); // el gráfico necesita el ancho visible
+  if (v !== "resumen" && futuro) abrirFuturo(false);
+  if (v !== "piso" && pisoFut) abrirPisoFuturo(false);
+  if (v === "resumen") { pintar(); if (sucesosListos) revisarSucesos(); } // el gráfico necesita el ancho visible
   if (v === "piso") { pintarPiso(cartera()); Isla.reiniciar(); }
   if (v === "ventas") pintarVentas();
 }
@@ -1228,9 +1233,12 @@ function pintarIsla(c, E, mejor, pp) {
     lago: ["Lago · Liquidez", eur0.format(liq), "más ancho cuanto más tienes"], cofre: ["Cofre · Cartas", eur0.format(cartas), "valor en 9Bolsillos"],
   };
   otros.forEach((x) => { islaTxt[x.id] = [`Faro · ${x.nombre}`, eur0.format(x.valor), ""]; });
-  islaTxt._ = pc <= -0.005 ? `Llueve: tus inversiones bajaron un ${pct.format(-pc)} en el último cierre` : pc >= 0.005 ? `Hay aurora: tus inversiones subieron un ${pct.format(pc)} en el último cierre` : "Noche tranquila: tus inversiones casi no se movieron";
+  const mo = Isla.momento(), rato = { noche: "Noche tranquila", amanecer: "Amanece tranquilo", dia: "Día tranquilo", atardecer: "Atardece tranquilo" }[mo.fase];
+  islaTxt._ = pc <= -0.005 ? `${mo.est === "invierno" ? "Nieva" : "Llueve"}: tus inversiones bajaron un ${pct.format(-pc)}` : pc >= 0.005 ? `Hay ${mo.fase === "dia" ? "arcoíris" : "aurora"}: tus inversiones subieron un ${pct.format(pc)}` : `${rato}: tus inversiones casi no se movieron`;
   Isla.datos({ p, valores: { bosque: msci, volcan: v("btc"), cristal: v("emergentes"), lago: liq, cofre: cartas }, arboles, otros: otros.map((x) => x.id), cambio: pc });
+  pisoAhora = { ahorro: pp.ahorro, mes: Math.round(pp.ahorroMes || 0), meta: e.aportar };
   elegirIsla(islaTxt[islaSel] ? islaSel : null);
+  if (pisoFut) pintarPisoFuturo();
 }
 function elegirIsla(id) {
   islaSel = id; Isla.elegir(id);
@@ -1599,6 +1607,7 @@ function pintarAno(c, s) {
        <div class="kv"><span>El mercado te ha dado</span><span class="${claseSigno(d.mercado)}">${signo(d.mercado, eur0)}</span></div>
        <div class="kv"><span>${d.actual ? "Inversiones hoy" : "Inversiones a fin de año"}</span><span>${eur0.format(d.valor)}</span></div>`
     + (d.patri != null ? `<div class="kv fuerte"><span>Tu patrimonio ha crecido</span><span class="${claseSigno(d.patri)}">${signo(d.patri, eur0)}</span></div>` : "")
+    + `<button class="btn" type="button" data-historias="${anoSel}" style="margin-top:12px">Ver en historias</button>`
     + `<button class="btn btn-sec" type="button" data-copiar-ano style="margin-top:12px">Copiar resumen</button>`;
 }
 document.addEventListener("click", (e) => {
@@ -1686,6 +1695,7 @@ function pintarVentas() {
   const vendido = vs.reduce((s, v) => s + (Number(v.precio) || 0), 0), benef = cs.reduce((s, c) => s + c.gan, 0);
   const iv = impuestoVentas(vtAno);
   $("#vt-anos").innerHTML = anos.map((a) => `<button type="button" data-vt-ano="${a}" class="${a === vtAno ? "on" : ""}">${a}</button>`).join("");
+  pintarPuerto(vs, benef);
   $("#vt-kpis").innerHTML = `<div><span>${vs.length} venta${vs.length === 1 ? "" : "s"}</span><b>${eur0.format(vendido)}</b></div>
     <div><span>Beneficio</span><b class="${claseSigno(benef)}">${signo(benef, eur0)}</b></div>
     <div><span>A Hacienda</span><b class="${iv.extra > 0.5 ? "neg" : ""}">${eur0.format(Math.max(0, iv.extra))}</b></div>`;
@@ -1964,7 +1974,8 @@ async function iniciar() {
   try { EXPLICA = await getJSON("data/explicacion.json"); } catch (e) { EXPLICA = null; }
   await cargar9b();
   pintar();
-  if (NUBE && datos.nube) bajar(); else if (!datos.nube) quitarRevolut();
+  if (NUBE && datos.nube) await bajar(); else if (!datos.nube) quitarRevolut();
+  revisarSucesos();
 }
 
 iniciar();

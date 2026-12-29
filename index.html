@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="styles.css?v=41">
+<link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
 <header class="top">
@@ -39,17 +39,29 @@
         <div id="tir" class="hidden"></div>
       </div>
       <div class="etiquetas"></div>
+      <div class="rotulo" id="rotulo" role="status"></div>
       <div class="ficha" id="ficha" inert></div>
     </div>
 
-    <div class="tiempo">
+    <div class="tiempo" id="tiempo-pasado">
       <div id="grafico" class="grafico"></div>
       <div class="leyenda small"><span class="l-valor">Inversiones</span><span class="l-aport">Aportado</span><span id="l-cartas" class="l-cartas hidden" role="button">Cartas</span></div>
       <div class="rangos" id="rangos">
         <button data-r="30">1M</button><button data-r="90">3M</button><button data-r="182">6M</button><button data-r="365">1A</button><button data-r="0" class="on">Todo</button>
       </div>
-      <p class="muted small pista">El tamaño de cada planeta es proporcional a su valor. Desliza por la línea para ver otra fecha</p>
+      <p class="muted small pista">Desliza por la línea para viajar al pasado</p>
+      <button type="button" class="btn-ysi" data-ysi="cosmos">¿Y si…? Viaja al futuro</button>
     </div>
+    <form class="ysi hidden" id="ysi" onsubmit="return false">
+      <div class="ysi-cab"><b>¿Y si…?</b><button type="button" data-ysi="cosmos-no">Volver a hoy</button></div>
+      <label><span>Dentro de <b id="ysi-anos"></b></span><input type="range" name="anos" min="0" max="30" step="1"></label>
+      <label><span>Aportando <b id="ysi-mes"></b></span><input type="range" name="mes" min="0" max="1500" step="25"></label>
+      <div class="ysi-r"><span>Rentabilidad al año</span><div class="rangos" id="ysi-r"></div></div>
+      <div class="ysi-res" id="ysi-txt"></div>
+      <p class="nota" id="ysi-nota"></p>
+    </form>
+
+    <div class="invita hidden" id="c-historias"></div>
 
     <div class="card hidden" id="c-conservar">
       <h3>Cuentas de Revolut</h3>
@@ -162,6 +174,14 @@
       <div id="isla-pie" class="isla-pie" aria-live="polite"></div>
     </div>
     <div class="rangos" id="isla-planes"></div>
+    <button type="button" class="btn-ysi" id="b-ysi-piso" data-ysi="piso">¿Y si ahorro más? Adelanta la obra</button>
+    <div class="ysi hidden" id="ysi-piso">
+      <div class="ysi-cab"><b>¿Y si…?</b><button type="button" data-ysi="piso-no">Volver a hoy</button></div>
+      <label><span>Apartando <b id="ysi-piso-mes-t"></b></span><input type="range" id="ysi-piso-mes" min="0" max="1500" step="25"></label>
+      <label><span>Dentro de <b id="ysi-piso-n-t"></b></span><input type="range" id="ysi-piso-n" min="0" max="120" step="1"></label>
+      <p class="ysi-frase" id="ysi-piso-txt"></p>
+      <p class="nota">Solo suma lo que apartas, sin contar rentabilidad ni cambios de precio.</p>
+    </div>
     <details class="card plegable" id="c-pisodatos">
       <summary><h3>Tus datos</h3><span class="sum" id="sum-piso"></span></summary>
     <form id="f-piso" class="form">
@@ -199,6 +219,11 @@
 
   <!-- AJUSTES -->
   <section id="v-ventas" class="vista">
+    <div class="puerto" id="puerto">
+      <canvas aria-hidden="true"></canvas>
+      <div class="isla-cab"><div id="puerto-tit" class="muted small"></div><div id="puerto-tot" class="total"></div></div>
+    </div>
+    <div class="puerto-pie" id="puerto-pie" aria-live="polite"></div>
     <div class="card">
       <div class="rangos" id="vt-anos"></div>
       <div class="g-kpis" id="vt-kpis"></div>
@@ -223,6 +248,7 @@
   </section>
 
   <section id="v-ajustes" class="vista">
+    <div class="card"><label class="check" style="margin:0"><input type="checkbox" id="i-inclinar"> <span>Mover el cosmos al inclinar el móvil<br><span class="muted small">Tu iPhone te pedirá permiso para usar el movimiento</span></span></label></div>
     <details class="card plegable">
       <summary><h3>Posición actual / inicial</h3></summary>
       <form id="f-inicial" class="form">
@@ -459,6 +485,19 @@
     </form>
 </dialog>
 
+<dialog id="d-comparar" class="hoja">
+  <div class="hoja-cab"><h3>Cara a cara</h3><button type="button" class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div id="comparar"></div>
+</dialog>
+
+<dialog id="d-historias" class="historias" aria-label="Tu año en historias">
+  <div id="historia" aria-live="polite"></div>
+  <div id="hist-barras" aria-hidden="true"></div>
+  <button type="button" class="h-lado izq" data-hist="-1" aria-label="Anterior"></button>
+  <button type="button" class="h-lado der" data-hist="1" aria-label="Siguiente"></button>
+  <button type="button" class="x h-x" data-cerrar aria-label="Cerrar">✕</button>
+</dialog>
+
 <dialog id="d-ajustar">
   <form method="dialog" class="form" id="f-ajustar">
     <h3>Ajustar compra del plan</h3>
@@ -477,9 +516,11 @@
   </form>
 </dialog>
 
-<script src="nucleo.js?v=41"></script>
-<script src="cosmos.js?v=41"></script>
-<script src="isla.js?v=41"></script>
-<script src="app.js?v=41"></script>
+<script src="nucleo.js?v=42"></script>
+<script src="cosmos.js?v=42"></script>
+<script src="isla.js?v=42"></script>
+<script src="puerto.js?v=42"></script>
+<script src="vivo.js?v=42"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>

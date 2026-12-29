@@ -17,6 +17,19 @@ const Isla = (() => {
   const linea = (a, b, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
   function brillo(c, x, y, r, rgba, a) { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgba},${a})`); q.addColorStop(1, `rgba(${rgba},0)`); c.fillStyle = q; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
 
+  // ---- hora y estación (horas de sol aproximadas de Madrid, mes a mes)
+  const SOL = [[8.6, 18.1], [8.2, 18.7], [7.5, 19.3], [7.6, 20.8], [6.9, 21.3], [6.7, 21.8], [6.9, 21.8], [7.4, 21.2], [7.9, 20.4], [8.4, 19.5], [8.0, 17.9], [8.5, 17.8]];
+  let ahora = null; // para probar otra hora o estación
+  function momento() {
+    const d = ahora || new Date(), h = d.getHours() + d.getMinutes() / 60, m = d.getMonth(), [sale, pone] = SOL[m];
+    const fase = h < sale - 0.7 || h > pone + 0.7 ? "noche" : h < sale + 0.7 ? "amanecer" : h > pone - 0.7 ? "atardecer" : "dia";
+    return { fase, est: m === 11 || m < 2 ? "invierno" : m < 5 ? "primavera" : m < 8 ? "verano" : "otono", arco: fase === "noche" ? ((h - pone + 24) % 24) / ((sale - pone + 24) % 24) : Math.max(0, Math.min(1, (h - sale) / (pone - sale))) };
+  }
+  let M = momento();
+  const HOJA = { invierno: [["#5E9C97", "#2F6470"], ["#6FA8A0", "#3A6F78"]], primavera: [["#4DB383", "#2A7558"], ["#F2A7C8", "#B96B92"]], verano: [["#3FA57C", "#256B55"], ["#5DB86A", "#33794A"]], otono: [["#D98A3D", "#9A5526"], ["#C65B3A", "#8A3828"]] };
+  const HIERBA = { invierno: "#C9DCEB", primavera: "#49A677", verano: "#3C9270", otono: "#8C8A4A" };
+  const CIELO = { amanecer: ["8,10,23", "74,58,120", "214,120,110"], dia: ["8,10,23", "28,70,128", "70,134,190"], atardecer: ["8,10,23", "82,48,112", "226,112,70"] };
+
   // ---- terreno
   const dist = (i, j) => { const x = (i + 0.5 - N / 2) / (N / 2), y = (j + 0.5 - N / 2) / (N / 2); return Math.pow(Math.pow(Math.abs(x), 2.6) + Math.pow(Math.abs(y), 2.6), 1 / 2.6) + (azar(i, j) - 0.5) * 0.12; };
   const hay = (i, j) => i >= 0 && j >= 0 && i < N && j < N && dist(i, j) < 1.03;
@@ -33,7 +46,7 @@ const Isla = (() => {
       // roca: más oscura hacia abajo
       const capasR = [[z, -0.42, "#6B4A3F"], [-0.42, -1.1, "#4E3A4C"], [-1.1, -hondo * 0.6, "#3D3558"], [-hondo * 0.6, -hondo, "#2C2947"]];
       for (const [a, b, c] of capasR) if (b < a) { caraY(j + 1, i, i + 1, b, a, col(c, 0.62 * k)); caraX(i + 1, j, j + 1, b, a, col(c, 0.86 * k)); }
-      if (w) techo(i, i + 1, j, j + 1, z, col("#4E8FCB", 0.86 + azar(i, j) * 0.14)); else { caraY(j + 1, i, i + 1, -0.16, 0, col("#2F7A5C", 0.62 * k)); caraX(i + 1, j, j + 1, -0.16, 0, col("#2F7A5C", 0.85 * k)); techo(i, i + 1, j, j + 1, 0, col(enObra(i, j) ? "#7C6A5C" : "#3C9270", k)); }
+      if (w) techo(i, i + 1, j, j + 1, z, col("#4E8FCB", 0.86 + azar(i, j) * 0.14)); else { caraY(j + 1, i, i + 1, -0.16, 0, col(M.est === "invierno" ? "#A9C2D8" : "#2F7A5C", 0.62 * k)); caraX(i + 1, j, j + 1, -0.16, 0, col(M.est === "invierno" ? "#A9C2D8" : "#2F7A5C", 0.85 * k)); techo(i, i + 1, j, j + 1, 0, col(enObra(i, j) ? "#7C6A5C" : HIERBA[M.est], k)); }
       if (w) { // orilla de atrás
         if (hay(i, j - 1) && !agua.has(i + "," + (j - 1))) caraY(j, i, i + 1, z, 0, col("#6B4A3F", 0.7)); if (hay(i - 1, j) && !agua.has(i - 1 + "," + j)) caraX(i, j, j + 1, z, 0, col("#6B4A3F", 0.9));
       }
@@ -42,8 +55,9 @@ const Isla = (() => {
   function arbol(x, y, t, s) {
     const [a, b] = P(x, y), h = u * (1.25 + t * 0.55) * s, w = u * 0.46 * s; g.fillStyle = "rgba(8,14,30,.3)"; g.beginPath(); g.ellipse(a, b, w * 0.95, w * 0.42, 0, 0, TAU); g.fill();
     g.fillStyle = "#5A4038"; g.fillRect(a - u * 0.06, b - h * 0.2, u * 0.12, h * 0.2);
-    const oro = t > 0.82 ? ["#D9B45A", "#A98439"] : ["#3FA57C", "#256B55"];
-    for (const [z0, z1, k] of [[0.12, 0.58, 1], [0.36, 0.8, 0.78], [0.6, 1, 0.54]]) { poli([[a, b - h * z1], [a + w * k, b - h * z0], [a, b - h * z0 + w * 0.22 * k]], oro[0]); poli([[a, b - h * z1], [a - w * k, b - h * z0], [a, b - h * z0 + w * 0.22 * k]], oro[1]); }
+    const oro = t > 0.86 ? ["#E3BC5C", "#A98439"] : HOJA[M.est][t > 0.5 ? 1 : 0];
+    for (const [z0, z1, k] of [[0.12, 0.58, 1], [0.36, 0.8, 0.78], [0.6, 1, 0.54]]) { poli([[a, b - h * z1], [a + w * k, b - h * z0], [a, b - h * z0 + w * 0.22 * k]], oro[0]); poli([[a, b - h * z1], [a - w * k, b - h * z0], [a, b - h * z0 + w * 0.22 * k]], oro[1]);
+      if (M.est === "invierno") { const y = b - h * z1, v = w * k * 0.52, q = h * (z1 - z0) * 0.5; poli([[a, y], [a + v, y + q], [a + v * 0.3, y + q * 0.82], [a, y + q * 1.15]], "#F4FAFF"); poli([[a, y], [a - v, y + q], [a - v * 0.3, y + q * 0.82], [a, y + q * 1.15]], "#BFD3E6"); } }
   }
   function volcan(q) {
     const [a, b] = P(1.75, 5.9), h = u * (0.6 + 3.8 * q), R = u * (0.75 + 1.35 * q), r = u * (0.24 + 0.32 * q), n = 11;
@@ -72,8 +86,8 @@ const Isla = (() => {
     caraY(y1, x0, x1, z, z + PL - m, "#7C7AA6"); caraX(x1, y0, y1, z, z + PL - m, "#C4BEDA");
     for (let k = 0; k < 3; k++) {
       const a = (k + 0.24) / 3, b = (k + 0.78) / 3, lx = x1 - x0, ly = y1 - y0;
-      const l1 = viva && azar(n, k + 3) > 0.35, l2 = viva && azar(k + 5, n) > 0.3, puerta = n === 0 && k === 1;
-      caraY(y1, x0 + a * lx, x0 + b * lx, z + 0.28, z + 0.86, l1 ? "#F2C66B" : "#2A2C50"); caraX(x1, y0 + a * ly, y0 + b * ly, z + (puerta ? 0 : 0.28), z + 0.86, puerta ? "#8A5636" : l2 ? "#FFDF94" : "#363963");
+      const luz = M.fase !== "dia", l1 = viva && luz && azar(n, k + 3) > 0.35, l2 = viva && luz && azar(k + 5, n) > 0.3, puerta = n === 0 && k === 1;
+      caraY(y1, x0 + a * lx, x0 + b * lx, z + 0.28, z + 0.86, l1 ? "#F2C66B" : luz ? "#2A2C50" : "#4C6C9C"); caraX(x1, y0 + a * ly, y0 + b * ly, z + (puerta ? 0 : 0.28), z + 0.86, puerta ? "#8A5636" : l2 ? "#FFDF94" : luz ? "#363963" : "#86B4DC");
       if (!puerta) caraX(x1 + 0.05, y0 + a * ly - 0.04, y0 + b * ly + 0.04, z + 0.2, z + 0.29, "#E8E3F4");
     }
     bloque(x0 - 0.07, x1 + 0.07, y0 - 0.07, y1 + 0.07, z + PL - m, z + PL, "#E3DEF0");
@@ -101,7 +115,7 @@ const Isla = (() => {
   }
 
   function construir() {
-    if (!E || !W) return;
+    if (!E || !W) return; M = momento();
     base = document.createElement("canvas"); base.width = W * dpr; base.height = H * dpr; g = base.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); zonas = [];
     const v = E.valores, mayor = Math.max(1, ...Object.values(v)), q = (k) => Math.sqrt((v[k] || 0) / mayor);
     const nAgua = v.lago > 0.5 ? Math.round(2 + 12 * q("lago")) : 0, agua = new Set(cerca(5.4, 8.6, (i, j) => !enObra(i, j) && !(i >= 7 && j >= 7)).slice(0, nAgua).map(([i, j]) => i + "," + j)); E.agua = [...agua].map((s) => s.split(",").map(Number));
@@ -125,8 +139,16 @@ const Isla = (() => {
     const bob = Math.sin(t * 0.9) * 4;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
     const llueve = E.cambio <= -0.005, fuerte = E.cambio <= -0.015, sol = E.cambio >= 0.005;
-    for (const [x, y, z] of estrellas) { cx.globalAlpha = (llueve ? 0.35 : 1) * (0.25 + z * 0.6) * Math.min(1, y * 8, (1 - y) * 8) * (0.75 + 0.25 * Math.sin(t * (0.5 + z) + x * 40)); cx.fillStyle = z > 0.8 ? "#FFE3A3" : "#fff"; cx.beginPath(); cx.arc(x * W, y * H, 0.4 + z * 0.9, 0, TAU); cx.fill(); } cx.globalAlpha = 1;
-    if (sol) { const y = oy - u * 1.2; for (let k = 0; k < 3; k++) { const q = cx.createLinearGradient(0, y - 90, 0, y + 110); q.addColorStop(0, "rgba(76,195,138,0)"); q.addColorStop(0.42, ["rgba(76,195,138,.13)", "rgba(91,192,190,.1)", "rgba(179,136,235,.1)"][k]); q.addColorStop(1, "rgba(76,195,138,0)"); cx.fillStyle = q; cx.beginPath(); cx.moveTo(0, y + 110); for (let x = 0; x <= W + 12; x += 12) cx.lineTo(x, y - 60 + k * 14 + Math.sin(x * 0.014 + t * 0.35 + k * 1.7) * 22); cx.lineTo(W + 12, y + 110); cx.fill(); } }
+    if (ms - (cuadro.rev || 0) > 60000) { cuadro.rev = ms; const n = momento(); if (n.fase !== M.fase || n.est !== M.est) construir(); else M = n; }
+    if (CIELO[M.fase]) { const [a, b, c] = CIELO[M.fase], q = cx.createLinearGradient(0, 0, 0, H); q.addColorStop(0, `rgb(${a})`); q.addColorStop(0.3, `rgba(${b},.75)`); q.addColorStop(0.55, `rgba(${c},${llueve ? 0.35 : 0.62})`); q.addColorStop(0.8, `rgba(${b},.35)`); q.addColorStop(1, `rgba(${a},1)`); cx.fillStyle = q; cx.fillRect(0, 0, W, H); }
+    { // sol o luna, según la hora
+      const x = W * (0.1 + 0.8 * M.arco), y = oy - u * (1.2 + 4.2 * Math.sin(M.arco * Math.PI)), noche = M.fase === "noche", r = noche ? u * 0.75 : u * 0.95; cx.globalAlpha = llueve ? 0.35 : 1;
+      brillo(cx, x, y, r * 4.5, noche ? "190,205,255" : M.fase === "dia" ? "255,236,170" : "255,150,90", noche ? 0.28 : 0.55); cx.fillStyle = noche ? "#E8ECFA" : M.fase === "dia" ? "#FFF3C4" : "#FFC08A"; cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fill();
+      if (noche) { cx.fillStyle = "rgba(150,160,200,.35)"; for (const [a, b, c] of [[-0.3, -0.2, 0.2], [0.25, 0.3, 0.26], [0.3, -0.35, 0.13]]) { cx.beginPath(); cx.arc(x + a * r, y + b * r, c * r, 0, TAU); cx.fill(); } } cx.globalAlpha = 1;
+    }
+    for (const [x, y, z] of M.fase === "dia" ? [] : estrellas) { cx.globalAlpha = (llueve ? 0.35 : 1) * (0.25 + z * 0.6) * Math.min(1, y * 8, (1 - y) * 8) * (0.75 + 0.25 * Math.sin(t * (0.5 + z) + x * 40)); cx.fillStyle = z > 0.8 ? "#FFE3A3" : "#fff"; cx.beginPath(); cx.arc(x * W, y * H, 0.4 + z * 0.9, 0, TAU); cx.fill(); } cx.globalAlpha = 1;
+    if (sol && M.fase === "dia") { cx.lineWidth = 5; ["242,118,107", "247,170,90", "240,215,120", "100,200,140", "100,160,230", "170,130,230"].forEach((c, k) => { cx.strokeStyle = `rgba(${c},.3)`; cx.beginPath(); cx.arc(W / 2, oy + u * 5, u * 10.4 - k * 5, Math.PI * 1.04, Math.PI * 1.96); cx.stroke(); }); }
+    else if (sol) { const y = oy - u * 1.2; for (let k = 0; k < 3; k++) { const q = cx.createLinearGradient(0, y - 90, 0, y + 110); q.addColorStop(0, "rgba(76,195,138,0)"); q.addColorStop(0.42, ["rgba(76,195,138,.13)", "rgba(91,192,190,.1)", "rgba(179,136,235,.1)"][k]); q.addColorStop(1, "rgba(76,195,138,0)"); cx.fillStyle = q; cx.beginPath(); cx.moveTo(0, y + 110); for (let x = 0; x <= W + 12; x += 12) cx.lineTo(x, y - 60 + k * 14 + Math.sin(x * 0.014 + t * 0.35 + k * 1.7) * 22); cx.lineTo(W + 12, y + 110); cx.fill(); } }
     brillo(cx, ox, oy + u * 7, u * 12, "110,120,220", 0.13);
     cx.save(); cx.translate(0, bob); if (base) cx.drawImage(base, 0, 0, W, H);
     // agua, lava, cristales, luces
@@ -138,7 +160,8 @@ const Isla = (() => {
     cx.restore();
     if (llueve) {
       for (let k = 0; k < 5; k++) { const x = W * (0.12 + k * 0.19) + Math.sin(t * 0.2 + k) * 12, y = oy - u * 3.4 + azar(k, 8) * 26; for (let m = 0; m < 4; m++) brillo(cx, x + (m - 1.5) * 17, y + Math.abs(m - 1.5) * 4, 25, "92,98,140", fuerte ? 0.62 : 0.42); }
-      if (!quieto) { cx.strokeStyle = "rgba(170,195,240,.42)"; cx.lineWidth = 1; cx.beginPath(); for (let k = 0; k < (fuerte ? 90 : 45); k++) { const a = azar(k, 5), q = (t * (0.9 + a * 0.4) + azar(k, 6)) % 1, x = W * (0.04 + 0.92 * azar(k, 7)), y = oy - u * 2.4 + q * u * 11.5; cx.moveTo(x, y); cx.lineTo(x - 2, y + 8); } cx.stroke(); }
+      if (!quieto && M.est === "invierno") { cx.fillStyle = "rgba(240,247,255,.85)"; for (let k = 0; k < (fuerte ? 110 : 60); k++) { const q = (t * (0.13 + azar(k, 5) * 0.09) + azar(k, 6)) % 1; cx.beginPath(); cx.arc(W * (0.03 + 0.94 * azar(k, 7)) + Math.sin(t + k) * 7, oy - u * 2.4 + q * u * 12, 0.9 + azar(k, 9) * 1.3, 0, TAU); cx.fill(); } }
+      else if (!quieto) { cx.strokeStyle = "rgba(170,195,240,.42)"; cx.lineWidth = 1; cx.beginPath(); for (let k = 0; k < (fuerte ? 90 : 45); k++) { const a = azar(k, 5), q = (t * (0.9 + a * 0.4) + azar(k, 6)) % 1, x = W * (0.04 + 0.92 * azar(k, 7)), y = oy - u * 2.4 + q * u * 11.5; cx.moveTo(x, y); cx.lineTo(x - 2, y + 8); } cx.stroke(); }
     }
     if (p0 >= 1 && !quieto) for (let k = 0; k < 4; k++) { const q = (t * 0.32 + k * 0.27) % 1, c = Math.floor(t * 0.32 + k * 0.27), x = W * (0.18 + 0.64 * azar(k, c)), y = oy - u * (2.5 + 2.5 * azar(c, k)); cx.fillStyle = ["#FFE3A3", "#B388EB", "#7FD1A8", "#8FB8E8"][(k + c) % 4]; cx.globalAlpha = Math.max(0, 1 - q); for (let m = 0; m < 14; m++) { const a = m / 14 * TAU; cx.beginPath(); cx.arc(x + Math.cos(a) * q * 34, y + Math.sin(a) * q * 34 + q * q * 14, 1.6, 0, TAU); cx.fill(); } cx.globalAlpha = 1; }
     raf = requestAnimationFrame(cuadro);
@@ -156,6 +179,7 @@ const Isla = (() => {
   }
   let firma = "";
   return {
+    momento: () => (M = momento()), simular: (d) => { ahora = d; construir(); mover(); },
     iniciar, elegir: (id) => { elegido = id; mover(); }, reiniciar: () => { p0 = 0; construir(); mover(); },
     // { p: 0–1, valores: { bosque, volcan, cristal, lago, cofre }, arboles, otros: [ids], cambio }
     datos: (d) => { const f = JSON.stringify([d.valores, d.arboles, d.otros]); E = { ...(E || {}), ...d }; if (f !== firma) { firma = f; construir(); } mover(); },

@@ -6,6 +6,7 @@ const Cosmos = (() => {
   const TW = 512, TH = 256, TAU = Math.PI * 2;
   let cv, cx, caja, etiquetas, W = 0, H = 0, dpr = 1;
   let planetas = [], cometa = null, foco = null, alTocar = () => {};
+  let alComparar = () => {}, alCometa = () => {}, llevo = null, pellizco = null, escala = 0, fx = [], incl = { x: 0, y: 0, tx: 0, ty: 0 };
   let enViaje = false, giro = 0.6, vel = 0, arr = null, visible = true, raf = 0, antes = 0;
   const cam = { x: 0, y: 0, z: 1 };
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -135,7 +136,7 @@ const Cosmos = (() => {
   function fondo(t) {
     for (const e of estrellas) {
       const f = 0.05 + e.p * 0.16; // paralaje
-      const x = (((e.x * W - cam.x * f - giro * 40 * f) % W) + W) % W, y = (((e.y * H - cam.y * f) % H) + H) % H;
+      const x = (((e.x * W - cam.x * f - giro * 40 * f - incl.x * 90 * f) % W) + W) % W, y = (((e.y * H - cam.y * f - incl.y * 90 * f) % H) + H) % H;
       const borde = Math.min(1, y / 50, (H - y) / 60), tit = quieto ? 1 : 0.7 + 0.3 * Math.sin(t * (0.6 + e.p) + e.x * 40);
       cx.globalAlpha = Math.max(0, borde) * tit * (0.25 + e.p * 0.65); cx.fillStyle = e.p > 0.85 ? "#FFE3A3" : e.p > 0.6 ? "#BFD4FF" : "#FFFFFF";
       cx.beginPath(); cx.arc(x, y, 0.45 + e.p * 0.95, 0, TAU); cx.fill();
@@ -152,20 +153,23 @@ const Cosmos = (() => {
     const dt = Math.min(0.05, (ms - antes) / 1000 || 0.016); antes = ms; const t = ms / 1000;
     const k = quieto ? 1 : 1 - Math.exp(-dt * 5);
     if (!arr) { vel *= Math.exp(-dt * 2.2); if (!foco && !quieto) giro += (0.035 + vel) * dt; }
-    const vivos = planetas.filter((p) => p.v > 0.001 || p.meta > 0), mayor = Math.max(1, ...planetas.map((p) => p.tope));
+    const vivos = planetas.filter((p) => p.v > 0.001 || p.meta > 0), hoyMayor = Math.max(1, ...planetas.map((p) => p.tope)), quiere = Math.max(hoyMayor, Math.max(0, ...planetas.map((p) => p.meta)) / 1.5);
+    escala = escala ? escala + (quiere - escala) * k : quiere; const mayor = escala; incl.x += (incl.tx - incl.x) * k; incl.y += (incl.ty - incl.y) * k;
     const n = planetas.length, a0 = Math.min(74, W * 0.19), a1 = Math.min(W / 2 - 50, H * 0.275);
     planetas.forEach((p, i) => {
       if (p.tex) p.v += (p.meta - p.v) * k; // no aparece hasta tener su superficie
       const pa = n > 1 ? a0 + (a1 - a0) * (i / (n - 1)) : (a0 + a1) / 2; let pd = i * (TAU / Math.max(n, 1)) * (n > 3 ? 2 : 1) + (n > 3 && n % 2 === 0 ? (i >= n / 2 ? TAU / n : 0) : 0);
       if (p.a == null) { p.a = pa; p.d = pd; }
       pd = p.d + ((((pd - p.d) % TAU) + TAU * 1.5) % TAU) - Math.PI; p.a += (pa - p.a) * k * 0.4; p.d += (pd - p.d) * k * 0.4; p.th = giro + p.d;
-      [p.x, p.y] = orbita(p.a, p.th); p.prof = Math.sin(p.th);
+      [p.x, p.y] = orbita(p.a, p.th); p.prof = Math.sin(p.th); p.x += incl.x * (8 + 12 * p.prof); p.y += incl.y * (6 + 9 * p.prof);
+      if (llevo && llevo.p === p) { p.x = (llevo.x - W / 2) / cam.z + cam.x; p.y = (llevo.y - centroY()) / cam.z + cam.y; }
       const RM = Math.min(46, W * 0.118), rt = RM * Math.sqrt(p.tope / mayor) * dpr;
       p.nivel = rt > 58 ? 0 : rt > 26 ? 1 : 2;
-      p.r = p.v <= 0.5 || !p.tex ? 0 : Math.max(4.5 * Math.min(1, p.v / (p.tope * 0.04 + 1)), RM * Math.sqrt(p.v / mayor)) * (1 + 0.05 * p.prof); // el área del disco es proporcional al valor
+      p.r = p.v <= 0.5 || !p.tex ? 0 : Math.max(4.5 * Math.min(1, p.v / (p.tope * 0.04 + 1)), RM * Math.sqrt(p.v / mayor)) * (1 + 0.05 * p.prof) * (1 + 0.3 * (p.pulso || 0)) * (llevo && llevo.p === p ? 1.15 : 1); p.pulso = Math.max(0, (p.pulso || 0) - dt * 1.4); // el área del disco es proporcional al valor
     });
     const pf = foco && porId.get(foco), obj = pf ? { x: pf.x, y: pf.y + H * 0.29 / Math.max(1, 86 / Math.max(pf.r, 8)), z: 86 / Math.max(pf.r, 8) } : { x: 0, y: 0, z: 1 };
-    for (const q of ["x", "y", "z"]) cam[q] += (obj[q] - cam[q]) * (quieto ? 1 : 1 - Math.exp(-dt * 4.2));
+    if (pellizco) { const o = pellizco.p, zf = 86 / Math.max(o.r, 8), z = Math.max(1, Math.min(zf, pellizco.z)), f = zf > 1 ? (z - 1) / (zf - 1) : 0; pellizco.f = f; obj.z = z; obj.x = o.x * f; obj.y = (o.y + H * 0.29 / zf) * f; }
+    for (const q of ["x", "y", "z"]) cam[q] += (obj[q] - cam[q]) * (pellizco ? 0.45 : 1) * (quieto ? 1 : 1 - Math.exp(-dt * 4.2));
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); fondo(t);
     const lejos = Math.max(0, 1 - (cam.z - 1) / 1.6);
     // órbitas
@@ -185,7 +189,7 @@ const Cosmos = (() => {
       if (!solHecho && p.y > 0) { sol(); solHecho = true; }
       const [x, y] = aPant(p.x, p.y), r = p.r * cam.z; p.sx = x; p.sy = y; p.sr = r;
       if (r < 0.5 || x < -r * 2.2 || x > W + r * 2.2 || y < -r * 2.2 || y > H + r * 2.2) continue;
-      const d = Math.hypot(p.x, p.y) || 1; cx.globalAlpha = p.id === foco ? 1 : lejos;
+      const d = Math.hypot(p.x, p.y) || 1; cx.globalAlpha = p.id === foco || (pellizco && pellizco.p === p) ? 1 : lejos;
       if (cx.globalAlpha > 0.01) esfera(p, x, y, r, [-p.x / d, -p.y / d], t);
       cx.globalAlpha = 1;
     }
@@ -193,12 +197,14 @@ const Cosmos = (() => {
     // cometa: tu próxima aportación, más cerca cuanto menos falta
     if (cometa && enViaje) cometa.el.style.opacity = 0;
     else if (cometa) {
-      const q = 1 - Math.min(30, cometa.dias) / 30, x = W * mez(0.93, 0.72, q), y = H * mez(0.24, 0.36, q); cx.globalAlpha = lejos;
+      const q = 1 - Math.min(30, cometa.dias) / 30, x = W * mez(0.93, 0.72, q), y = H * mez(0.24, 0.36, q); cometa.x = x; cometa.y = y; cx.globalAlpha = lejos;
       const g = cx.createLinearGradient(x, y, x + 62, y - 34); g.addColorStop(0, "rgba(190,215,255,.85)"); g.addColorStop(1, "rgba(190,215,255,0)");
       cx.fillStyle = g; cx.beginPath(); cx.moveTo(x - 1.5, y - 3.5); cx.lineTo(x + 62, y - 34); cx.lineTo(x + 2, y + 3.5); cx.fill();
       cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(x, y, 3.4, 0, TAU); cx.fill(); cx.globalAlpha = 1;
       const w = cometa.el.offsetWidth; cometa.el.style.transform = `translate(${Math.min(W - w - 12, x - w / 2)}px, ${y + 8}px)`; cometa.el.style.opacity = lejos;
     }
+    efectos(dt, sx, sy);
+    if (llevo) { const o = sobre(llevo.x, llevo.y, llevo.p); cx.setLineDash([4, 5]); cx.strokeStyle = "rgba(233,196,106,.9)"; cx.lineWidth = 1.6; for (const q of o ? [o, llevo.p] : [llevo.p]) { cx.beginPath(); cx.arc(q.sx, q.sy, q.sr + 7, 0, TAU); cx.stroke(); } cx.setLineDash([]); }
     for (const p of planetas) {
       const e = p.el, w = p.w || (p.w = e.offsetWidth), op = p.r < 1 ? 0 : lejos * (0.86 + 0.14 * p.prof);
       e.style.opacity = op; e.style.pointerEvents = op > 0.2 ? "" : "none";
@@ -208,6 +214,26 @@ const Cosmos = (() => {
     const falta = planetas.find((p) => !p.tex); if (falta) falta.tex = pintarTextura(falta);
     raf = requestAnimationFrame(cuadro);
   }
+  // ---- sucesos: el cometa que choca y la supernova
+  const chispas = (x, y, n, v, cs) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + (i % 3) * 0.2, k = v * (0.4 + ((i * 37) % 60) / 100); return { x, y, vx: Math.cos(a) * k, vy: Math.sin(a) * k, c: cs[i % cs.length], r: 1 + (i % 3) * 0.7 }; });
+  function efectos(dt, sx, sy) {
+    fx = fx.filter((f) => (f.t += dt) < f.dura);
+    for (const f of fx) {
+      if (f.tipo === "cometa") {
+        const p = porId.get(f.id); if (!p) { f.t = 99; continue; } if (f.t < 0) continue; const x0 = W * 1.1, y0 = H * 0.1, q = Math.min(1, f.t / f.vuelo), e = q * q;
+        if (q < 1) { const x = mez(x0, p.sx, e), y = mez(y0, p.sy, e) - Math.sin(q * Math.PI) * 24, dx = x0 - p.sx, dy = y0 - p.sy, l = Math.hypot(dx, dy) || 1, L = 90; const g = cx.createLinearGradient(x, y, x + dx / l * L, y + dy / l * L); g.addColorStop(0, "rgba(205,225,255,.95)"); g.addColorStop(1, "rgba(150,190,255,0)"); cx.strokeStyle = g; cx.lineWidth = 6; cx.lineCap = "round"; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + dx / l * L, y + dy / l * L); cx.stroke(); cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(x, y, 5, 0, TAU); cx.fill(); }
+        else { if (!f.dado) { f.dado = true; p.pulso = 1; f.ch = chispas(p.sx, p.sy, 34, 130, ["#fff", p.color, "#FFE3A3"]); if (f.alDar) f.alDar(); } const s = f.t - f.vuelo, a = Math.max(0, 1 - s / 1.1); cx.strokeStyle = `rgba(255,240,200,${a})`; cx.lineWidth = 3 * a + 0.5; cx.beginPath(); cx.arc(p.sx, p.sy, p.sr + s * 95, 0, TAU); cx.stroke(); }
+      }
+      if (f.tipo === "nova") {
+        if (!f.ch) f.ch = chispas(sx, sy, 90, 230, ["#FFF6D8", "#FFE3A3", "#E9C46A", "#B388EB", "#8FB8E8"]);
+        const q = f.t / f.dura, a = Math.pow(1 - q, 1.6), R = 30 + Math.pow(q, 0.45) * Math.hypot(W, H) * 0.8, g = cx.createRadialGradient(sx, sy, 0, sx, sy, R); g.addColorStop(0, `rgba(255,248,220,${0.95 * a})`); g.addColorStop(0.35, `rgba(240,180,90,${0.42 * a})`); g.addColorStop(0.75, `rgba(150,110,230,${0.22 * a})`); g.addColorStop(1, "rgba(80,90,200,0)"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+        for (const k of [0, 0.12]) { const s = Math.max(0, q - k); cx.strokeStyle = `rgba(255,236,180,${a * 0.8})`; cx.lineWidth = 2.5 * a + 0.4; cx.beginPath(); cx.ellipse(sx, sy, s * W * 1.1, s * W * 0.88, LADEO, 0, TAU); cx.stroke(); }
+      }
+      for (const s of f.ch || []) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.985; s.vy *= 0.985; const a = Math.max(0, 1 - (f.t - (f.vuelo || 0)) / (f.dura - (f.vuelo || 0))); cx.globalAlpha = a; cx.fillStyle = s.c; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, TAU); cx.fill(); }
+      cx.globalAlpha = 1;
+    }
+  }
+  const sobre = (x, y, menos) => planetas.filter((q) => q.r > 1 && q !== menos).map((q) => ({ q, d: Math.hypot(q.sx - x, q.sy - y) - Math.max(q.sr, 24) })).filter((o) => o.d < 0).sort((a, b) => a.d - b.d).map((o) => o.q)[0];
   function mover() { if (!raf && visible) { antes = performance.now(); raf = requestAnimationFrame(cuadro); } }
   function medir() { if (!caja || !caja.clientWidth) return; W = caja.clientWidth; H = caja.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); const w = Math.round(W * dpr), h = Math.round(H * dpr); if (cv.width === w && cv.height === h) return mover(); cv.width = w; cv.height = h; if (raf) cancelAnimationFrame(raf); antes = performance.now(); cuadro(antes); }
 
@@ -216,17 +242,38 @@ const Cosmos = (() => {
     new ResizeObserver(medir).observe(el);
     new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting && !document.hidden; mover(); }).observe(el);
     document.addEventListener("visibilitychange", () => { visible = !document.hidden && el.clientWidth > 0; mover(); });
-    let movido = 0;
-    cv.addEventListener("pointerdown", (e) => { arr = { x: e.clientX, t: performance.now() }; movido = 0; vel = 0; });
-    cv.addEventListener("pointermove", (e) => { if (!arr) return; const dx = e.clientX - arr.x, dt = Math.max(1, performance.now() - arr.t) / 1000; movido += Math.abs(dx); if (!foco) { giro -= dx * 0.008; vel = Math.max(-3, Math.min(3, -dx * 0.008 / dt)); } arr = { x: e.clientX, t: performance.now() }; });
-    const fin = () => { arr = null; };
-    cv.addEventListener("pointercancel", fin); cv.addEventListener("pointerleave", fin);
-    cv.addEventListener("pointerup", (e) => {
-      fin(); if (movido > 8) return; vel = 0;
-      const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-      const p = planetas.filter((q) => q.r > 1).map((q) => ({ q, d: Math.hypot(q.sx - x, q.sy - y) - Math.max(q.sr, 22) })).filter((o) => o.d < 0).sort((a, c) => a.d - c.d)[0];
-      alTocar(foco ? null : p ? p.q.id : null);
+    let movido = 0, tCoger = 0;
+    const pos = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const fin = () => { arr = null; clearTimeout(tCoger); };
+    cv.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary) return; const [x, y] = pos(e); arr = { x: e.clientX, y: e.clientY, t: performance.now() }; movido = 0; vel = 0; clearTimeout(tCoger);
+      // mantener pulsado un planeta: lo coges, y al soltarlo sobre otro se comparan
+      const p = !foco && !enViaje && sobre(x, y); if (p) tCoger = setTimeout(() => { if (arr && movido < 8 && !pellizco) { llevo = { p, x, y }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} } }, 320);
     });
+    cv.addEventListener("pointermove", (e) => {
+      if (!arr || !e.isPrimary) return; const [x, y] = pos(e);
+      if (llevo) { llevo.x = x; llevo.y = y; movido = 99; return; }
+      const dx = e.clientX - arr.x, dt = Math.max(1, performance.now() - arr.t) / 1000; movido += Math.hypot(dx, e.clientY - arr.y);
+      if (!foco && !pellizco) { giro -= dx * 0.008; vel = Math.max(-3, Math.min(3, -dx * 0.008 / dt)); } arr = { x: e.clientX, y: e.clientY, t: performance.now() };
+    });
+    cv.addEventListener("pointercancel", () => { fin(); llevo = null; }); cv.addEventListener("pointerleave", (e) => { if (!llevo) fin(); });
+    cv.addEventListener("pointerup", (e) => {
+      if (!e.isPrimary) return; fin(); const [x, y] = pos(e);
+      if (llevo) { const a = llevo.p, b = sobre(x, y, a); llevo = null; vel = 0; if (b) alComparar(a.id, b.id); return; }
+      if (movido > 8 || pellizco) return; vel = 0;
+      if (!foco && cometa && !enViaje && Math.hypot(x - cometa.x, y - cometa.y - 14) < 40) return alCometa();
+      const p = sobre(x, y); alTocar(foco ? null : p ? p.id : null);
+    });
+    cv.addEventListener("contextmenu", (e) => e.preventDefault());
+    // dos dedos: acercarse a un planeta estirando, alejarse pellizcando
+    const dedos = (e) => { const [a, b] = e.touches, r = cv.getBoundingClientRect(); return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top }; };
+    cv.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 2 || enViaje) return; e.preventDefault(); clearTimeout(tCoger); movido = 99; llevo = null; const m = dedos(e);
+      const p = foco ? porId.get(foco) : planetas.filter((q) => q.r > 1).sort((a, b) => Math.hypot(a.sx - m.x, a.sy - m.y) - Math.hypot(b.sx - m.x, b.sy - m.y))[0]; if (p) pellizco = { p, d: m.d, z0: cam.z, z: cam.z, f: foco ? 1 : 0 };
+    }, { passive: false });
+    cv.addEventListener("touchmove", (e) => { if (pellizco && e.touches.length === 2) { e.preventDefault(); pellizco.z = pellizco.z0 * dedos(e).d / pellizco.d; } else if (llevo) e.preventDefault(); }, { passive: false });
+    const suelta = (e) => { if (!pellizco || e.touches.length > 1) return; const { p, f } = pellizco, ya = !!foco; setTimeout(() => { pellizco = null; }, 0); alTocar(f > (ya ? 0.75 : 0.22) ? p.id : null); };
+    cv.addEventListener("touchend", suelta); cv.addEventListener("touchcancel", suelta);
     medir();
   }
   // lista: [{ id, nombre, valor, texto, sub, clase, color, tipo, anillo, aparte, cambio }]
@@ -251,5 +298,10 @@ const Cosmos = (() => {
     for (const p of planetas) { const o = v ? v[p.id] : { valor: p.valor, texto: p.texto }; p.meta = o ? o.valor : 0; p.el.children[1].textContent = o ? o.texto : ""; p.el.children[2].textContent = v ? "" : p.var || ""; p.w = 0; }
     mover();
   }
-  return { iniciar, datos: datosP, viaje, enfocar: (id) => { foco = id; mover(); }, ids: () => planetas.map((p) => p.id) };
+  return {
+    impacto: (id, alDar, espera = 0) => { if (quieto) { if (alDar) alDar(); return; } fx.push({ tipo: "cometa", id, t: -espera, vuelo: 1.15, dura: 2.6, alDar }); mover(); },
+    supernova: () => { if (!quieto) { fx.push({ tipo: "nova", t: 0, dura: 3.4 }); mover(); } },
+    inclinar: (x, y) => { if (!quieto) { incl.tx = Math.max(-1, Math.min(1, x)); incl.ty = Math.max(-1, Math.min(1, y)); } },
+    gestos: (comparar, tocarCometa) => { alComparar = comparar; alCometa = tocarCometa; },
+    iniciar, datos: datosP, viaje, enfocar: (id) => { foco = id; mover(); }, ids: () => planetas.map((p) => p.id) };
 })();
