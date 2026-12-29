@@ -579,7 +579,7 @@ function pintarFicha(c) {
   else if (liquidezComun()) ds.push(dato("Ahorro en común", eur0.format(liquidezComun())));
   const ex = EXPLICA && EXPLICA.activos && Date.now() - Date.parse(EXPLICA.generado) < 5 * 864e5 && EXPLICA.activos[p.id];
   $("#ficha").innerHTML = `<div class="ficha-cab"><button type="button" data-planeta="-1" aria-label="Anterior">‹</button><div><h2>${esc(p.nombre)}</h2><div class="ficha-valor">${eur.format(p.valor)}</div></div><button type="button" data-planeta="1" aria-label="Siguiente">›</button></div>
-    <div class="ficha-datos">${ds.join("")}</div>${ex && ex.por_que ? `<p>${esc(ex.por_que)}</p>` : ""}<div class="ficha-pie"><button type="button" class="ficha-volver" data-comparar>Comparar</button><button type="button" class="ficha-volver" data-planeta="0">Volver al cosmos</button></div>`;
+    <div class="ficha-datos">${ds.join("")}</div>${ex && ex.por_que ? `<p>${esc(ex.por_que)}</p>` : ""}<div class="ficha-pie">${["msci-world", "emergentes"].includes(p.id) ? `<button type="button" class="ficha-volver" data-ent="rayos" data-f="${p.id}">Rayos X</button>` : ""}<button type="button" class="ficha-volver" data-comparar>Comparar</button><button type="button" class="ficha-volver" data-planeta="0">Volver</button></div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-planeta]"); if (!b) return;
@@ -589,7 +589,7 @@ document.addEventListener("click", (e) => {
 // Viaje en el tiempo: al arrastrar por el gráfico, el cosmos enseña lo que tenías ese día
 let viajeF = null;
 function viajar(f) {
-  if (futuro) return;
+  if (futuro || tor) return;
   if (f && f >= hoy()) f = null;
   if (f === viajeF) return;
   viajeF = f;
@@ -676,6 +676,7 @@ function ir(v) {
   window.scrollTo(0, 0);
   if (v !== "resumen" && cosmosFoco) enfocarPlaneta(null);
   if (v !== "resumen" && futuro) abrirFuturo(false);
+  if (v !== "resumen" && tor) abrirTormenta(false);
   if (v !== "piso" && pisoFut) abrirPisoFuturo(false);
   if (v === "resumen") { pintar(); if (sucesosListos) revisarSucesos(); } // el gráfico necesita el ancho visible
   if (v === "piso") { pintarPiso(cartera()); Isla.reiniciar(); }

@@ -474,3 +474,23 @@ dialog.historias { position: fixed; inset: 0; width: 100vw; height: 100vh; heigh
 .puerto-pie button { background: none; border: 0; color: var(--texto); font: inherit; min-height: 44px; }
 body.privado .rotulo b, body.privado .ysi-res b, body.privado .ysi-frase, body.privado #ysi-nota, body.privado #ysi-mes, body.privado #ysi-piso-mes-t, body.privado .cmp-fila b, body.privado #puerto-tot, body.privado .puerto-pie button, body.privado .h-cont h2:not(.h-anio), body.privado .h-planetas span { filter: blur(7px); }
 @media (prefers-reduced-motion: reduce) { .h-cont, .h-cont *, .rotulo { animation: none !important; transition: none !important; } }
+
+/* ---- entender ---- */
+.ent { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.ent button { display: flex; align-items: center; gap: 9px; min-height: 58px; padding: 8px 12px; border: 0; border-radius: 16px; background: var(--card); color: var(--texto); font: inherit; font-size: 14px; font-weight: 600; line-height: 1.25; text-align: left; }
+.ent i { font-style: normal; font-size: 21px; }
+#tormenta .rangos button, #d-rayos .rangos button, #d-convertir .rangos button { min-height: 44px; }
+.tor-graf { position: relative; height: 92px; margin: 8px 0 0; } .tor-graf svg { width: 100%; height: 100%; display: block; }
+.tor-graf i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; }
+#tor-i { margin-bottom: 6px; }
+.ysi-frase b.neg { color: var(--rojo); }
+.rx-frase { font-size: 16px; margin: 10px 0 12px; }
+.rx-mapa { width: 100%; height: auto; display: block; margin-bottom: 18px; } .rx-mapa g { animation: rx-sale .45s ease-out backwards; }
+#d-rayos .nota a { color: var(--oro); }
+.conv-pl { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; align-items: end; margin-bottom: 10px; }
+.conv-pl svg { width: 100%; max-width: 120px; } .conv-pl span, .conv-pl small { display: block; font-size: 12.5px; color: var(--muted); } .conv-pl b { font-size: 17px; }
+.crece-c { transform-origin: 55px 55px; animation: rx-crece .8s cubic-bezier(.2,.9,.3,1) backwards; }
+.conv-li { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linea); } .conv-li i { font-style: normal; font-size: 24px; } .conv-li small { display: block; color: var(--muted); font-size: 13px; }
+@keyframes rx-sale { from { opacity: 0; transform: translateY(8px); } } @keyframes rx-crece { from { transform: scale(.1); } }
+body.privado #tor-datos b, body.privado #tor-txt b, body.privado .rx-eur, body.privado .rx-lista b { filter: blur(7px); }
+@media (prefers-reduced-motion: reduce) { .rx-mapa g, .crece-c { animation: none; } }

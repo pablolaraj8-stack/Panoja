@@ -79,6 +79,7 @@ document.addEventListener("click", () => { if (memo.get("inclinar")) activarIncl
 let futuro = null; // { anos, mes, r }
 const planVigente = () => { const h = hoy(); return datos.plan.filter((r) => !r.hasta || r.hasta >= h); };
 function abrirFuturo(on) {
+  if (tor) abrirTormenta(false);
   if (cosmosFoco) enfocarPlaneta(null);
   const base = Math.round(planVigente().reduce((t, r) => t + Number(r.importe), 0)), r0 = datos.proy && datos.proy.r != null ? datos.proy.r : 7;
   futuro = on ? { anos: 5, mes: base, base, r: r0, r0 } : null; viajando = on;

@@ -6,7 +6,7 @@ const Cosmos = (() => {
   const TW = 512, TH = 256, TAU = Math.PI * 2;
   let cv, cx, caja, etiquetas, W = 0, H = 0, dpr = 1;
   let planetas = [], cometa = null, foco = null, alTocar = () => {};
-  let alComparar = () => {}, alCometa = () => {}, llevo = null, pellizco = null, escala = 0, fx = [], incl = { x: 0, y: 0, tx: 0, ty: 0 };
+  let alComparar = () => {}, alCometa = () => {}, llevo = null, pellizco = null, escala = 0, fx = [], zUlt = 3, torm = 0, tormQ = 0, rayo = 0, incl = { x: 0, y: 0, tx: 0, ty: 0 };
   let enViaje = false, giro = 0.6, vel = 0, arr = null, visible = true, raf = 0, antes = 0;
   const cam = { x: 0, y: 0, z: 1 };
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -161,7 +161,7 @@ const Cosmos = (() => {
       const pa = n > 1 ? a0 + (a1 - a0) * (i / (n - 1)) : (a0 + a1) / 2; let pd = i * (TAU / Math.max(n, 1)) * (n > 3 ? 2 : 1) + (n > 3 && n % 2 === 0 ? (i >= n / 2 ? TAU / n : 0) : 0);
       if (p.a == null) { p.a = pa; p.d = pd; }
       pd = p.d + ((((pd - p.d) % TAU) + TAU * 1.5) % TAU) - Math.PI; p.a += (pa - p.a) * k * 0.4; p.d += (pd - p.d) * k * 0.4; p.th = giro + p.d;
-      [p.x, p.y] = orbita(p.a, p.th); p.prof = Math.sin(p.th); p.x += incl.x * (8 + 12 * p.prof); p.y += incl.y * (6 + 9 * p.prof);
+      [p.x, p.y] = orbita(p.a, p.th); p.prof = Math.sin(p.th); p.x += incl.x * (8 + 12 * p.prof); p.y += incl.y * (6 + 9 * p.prof); if (torm > 0.02 && !quieto) { p.x += Math.sin(t * 9 + i * 2) * torm * 2.2; p.y += Math.cos(t * 11 + i * 3) * torm * 1.8; }
       if (llevo && llevo.p === p) { p.x = (llevo.x - W / 2) / cam.z + cam.x; p.y = (llevo.y - centroY()) / cam.z + cam.y; }
       const RM = Math.min(46, W * 0.118), rt = RM * Math.sqrt(p.tope / mayor) * dpr;
       p.nivel = rt > 58 ? 0 : rt > 26 ? 1 : 2;
@@ -171,7 +171,8 @@ const Cosmos = (() => {
     if (pellizco) { const o = pellizco.p, zf = 86 / Math.max(o.r, 8), z = Math.max(1, Math.min(zf, pellizco.z)), f = zf > 1 ? (z - 1) / (zf - 1) : 0; pellizco.f = f; obj.z = z; obj.x = o.x * f; obj.y = (o.y + H * 0.29 / zf) * f; }
     for (const q of ["x", "y", "z"]) cam[q] += (obj[q] - cam[q]) * (pellizco ? 0.45 : 1) * (quieto ? 1 : 1 - Math.exp(-dt * 4.2));
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); fondo(t);
-    const lejos = Math.max(0, 1 - (cam.z - 1) / 1.6);
+    const cercaZ = foco || pellizco ? 86 / Math.max((pf || pellizco.p).r, 8) : 0; if (cercaZ) zUlt = cercaZ;
+    const lejos = Math.max(0, 1 - (cam.z - 1) / Math.max(0.15, (zUlt - 1) * 0.6));
     // órbitas
     cx.lineWidth = 1;
     for (const p of vivos) { cx.globalAlpha = lejos * Math.min(1, p.r / 8); cx.strokeStyle = p.aparte ? p.color + "66" : "rgba(160,170,230,.2)"; cx.setLineDash(p.aparte ? [3, 6] : []); const [ox, oy] = aPant(0, 0); cx.beginPath(); cx.ellipse(ox, oy, p.a * cam.z, p.a * INCL * cam.z, LADEO, 0, TAU); cx.stroke(); }
@@ -184,7 +185,7 @@ const Cosmos = (() => {
       g.addColorStop(0, "rgba(255,250,225,1)"); g.addColorStop(0.2, "rgba(255,226,140,.95)"); g.addColorStop(0.27, "rgba(240,180,80,.42)"); g.addColorStop(0.55, "rgba(233,150,80,.12)"); g.addColorStop(1, "rgba(233,150,80,0)");
       cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, R, 0, TAU); cx.fill(); cx.globalAlpha = 1;
     };
-    let solHecho = false;
+    torm += (tormQ - torm) * k; let solHecho = false;
     for (const p of [...vivos].sort((a, b) => a.y - b.y)) {
       if (!solHecho && p.y > 0) { sol(); solHecho = true; }
       const [x, y] = aPant(p.x, p.y), r = p.r * cam.z; p.sx = x; p.sy = y; p.sr = r;
@@ -203,6 +204,7 @@ const Cosmos = (() => {
       cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(x, y, 3.4, 0, TAU); cx.fill(); cx.globalAlpha = 1;
       const w = cometa.el.offsetWidth; cometa.el.style.transform = `translate(${Math.min(W - w - 12, x - w / 2)}px, ${y + 8}px)`; cometa.el.style.opacity = lejos;
     }
+    if (torm > 0.02) temporal(t, dt);
     efectos(dt, sx, sy);
     if (llevo) { const o = sobre(llevo.x, llevo.y, llevo.p); cx.setLineDash([4, 5]); cx.strokeStyle = "rgba(233,196,106,.9)"; cx.lineWidth = 1.6; for (const q of o ? [o, llevo.p] : [llevo.p]) { cx.beginPath(); cx.arc(q.sx, q.sy, q.sr + 7, 0, TAU); cx.stroke(); } cx.setLineDash([]); }
     for (const p of planetas) {
@@ -232,6 +234,15 @@ const Cosmos = (() => {
       for (const s of f.ch || []) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.985; s.vy *= 0.985; const a = Math.max(0, 1 - (f.t - (f.vuelo || 0)) / (f.dura - (f.vuelo || 0))); cx.globalAlpha = a; cx.fillStyle = s.c; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, TAU); cx.fill(); }
       cx.globalAlpha = 1;
     }
+  }
+  // La tormenta: nubes oscuras, viento y relámpagos suaves (como mucho uno cada par de segundos)
+  function temporal(t, dt) {
+    let g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(20,14,44,0)"); g.addColorStop(0.25, `rgba(40,24,66,${0.5 * torm})`); g.addColorStop(0.75, `rgba(60,22,44,${0.34 * torm})`); g.addColorStop(1, "rgba(20,14,44,0)"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 9; i++) { const x = ((i * 0.137 + t * (0.012 + 0.006 * (i % 3))) % 1.3 - 0.15) * W, y = H * (0.3 + 0.075 * ((i * 5) % 9)), r = 70 + (i % 4) * 22; g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(92,74,130,${0.26 * torm})`); g.addColorStop(1, "rgba(92,74,130,0)"); cx.fillStyle = g; cx.fillRect(x - r, y - r, r * 2, r * 2); }
+    if (quieto) return;
+    cx.strokeStyle = `rgba(205,190,240,${0.3 * torm})`; cx.lineWidth = 1; cx.beginPath(); for (let i = 0; i < 46 * torm; i++) { const v = 0.5 + ((i * 29) % 50) / 60, x = ((i * 0.6180 + t * v) % 1.2 - 0.1) * W, y = H * (0.22 + 0.72 * ((i * 0.3819) % 1)); cx.moveTo(x, y); cx.lineTo(x - 16 * v, y - 5 * v); } cx.stroke();
+    rayo -= dt; if (torm > 0.35 && rayo < -2.2 && Math.random() < dt * 0.9) { rayo = 0.42; let x = W * (0.15 + Math.random() * 0.7), y = H * 0.24; temporal.p = [[x, y]]; while (y < H * 0.8) { x += (Math.random() - 0.5) * 38; y += 14 + Math.random() * 16; temporal.p.push([x, y]); } }
+    if (rayo > 0) { const a = rayo / 0.42; cx.fillStyle = `rgba(200,190,255,${0.1 * a})`; cx.fillRect(0, 0, W, H); for (const [w, c] of [[7, `rgba(160,140,255,${0.25 * a})`], [1.8, `rgba(245,240,255,${0.95 * a})`]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); temporal.p.forEach((q, i) => (i ? cx.lineTo(...q) : cx.moveTo(...q))); cx.stroke(); } }
   }
   const sobre = (x, y, menos) => planetas.filter((q) => q.r > 1 && q !== menos).map((q) => ({ q, d: Math.hypot(q.sx - x, q.sy - y) - Math.max(q.sr, 24) })).filter((o) => o.d < 0).sort((a, b) => a.d - b.d).map((o) => o.q)[0];
   function mover() { if (!raf && visible) { antes = performance.now(); raf = requestAnimationFrame(cuadro); } }
@@ -300,6 +311,7 @@ const Cosmos = (() => {
   }
   return {
     impacto: (id, alDar, espera = 0) => { if (quieto) { if (alDar) alDar(); return; } fx.push({ tipo: "cometa", id, t: -espera, vuelo: 1.15, dura: 2.6, alDar }); mover(); },
+    tormenta: (k) => { tormQ = k; mover(); },
     supernova: () => { if (!quieto) { fx.push({ tipo: "nova", t: 0, dura: 3.4 }); mover(); } },
     inclinar: (x, y) => { if (!quieto) { incl.tx = Math.max(-1, Math.min(1, x)); incl.ty = Math.max(-1, Math.min(1, y)); } },
     gestos: (comparar, tocarCometa) => { alComparar = comparar; alCometa = tocarCometa; },

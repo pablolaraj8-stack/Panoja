@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="styles.css?v=42">
+<link rel="stylesheet" href="styles.css?v=43">
 </head>
 <body>
 <header class="top">
@@ -50,7 +50,12 @@
         <button data-r="30">1M</button><button data-r="90">3M</button><button data-r="182">6M</button><button data-r="365">1A</button><button data-r="0" class="on">Todo</button>
       </div>
       <p class="muted small pista">Desliza por la línea para viajar al pasado</p>
-      <button type="button" class="btn-ysi" data-ysi="cosmos">¿Y si…? Viaja al futuro</button>
+      <div class="ent">
+        <button type="button" data-ysi="cosmos"><i aria-hidden="true">🔭</i>Viaja al futuro</button>
+        <button type="button" data-ent="tormenta"><i aria-hidden="true">⛈️</i>Pasa una tormenta</button>
+        <button type="button" data-ent="rayos"><i aria-hidden="true">🔬</i>Rayos X de tus fondos</button>
+        <button type="button" data-ent="convertir"><i aria-hidden="true">🪙</i>¿En qué se convierte?</button>
+      </div>
     </div>
     <form class="ysi hidden" id="ysi" onsubmit="return false">
       <div class="ysi-cab"><b>¿Y si…?</b><button type="button" data-ysi="cosmos-no">Volver a hoy</button></div>
@@ -60,6 +65,17 @@
       <div class="ysi-res" id="ysi-txt"></div>
       <p class="nota" id="ysi-nota"></p>
     </form>
+
+    <div class="ysi hidden" id="tormenta">
+      <div class="ysi-cab"><b>Tormentas</b><button type="button" data-ent="tormenta-no">Volver a hoy</button></div>
+      <div class="rangos" id="tor-ids"></div>
+      <div class="tor-graf" id="tor-graf"></div>
+      <input type="range" id="tor-i" min="0" step="1" aria-label="Semana de la crisis">
+      <button type="button" class="btn" id="tor-play" data-ent="play"></button>
+      <div class="ysi-res" id="tor-datos"></div>
+      <p class="ysi-frase" id="tor-txt"></p>
+      <p class="nota" id="tor-nota"></p>
+    </div>
 
     <div class="invita hidden" id="c-historias"></div>
 
@@ -485,6 +501,20 @@
     </form>
 </dialog>
 
+<dialog id="d-rayos" class="hoja">
+  <div class="hoja-cab"><h3>Rayos X</h3><button type="button" class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="rangos" id="rx-fondos"></div>
+  <div class="rangos" id="rx-vistas"></div>
+  <div id="rx-cuerpo"></div>
+</dialog>
+
+<dialog id="d-convertir" class="hoja">
+  <div class="hoja-cab"><h3>¿En qué se convierte esto?</h3><button type="button" class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="form"><label>Cantidad (€)<input type="number" id="conv-x" min="0" step="1" inputmode="decimal"></label></div>
+  <div class="rangos"><button type="button" data-conv="una">Una vez</button><button type="button" data-conv="mes">Cada mes</button></div>
+  <div id="conv-res"></div>
+</dialog>
+
 <dialog id="d-comparar" class="hoja">
   <div class="hoja-cab"><h3>Cara a cara</h3><button type="button" class="x" data-cerrar aria-label="Cerrar">✕</button></div>
   <div id="comparar"></div>
@@ -516,11 +546,12 @@
   </form>
 </dialog>
 
-<script src="nucleo.js?v=42"></script>
-<script src="cosmos.js?v=42"></script>
-<script src="isla.js?v=42"></script>
-<script src="puerto.js?v=42"></script>
-<script src="vivo.js?v=42"></script>
-<script src="app.js?v=42"></script>
+<script src="nucleo.js?v=43"></script>
+<script src="cosmos.js?v=43"></script>
+<script src="isla.js?v=43"></script>
+<script src="puerto.js?v=43"></script>
+<script src="vivo.js?v=43"></script>
+<script src="entender.js?v=43"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>
