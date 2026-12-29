@@ -29,34 +29,52 @@ const Cosmos = (() => {
     const mar = rampa(["#0A1B3D", "#12386B", "#1E5C8F"]), tierra = rampa(["#8A6A2A", "#E9C46A", "#FBEBB8"]);
     const gas = rampa([oscura(color, 0.35), color, oscura(color, 0.7), oscura(color, 1.35), color]), lava = rampa(["#FFF0B0", "#FFB02E", "#D9560B", "#5A1C08", "#260B06"]);
     const hielo = rampa(["#3E6FA8", "#8FB8E8", "#DDEEFF", "#FFFFFF"]), cristal = rampa([oscura(color, 0.3), color, "#E8FFF3"]);
+    // Detalle menudo y repartido por toda la esfera: al girar siempre se reconoce el mismo planeta
     return (x, y, z) => {
-      if (tipo === "mundo") { const n = capas(x * 1.7 + 4, y * 1.7, z * 1.7), nube = capas(x * 3 + 20, y * 5, z * 3, 3); const c = n > 0.53 ? tierra((n - 0.53) * 4.5) : mar(n * 1.7); const k = Math.max(0, nube - 0.58) * 3.2; return c.map((v) => mez(v, 245, Math.min(0.75, k))); }
-      if (tipo === "lava") { const g = Math.abs(capas(x * 2.6 + 9, y * 2.6, z * 2.6) - 0.5) * 2; return lava(Math.min(1, g * 5)); }
-      if (tipo === "hielo") return hielo(capas(x * 1.4 + 2, y * 3.4, z * 1.4) * 1.5 - 0.25);
-      if (tipo === "cristal") { const n = capas(x * 3.4 + 7, y * 3.4, z * 3.4); return cristal(Math.floor(n * 9) / 9 * 1.5 - 0.3); }
-      const rem = capas(x * 2 + 3, y * 2, z * 2, 3); return gas(0.5 + 0.5 * Math.sin(y * 9 + rem * 7));
+      if (tipo === "mundo") { const n = capas(x * 3.5 + 58.1, y * 3.5 + 2.7, z * 3.5), k = Math.max(0, Math.min(1, (n - 0.502) * 28)), m = mar(0.35 + n * 0.7), t = tierra(0.35 + (n - 0.502) * 3.2); return m.map((v, i) => mez(v, t[i], k)); }
+      if (tipo === "lava") { const g = Math.abs(capas(x * 3.4 + 9, y * 3.4, z * 3.4, 3) - 0.5) * 2; return lava(Math.min(1, g * 4.2)); }
+      if (tipo === "hielo") return hielo(capas(x * 2.6 + 2, y * 6, z * 2.6, 3) * 1.5 - 0.22);
+      if (tipo === "cristal") return cristal(capas(x * 4 + 7, y * 4, z * 4, 3) * 1.7 - 0.4);
+      const rem = capas(x * 2.6 + 3, y * 2.6, z * 2.6, 3); return gas(0.5 + 0.5 * Math.sin(y * 9 + rem * 4.5));
     };
   }
   function pintarTextura(p) {
     const t = new Uint32Array(TW * TH), f = superficie(p.tipo, p.color);
     for (let j = 0; j < TH; j++) { const la = (j / (TH - 1) - 0.5) * Math.PI, cl = Math.cos(la), y = Math.sin(la);
       for (let i = 0; i < TW; i++) { const lo = (i / TW) * TAU, c = f(cl * Math.sin(lo), y, cl * Math.cos(lo)); t[j * TW + i] = (255 << 24) | (Math.min(255, c[2]) << 16) | (Math.min(255, c[1]) << 8) | Math.min(255, c[0]); } }
-    return t;
+    // versiones a mitad y a un cuarto de tamaño (promediadas), para que de lejos no centellee
+    const mips = [t];
+    for (let w = TW, h = TH; mips.length < 3; w /= 2, h /= 2) {
+      const s = mips[mips.length - 1], d = new Uint32Array((w / 2) * (h / 2));
+      for (let j = 0; j < h / 2; j++) for (let i = 0; i < w / 2; i++) { const q = [s[2 * j * w + 2 * i], s[2 * j * w + 2 * i + 1], s[(2 * j + 1) * w + 2 * i], s[(2 * j + 1) * w + 2 * i + 1]]; let v = 255 << 24; for (const b of [0, 8, 16]) v |= Math.round(q.reduce((a, x) => a + ((x >> b) & 255), 0) / 4) << b; d[j * w / 2 + i] = v; }
+      mips.push(d);
+    }
+    return mips;
   }
   // ---- esfera: para cada píxel del disco, a qué punto de la textura mira
   const lentes = {};
-  function lente(n) {
-    if (lentes[n]) return lentes[n];
-    const u = new Int16Array(n * n), fila = new Int32Array(n * n).fill(-1), lienzo = document.createElement("canvas"); lienzo.width = lienzo.height = n;
+  function lente(nivel) { // 0: de cerca (256 px), 1: en órbita (128), 2: pequeño (64)
+    if (lentes[nivel]) return lentes[nivel];
+    const n = 256 >> nivel, tw = TW >> nivel, th = TH >> nivel, u = new Int32Array(n * n), fila = new Int32Array(n * n).fill(-1), lienzo = document.createElement("canvas"); lienzo.width = lienzo.height = n;
     const c = lienzo.getContext("2d"), img = c.createImageData(n, n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const x = (i + 0.5) / n * 2 - 1, y = (j + 0.5) / n * 2 - 1, d = x * x + y * y; if (d > 1) continue;
-      const z = Math.sqrt(1 - d), k = j * n + i; u[k] = Math.round(Math.atan2(x, z) / TAU * TW) + TW; fila[k] = Math.round((Math.asin(y) / Math.PI + 0.5) * (TH - 1)) * TW;
+      const x = (i + 0.5) / n * 2 - 1, y = (j + 0.5) / n * 2 - 1, d = Math.min(0.9999, x * x + y * y); if (x * x + y * y > 1.06) continue; // un poco de margen: el borde lo recorta el lienzo
+      const z = Math.sqrt(1 - d), k = j * n + i; u[k] = Math.round((Math.atan2(x, z) / TAU + 1) * tw * 256); fila[k] = Math.round((Math.asin(Math.max(-1, Math.min(1, y))) / Math.PI + 0.5) * (th - 1)) * tw;
     }
-    return (lentes[n] = { n, u, fila, lienzo, c, img, d: new Uint32Array(img.data.buffer) });
+    return (lentes[nivel] = { n, tw, u, fila, lienzo, c, img, d: new Uint32Array(img.data.buffer) });
+  }
+  // Pinta la esfera girada; el giro avanza por fracciones de píxel (mezcla de dos vecinos), sin saltos
+  function girar(L, T, vuelta) {
+    const { tw, u, fila, d } = L, m = tw - 1, rot = Math.floor((vuelta - Math.floor(vuelta)) * tw * 256);
+    for (let k = 0; k < d.length; k++) {
+      const fi = fila[k]; if (fi < 0) { d[k] = 0; continue; }
+      const q = u[k] + rot, i = q >> 8, f = q & 255, g = 256 - f, a = T[fi + (i & m)], b = T[fi + ((i + 1) & m)];
+      d[k] = 0xff000000 | ((((a & 0xff00ff) * g + (b & 0xff00ff) * f) >>> 8) & 0xff00ff) | ((((a & 0xff00) * g + (b & 0xff00) * f) >>> 8) & 0xff00);
+    }
+    L.c.putImageData(L.img, 0, 0);
   }
   function esfera(p, x, y, r, luz, t) {
-    const L = lente(r * dpr > 90 ? 300 : r * dpr > 44 ? 160 : 80), rot = Math.floor((quieto ? 0 : t * p.gira) + p.fase * 80);
+    const nivel = p.id === foco || cam.z > 1.6 ? 0 : p.nivel, vuelta = p.fase * 0.17 + (quieto ? 0 : t * p.gira / TW);
     // halo: más amplio si ha subido, más apagado si ha bajado
     const br = Math.max(-1, Math.min(1, (p.cambio || 0) / 0.03)), hr = r * (1.55 + 0.45 * br);
     let g = cx.createRadialGradient(x, y, r * 0.85, x, y, hr); const al = 0.42 + 0.26 * br;
@@ -64,10 +82,9 @@ const Cosmos = (() => {
     cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, hr, 0, TAU); cx.fill();
     if (p.anillo) anillo(p, x, y, r, true);
     cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.clip();
-    if (p.tex) { const { n, u, fila, d } = L, T = p.tex; for (let k = 0; k < d.length; k++) d[k] = fila[k] < 0 ? 0 : T[fila[k] + ((u[k] + rot) & (TW - 1))]; L.c.putImageData(L.img, 0, 0); cx.imageSmoothingEnabled = true; cx.drawImage(L.lienzo, x - r - 0.5, y - r - 0.5, r * 2 + 1, r * 2 + 1); }
-    else { cx.fillStyle = p.color; cx.fillRect(x - r, y - r, r * 2, r * 2); }
+    { const L = lente(nivel); girar(L, p.tex[nivel], vuelta); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high"; cx.drawImage(L.lienzo, x - r - 0.5, y - r - 0.5, r * 2 + 1, r * 2 + 1); }
     g = cx.createRadialGradient(x + luz[0] * r * 0.55, y + luz[1] * r * 0.55, r * 0.15, x + luz[0] * r * 0.4, y + luz[1] * r * 0.4, r * 1.45);
-    g.addColorStop(0, "rgba(255,240,210,.16)"); g.addColorStop(0.35, "rgba(5,6,18,0)"); g.addColorStop(1, "rgba(5,6,18,.93)");
+    g.addColorStop(0, "rgba(255,240,210,.16)"); g.addColorStop(0.35, "rgba(5,6,18,0)"); g.addColorStop(1, "rgba(5,6,18,.82)");
     cx.fillStyle = g; cx.fillRect(x - r, y - r, r * 2, r * 2); cx.restore();
     if (p.anillo) anillo(p, x, y, r, false);
   }
@@ -102,10 +119,13 @@ const Cosmos = (() => {
     const vivos = planetas.filter((p) => p.v > 0.001 || p.meta > 0), mayor = Math.max(1, ...planetas.map((p) => p.tope));
     const n = planetas.length, a0 = Math.min(74, W * 0.19), a1 = Math.min(W / 2 - 36, H * 0.29);
     planetas.forEach((p, i) => {
-      p.v += (p.meta - p.v) * k;
-      p.a = n > 1 ? a0 + (a1 - a0) * (i / (n - 1)) : (a0 + a1) / 2; p.th = giro + i * (TAU / Math.max(n, 1)) * (n > 3 ? 2 : 1) + (n > 3 && n % 2 === 0 ? (i >= n / 2 ? TAU / n : 0) : 0);
+      if (p.tex) p.v += (p.meta - p.v) * k; // no aparece hasta tener su superficie
+      const pa = n > 1 ? a0 + (a1 - a0) * (i / (n - 1)) : (a0 + a1) / 2; let pd = i * (TAU / Math.max(n, 1)) * (n > 3 ? 2 : 1) + (n > 3 && n % 2 === 0 ? (i >= n / 2 ? TAU / n : 0) : 0);
+      if (p.a == null) { p.a = pa; p.d = pd; }
+      pd = p.d + ((((pd - p.d) % TAU) + TAU * 1.5) % TAU) - Math.PI; p.a += (pa - p.a) * k * 0.4; p.d += (pd - p.d) * k * 0.4; p.th = giro + p.d;
       [p.x, p.y] = orbita(p.a, p.th); p.prof = Math.sin(p.th);
-      p.r = p.v <= 0.5 ? 0 : (9 + 26 * Math.sqrt(p.v / mayor)) * Math.min(1, p.v / (p.tope * 0.04 + 1)) * (1 + 0.14 * p.prof) * Math.min(1, W / 390);
+      p.nivel = (9 + 26 * Math.sqrt(p.tope / mayor)) * dpr > 40 ? 1 : 2;
+      p.r = p.v <= 0.5 || !p.tex ? 0 : (9 + 26 * Math.sqrt(p.v / mayor)) * Math.min(1, p.v / (p.tope * 0.04 + 1)) * (1 + 0.14 * p.prof) * Math.min(1, W / 390);
     });
     const pf = foco && porId.get(foco), obj = pf ? { x: pf.x, y: pf.y + H * 0.29 / Math.max(1, 86 / Math.max(pf.r, 8)), z: 86 / Math.max(pf.r, 8) } : { x: 0, y: 0, z: 1 };
     for (const q of ["x", "y", "z"]) cam[q] += (obj[q] - cam[q]) * (quieto ? 1 : 1 - Math.exp(-dt * 4.2));
@@ -152,7 +172,7 @@ const Cosmos = (() => {
     raf = requestAnimationFrame(cuadro);
   }
   function mover() { if (!raf && visible) { antes = performance.now(); raf = requestAnimationFrame(cuadro); } }
-  function medir() { if (!caja || !caja.clientWidth) return; W = caja.clientWidth; H = caja.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; mover(); }
+  function medir() { if (!caja || !caja.clientWidth) return; W = caja.clientWidth; H = caja.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); const w = Math.round(W * dpr), h = Math.round(H * dpr); if (cv.width === w && cv.height === h) return mover(); cv.width = w; cv.height = h; if (raf) cancelAnimationFrame(raf); antes = performance.now(); cuadro(antes); }
 
   function iniciar(el, tocar) {
     caja = el; alTocar = tocar; cv = el.querySelector("canvas"); cx = cv.getContext("2d"); etiquetas = el.querySelector(".etiquetas");

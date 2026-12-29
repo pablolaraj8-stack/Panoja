@@ -673,6 +673,7 @@ function ir(v) {
   window.scrollTo(0, 0);
   if (v !== "resumen" && cosmosFoco) enfocarPlaneta(null);
   if (v === "resumen") pintar(); // el gráfico necesita el ancho visible
+  if (v === "piso") { pintarPiso(cartera()); Isla.reiniciar(); }
   if (v === "ventas") pintarVentas();
 }
 
@@ -1208,6 +1209,39 @@ function escenariosPiso(p) {
   return { E, imp, gas };
 }
 
+// ---- la isla (isla.js la dibuja): tu edificio crece una planta por cada 20 % ahorrado, rodeado de lo que tienes
+let islaLista = false, islaSel = null, islaTxt = {};
+function pintarIsla(c, E, mejor, pp) {
+  if (!islaLista) { islaLista = true; Isla.iniciar($("#isla"), elegirIsla); }
+  const e = E.find((x) => x.id === datos.pisoPlan) || mejor, p = Math.max(0, Math.min(1, pp.ahorro / e.aportar)), falta = Math.max(0, e.aportar - pp.ahorro);
+  const planta = Math.min(5, Math.floor(p * 5 + 1e-9) + 1), meses = falta && pp.ahorroMes ? Math.ceil(falta / pp.ahorroMes) : null;
+  $("#isla-tit").textContent = p >= 1 ? "Edificio terminado" : `Construyendo la planta ${planta} de 5`;
+  $("#isla-pct").textContent = `${Math.floor(p * 100)} %`;
+  $("#isla-sub").innerHTML = p >= 1 ? `Ya tienes los <b>${eur0.format(e.aportar)}</b> que necesitas` : `<b>${eur0.format(pp.ahorro)}</b> de ${eur0.format(e.aportar)}${meses ? ` · ≈ ${meses} ${meses === 1 ? "mes" : "meses"}` : ""}`;
+  $("#isla-planes").innerHTML = E.map((x) => `<button type="button" data-plan-piso="${x.id}" class="${x === e ? "on" : ""}">${{ normal: "Normal", mpv: "Mi Primera", ico: "Aval ICO" }[x.id]}</button>`).join("");
+  const v = (id) => (c.filas.find((x) => x.id === id) || {}).valor || 0, msci = v("msci-world"), liq = liquidez(), cartas = NB9 ? NB9.valor : 0, otros = c.filas.filter((x) => x.otro && x.valor > 0.5);
+  const cada = [100, 250, 500, 1000, 2500, 5000, 10000].find((n) => msci / n <= 34) || 25000, arboles = msci > 0.5 ? Math.max(1, Math.round(msci / cada)) : 0;
+  const cambio = c.filas.reduce((t, x) => t + x.cambio, 0), antes = c.valor - cambio, pc = antes > 0 ? cambio / antes : 0;
+  islaTxt = {
+    piso: ["Tu piso", eur0.format(pp.ahorro), `cada planta son ${eur0.format(e.aportar / 5)}`], bosque: ["Bosque · MSCI World", eur0.format(msci), `cada árbol son ${eur0.format(cada)}`],
+    volcan: ["Volcán · Bitcoin", eur0.format(v("btc")), "más alto cuanto más vale"], cristal: ["Cristales · Emergentes", eur0.format(v("emergentes")), "más grandes cuanto más valen"],
+    lago: ["Lago · Liquidez", eur0.format(liq), "más ancho cuanto más tienes"], cofre: ["Cofre · Cartas", eur0.format(cartas), "valor en 9Bolsillos"],
+  };
+  otros.forEach((x) => { islaTxt[x.id] = [`Faro · ${x.nombre}`, eur0.format(x.valor), ""]; });
+  islaTxt._ = pc <= -0.005 ? `Llueve: tus inversiones bajaron un ${pct.format(-pc)} en el último cierre` : pc >= 0.005 ? `Hay aurora: tus inversiones subieron un ${pct.format(pc)} en el último cierre` : "Noche tranquila: tus inversiones casi no se movieron";
+  Isla.datos({ p, valores: { bosque: msci, volcan: v("btc"), cristal: v("emergentes"), lago: liq, cofre: cartas }, arboles, otros: otros.map((x) => x.id), cambio: pc });
+  elegirIsla(islaTxt[islaSel] ? islaSel : null);
+}
+function elegirIsla(id) {
+  islaSel = id; Isla.elegir(id);
+  const t = islaTxt[id];
+  $("#isla-pie").innerHTML = t ? `<span>${esc(t[0])}</span> <b>${esc(t[1])}</b>${t[2] ? `<small>${esc(t[2])}</small>` : ""}` : `<span>${esc(islaTxt._ || "")}</span><small>Toca la isla para ver qué es cada cosa</small>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-plan-piso]"); if (!b) return;
+  datos.pisoPlan = b.dataset.planPiso; guardar(false); pintarPiso(cartera());
+});
+
 function pintarPiso(c) {
   const p = pisoDef(), f = $("#f-piso");
   const ahorroAuto = Math.round(c.valor + liquidez()), mesAuto = aportacionMensual();
@@ -1222,6 +1256,7 @@ function pintarPiso(c) {
   
   const viable = (e) => e.ok && (e.ratio == null || e.ratio <= 0.35);
   const mejor = E.filter(viable).sort((a, b) => a.aportar - b.aportar)[0];
+  pintarIsla(c, E, mejor || E.filter((e) => e.ok).sort((x, y) => x.aportar - y.aportar)[0] || E[0], pp);
   $("#piso-res").innerHTML = E.map((e) => {
     const falta = Math.max(0, e.aportar - pp.ahorro);
     const meses = falta && pp.ahorroMes ? Math.ceil(falta / pp.ahorroMes) : null;
