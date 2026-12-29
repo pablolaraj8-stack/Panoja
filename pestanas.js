@@ -1,0 +1,105 @@
+"use strict";
+/* Dinero — Inversiones (la carrera, ritmo de aportaciones), Ventas (qué da más), Piso (comparar planes) y Ajustes (estado). */
+
+const svgLinea = (vs, W, H, m = 2) => { const lo = Math.min(...vs), hi = Math.max(...vs), k = hi - lo || 1; return vs.map((v, i) => `${i ? "L" : "M"}${(i / (vs.length - 1) * W).toFixed(1)},${(H - m - (v - lo) / k * (H - 2 * m)).toFixed(1)}`).join(""); };
+// Precio de los últimos días en miniatura
+function chispa(id, dias = 90) {
+  const h = hoy(), vs = []; for (let i = dias; i >= 0; i -= 3) { const p = precioEn(id, sumarDias(h, -i)); if (p) vs.push(p); }
+  if (vs.length < 8) return ""; const d = svgLinea(vs, 64, 26), c = colorAct(id);
+  return `<svg class="chispa" viewBox="0 0 64 26" role="img" aria-label="Precio en ${dias} días: ${signo(vs[vs.length - 1] / vs[0] - 1, pct)}"><path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+// ------------------------------------------------------------ la carrera
+
+let carreraDias = 182, carreraSel = null;
+function pintarCarrera(c, anima) {
+  const act = c.filas.filter((x) => !x.otro && x.valor > 0.5 && PRECIOS[x.id]), el = $("#carrera"), h = hoy(), N = 90, W = 390, H = 250, izq = 14, der = 118, arr = 16, aba = 22;
+  const G = c.filas.reduce((t, x) => t + x.gan, 0), C0 = c.filas.reduce((t, x) => t + x.coste, 0);
+  $("#carrera-tot").className = "total " + claseSigno(G); $("#carrera-tot").textContent = signo(G, eur0); $("#carrera-pct").textContent = C0 ? `${signo(G / C0, pct)} sobre lo invertido` : "";
+  $$("#carrera-rangos button").forEach((b) => { const on = Number(b.dataset.carrera) === carreraDias; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  const ini = sumarDias(h, -carreraDias), S = act.map((x) => { const p0 = precioEn(x.id, ini) || (precioDesde(x.id, ini) || {}).precio; return p0 ? { id: x.id, n: corto(x.id), v: Array.from({ length: N + 1 }, (_, i) => { const p = precioEn(x.id, sumarDias(ini, Math.round(i / N * carreraDias))); return p ? p / p0 - 1 : 0; }) } : null; }).filter(Boolean);
+  el.classList.toggle("hidden", !S.length); $("#carrera-frase").classList.toggle("hidden", !S.length); if (!S.length) return;
+  const lo = Math.min(0, ...S.flatMap((s) => s.v)), hi = Math.max(0, ...S.flatMap((s) => s.v)), k = hi - lo || 0.01, X = (i) => izq + i / N * (W - izq - der), Y = (v) => arr + (hi - v) / k * (H - arr - aba);
+  const orden = S.slice().sort((a, b) => b.v[N] - a.v[N]); let ult = -99; orden.forEach((s) => { s.y = Y(s.v[N]); s.ty = Math.max(s.y, ult + 34); ult = s.ty; }); const sobra = ult - (H - 14); if (sobra > 0) for (let i = orden.length - 1, max = H - 14; i >= 0; i--) { orden[i].ty = Math.min(orden[i].ty, max); max = orden[i].ty - 34; }
+  if (carreraSel && !S.some((s) => s.id === carreraSel)) carreraSel = null;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="${anima ? "corre" : ""}" role="img" aria-label="${esc(orden.map((s) => `${s.n} ${signo(s.v[N], pct)}`).join(", "))}">
+    <defs>${S.map((s) => `<linearGradient id="ca-${s.id}" gradientUnits="userSpaceOnUse" x1="${izq}" y1="0" x2="${W - der}" y2="0"><stop offset="0" stop-color="${colorAct(s.id)}" stop-opacity=".12"/><stop offset="1" stop-color="${colorAct(s.id)}"/></linearGradient>`).join("")}</defs>
+    <path d="M${izq},${Y(0).toFixed(1)}H${W - der}" stroke="#4A4F80" stroke-dasharray="2 5"/><text x="${izq}" y="${H - 4}" class="eje">${esc(fechaCorta(ini))}</text><text x="${W - der}" y="${H - 4}" class="eje" text-anchor="end">hoy</text>
+    ${orden.slice().reverse().map((s) => { const col = colorAct(s.id), x = X(N), y = s.y, d = s.v.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(""); return `<g class="corredor${carreraSel && carreraSel !== s.id ? " apagado" : ""}" data-corredor="${s.id}"><path class="estela" pathLength="1" d="${d}" stroke="url(#ca-${s.id})"/><g class="cabeza"><circle cx="${x}" cy="${y.toFixed(1)}" r="13" fill="${col}" opacity=".22"/><circle cx="${x}" cy="${y.toFixed(1)}" r="5.5" fill="${col}"/><circle cx="${x}" cy="${y.toFixed(1)}" r="2.3" fill="#fff"/><text x="${x + 17}" y="${(s.ty - 1).toFixed(1)}" class="nom">${esc(s.n)}</text><text x="${x + 17}" y="${(s.ty + 15).toFixed(1)}" class="val ${claseSigno(s.v[N])}">${signo(s.v[N], pct)}</text></g><rect x="${x - 6}" y="${(s.ty - 17).toFixed(1)}" width="${der}" height="36" fill="transparent"/></g>`; }).join("")}</svg>`;
+  const a = orden[0], b = orden[orden.length - 1], s = carreraSel && S.find((q) => q.id === carreraSel), x = s && c.filas.find((q) => q.id === s.id), cuando = { 30: "el último mes", 91: "3 meses", 182: "6 meses", 365: "el último año" }[carreraDias];
+  $("#carrera-frase").innerHTML = s ? `<b>${esc(s.n)}</b> ha ido de ${eur.format(precioEn(s.id, ini) || 0)} a ${eur.format(x.ul.precio)}. Tú llevas <b class="${claseSigno(x.gan)}">${signo(x.gan, eur0)}</b>.` : orden.length > 1 ? `En ${cuando} va primero <b>${esc(a.n)}</b>, ${((a.v[N] - b.v[N]) * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} puntos por delante de ${esc(b.n)}. Es el precio de cada uno, no tu dinero.` : `Precio de ${esc(a.n)} en ${cuando}.`;
+}
+
+// ------------------------------------------------------------ próxima aportación y ritmo
+
+function pintarProxima(c, rb, cambia) {
+  const prox = proximaAportacion();
+  $("#rebal").innerHTML = `<div class="prox-cab"><div><span class="muted small">Próxima aportación</span><b>${eur0.format(rb.T)}</b></div>${prox ? `<span class="prox-dias"><b>${prox.dias}</b>${prox.dias === 1 ? "día" : "días"}</span>` : ""}</div>
+    <div class="reparto" aria-hidden="true">${rb.ids.map((id) => (rb.sug[id] > 0.5 ? `<i style="flex:${rb.sug[id]};background:${colorAct(id)}"></i>` : "")).join("")}</div>
+    ${rb.ids.map((id) => { const d = rb.sug[id] - rb.plan[id]; return `<div class="kv"><span class="con-punto"><i class="punto" style="background:${colorAct(id)}"></i>${esc(corto(id))}</span><span><b>${eur0.format(rb.sug[id])}</b>${Math.abs(d) >= 5 ? ` <span class="muted small">tu plan: ${eur0.format(rb.plan[id])}</span>` : ""}</span></div>`; }).join("")}
+    <p class="nota">${cambia ? "Con este reparto te acercas a tu objetivo sin vender nada. Tu plan automático no cambia: decides tú." : "Tu plan ya mantiene el equilibrio que buscas."}</p>`;
+}
+function pintarRitmo(c) {
+  const h = hoy(), ms = Array.from({ length: 12 }, (_, i) => mesMas(h.slice(0, 7), i - 11)), por = {}; for (const o of c.ops) if (o.tipo !== "venta" && !o.inicial) { const m = o.fecha.slice(0, 7); (por[m] ||= {})[o.activo] = (por[m][o.activo] || 0) + Number(o.importe); }
+  const tot = (m) => Object.values(por[m] || {}).reduce((t, x) => t + x, 0), mx = Math.max(1, ...ms.map(tot)); let racha = 0, m = h.slice(0, 7); if (!tot(m)) m = mesMas(m, -1); while (tot(m) > 0) { racha++; m = mesMas(m, -1); }
+  $("#ritmo").classList.toggle("hidden", !c.ops.length);
+  $("#ritmo").innerHTML = `<p class="ritmo-t">${racha > 1 ? `Llevas <b>${racha} meses seguidos</b> aportando` : "Tus últimos 12 meses"}</p><div class="ritmo-b">${ms.map((q) => { const t = tot(q); return `<div title="${esc(mesTexto(q))}: ${eur0.format(t)}"><span style="height:${(t / mx * 100).toFixed(1)}%">${Object.entries(por[q] || {}).map(([a, v]) => `<i style="flex:${v};background:${colorAct(a)}"></i>`).join("")}</span><small>${mesTexto(q)[0].toUpperCase()}</small></div>`; }).join("")}</div>`;
+}
+
+// ------------------------------------------------------------ Ventas: qué da más y filtros
+
+let vtFiltro = null;
+const faltaTicket = (v) => calcVenta(v).gan > 0 && !(v.tickets || []).length;
+function pintarCategorias(vs) {
+  const por = {}; for (const v of vs) { const o = (por[v.cat] ||= { n: 0, g: 0, p: 0 }); o.n++; o.g += calcVenta(v).gan; o.p += Number(v.precio) || 0; }
+  const l = Object.entries(por).sort((a, b) => b[1].g - a[1].g), mx = Math.max(1, ...l.map(([, o]) => Math.abs(o.g)));
+  $("#c-cats").classList.toggle("hidden", l.length < 2);
+  $("#vt-cats").innerHTML = l.map(([k, o]) => `<button type="button" class="cat-fila" data-vt-filtro="${esc(k)}"><span class="ico-mov" style="--c:${colorVenta(k)}">${ICO_CAT[k] || "•"}</span><span class="cat-c"><span><b>${esc(k)}</b><b class="${claseSigno(o.g)}">${signo(o.g, eur0)}</b></span><span class="barra"><i style="width:${(Math.abs(o.g) / mx * 100).toFixed(1)}%;background:${o.g < 0 ? "var(--rojo)" : colorVenta(k)}"></i></span><small>${o.n} venta${o.n === 1 ? "" : "s"} · ${o.g >= 0 ? `te quedas ${pct.format(o.p ? o.g / o.p : 0)} de lo que cobras` : "vendes por debajo de lo que pagaste"}</small></span></button>`).join("");
+  // filtros de la lista
+  const falta = vs.filter(faltaTicket).length; if (vtFiltro && vtFiltro !== "_ticket" && !por[vtFiltro]) vtFiltro = null; if (vtFiltro === "_ticket" && !falta) vtFiltro = null;
+  $("#vt-filtros").innerHTML = vs.length > 3 ? [[null, "Todas"], ...(falta ? [["_ticket", `Falta ticket · ${falta}`]] : []), ...l.map(([k]) => [k, k])].map(([k, n]) => `<button type="button" data-vt-filtro="${esc(k || "")}" class="${vtFiltro === k ? "on" : ""}" aria-pressed="${vtFiltro === k}">${esc(n)}</button>`).join("") : "";
+}
+
+// ------------------------------------------------------------ Piso: los tres planes de un vistazo
+
+const NOM_PLAN = { normal: "Normal", mpv: "Mi Primera", ico: "Aval ICO" };
+function tablaPlanes(E, sel, pp, viable) {
+  const fila = (n, f) => `<div class="tp-n">${n}</div>${E.map((e) => `<div class="${e === sel ? "sel" : ""}">${f(e)}</div>`).join("")}`;
+  return `<div class="card"><h3>Los tres, cara a cara</h3><div class="tabla-planes"><div></div>${E.map((e) => `<button type="button" data-plan-piso="${e.id}" class="${e === sel ? "sel" : ""}" aria-pressed="${e === sel}">${NOM_PLAN[e.id]}</button>`).join("")}
+    ${fila("Ahorro que pide", (e) => `<b>${eur0.format(e.aportar)}</b>`)}
+    ${fila("Te faltan", (e) => { const f = Math.max(0, e.aportar - pp.ahorro), m = f && pp.ahorroMes ? Math.ceil(f / pp.ahorroMes) : 0; return f ? `<b>${eur0.format(f)}</b>${m ? `<small>${m} mes${m === 1 ? "" : "es"}</small>` : ""}` : `<b class="pos">Nada</b>`; })}
+    ${fila("Cuota al mes", (e) => `<b>${eur0.format(e.cuota)}</b>`)}
+    ${fila("Parte del sueldo", (e) => (e.ratio == null ? "—" : `<b class="${e.ratio > 0.35 ? "neg" : e.ratio > 0.3 ? "" : "pos"}">${pct.format(e.ratio)}</b>`))}
+    ${fila("¿Te vale?", (e) => `<span class="${viable(e) ? "pos" : "neg"}">${!e.ok ? "No cumples" : viable(e) ? "Sí" : "Cuota alta"}</span>`)}</div></div>`;
+}
+function barrasPlan(e) {
+  const partes = [["Entrada", e.entrada, "#E9C46A"], ["Impuestos", e.impuestos, "#F2866B"], ["Gastos", e.gastos, "#8FB8E8"]].filter((x) => x[1] > 0.5), r = e.ratio;
+  return `<div class="plan-b"><div class="reparto" aria-hidden="true">${partes.map(([, v, c]) => `<i style="flex:${v};background:${c}"></i>`).join("")}</div><div class="plan-ley">${partes.map(([n, v, c]) => `<span class="con-punto"><i class="punto" style="background:${c}"></i>${n} <b>${eur0.format(v)}</b></span>`).join("")}</div></div>
+    ${r == null ? "" : `<div class="esfuerzo"><div class="rep-cab"><span>La cuota se lleva <b>${pct.format(r)}</b> de tu sueldo</span><span class="muted">límite 35 %</span></div><div class="barra"><i style="width:${Math.min(100, r / 0.6 * 100).toFixed(1)}%;background:${r > 0.35 ? "var(--rojo)" : r > 0.3 ? "var(--oro)" : "var(--verde)"}"></i><b style="left:${(0.35 / 0.6 * 100).toFixed(1)}%"></b></div></div>`}`;
+}
+document.addEventListener("input", (e) => { if (e.target.id !== "piso-precio") return; datos.piso = { ...pisoDef(), precio: Number(e.target.value) }; pintarPiso(cartera()); });
+document.addEventListener("change", (e) => { if (e.target.id === "piso-precio") guardar(); });
+
+// ------------------------------------------------------------ Ajustes: estado de cada cosa y lo que conviene revisar
+
+function pintarEstados() {
+  const h = hoy(), cs = (datos.cuentas || []).filter((x) => !cuentaSustituida(x)), otros = datos.otros || [], nube = !!(NUBE && datos.nube), push = typeof Notification !== "undefined" && !!datos.push && Notification.permission === "granted", mes = planVigente().reduce((t, r) => t + Number(r.importe), 0), obj = (datos.objetivos || []).length;
+  const viejo = (f, d) => !f || diasEntre(f, h) > d, saldos = cs.filter((x) => viejo(x.revisado, 31)), val = otros.filter((o) => viejo(o.act || o.fecha, 35)), ini = datos.movimientos.length;
+  sumTxt("sum-a-ini", ini ? `${ini} apunte${ini === 1 ? "" : "s"}` : ""); sumTxt("sum-a-cuentas", eur0.format(liquidez())); sumTxt("sum-a-otros", otros.length ? eur0.format(valorOtros()) : "Ninguno"); sumTxt("sum-a-9b", NB9 ? eur0.format(NB9.valor) : "Sin conectar");
+  sumTxt("sum-a-plan", mes ? `${eur0.format(mes)}/mes` : "Sin plan"); sumTxt("sum-a-obj", obj ? `${obj} objetivo${obj === 1 ? "" : "s"}` : "Ninguno"); sumTxt("sum-a-nube", nube ? `<span class="pos">Activada</span>` : "Apagada"); sumTxt("sum-a-avisos", push ? `<span class="pos">Activados</span>` : "Apagados");
+  const T = [];
+  if (saldos.length) T.push(["💶", saldos.length === 1 ? `Actualiza el saldo de ${saldos[0].nombre}` : `Actualiza ${saldos.length} saldos`, saldos.length === 1 ? "Lleva más de un mes sin revisar" : "Llevan más de un mes sin revisar", "c-cuentas"]);
+  if (val.length) T.push(["📈", `Actualiza el valor de ${val.length === 1 ? val[0].nombre : `${val.length} activos`}`, "Lo pones tú a mano", "c-otros"]);
+  if (!nube) T.push(["☁️", "Activa la nube", "Si pierdes el móvil, pierdes tus datos", "c-nube"]); else if (!push && PUSH_OK) T.push(["🔔", "Activa los avisos", "Aportaciones y caídas fuertes", "c-avisos"]);
+  const nt = (datos.ventas || []).filter(faltaTicket).length; if (nt) T.push(["📷", `${nt} venta${nt === 1 ? "" : "s"} sin ticket`, "Por si Hacienda pregunta", "ventas"]);
+  $("#por-revisar").innerHTML = T.length ? `<h3>Por revisar</h3>${T.map(([i, t, s, d]) => `<button type="button" class="rev" data-revisar="${d}"><i aria-hidden="true">${i}</i><span><b>${esc(t)}</b><small>${esc(s)}</small></span><em aria-hidden="true">›</em></button>`).join("")}` : `<div class="rev ok"><i aria-hidden="true">✨</i><span><b>Todo al día</b><small>No tienes nada pendiente</small></span></div>`;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-carrera],[data-corredor],[data-vt-filtro],[data-revisar]"); if (!t) return; const d = t.dataset;
+  if (d.carrera) { carreraDias = Number(d.carrera); pintarCarrera(cartera(), true); }
+  else if (d.corredor) { carreraSel = carreraSel === d.corredor ? null : d.corredor; pintarCarrera(cartera()); }
+  else if (d.vtFiltro != null) { vtFiltro = d.vtFiltro || null; if (t.classList.contains("cat-fila")) $("#c-lista-ventas").scrollIntoView({ block: "start", behavior: "smooth" }); pintarVentas(); }
+  else if (d.revisar === "ventas") { vtFiltro = "_ticket"; const y = (datos.ventas || []).filter(faltaTicket).map((v) => v.fecha.slice(0, 4)).sort().pop(); if (y) vtAno = y; ir("ventas"); $("#c-lista-ventas").scrollIntoView({ block: "start" }); }
+  else if (d.revisar) { const x = $("#" + d.revisar); x.open = true; x.scrollIntoView({ block: "center", behavior: "smooth" }); }
+});
