@@ -3,8 +3,8 @@
 
   python3 scripts/entender.py    # escribe data/tormentas.json y data/composicion.json
 
-Tormentas: cierres de Yahoo Finance pasados a euros, en semanas. Composición: cartera publicada por iShares de los ETF
-que siguen los mismos índices que tus fondos. Si algo falla, se queda lo que ya había. Solo librería estándar.
+Tormentas: cierres de Yahoo Finance pasados a euros, en semanas. Composición: ficha mensual de
+MSCI (PDF, con pypdf). Si algo falla, se queda lo que ya había.
 """
 
 from __future__ import annotations
@@ -13,14 +13,16 @@ import csv
 import datetime as dt
 import io
 import json
+import re
 import sys
 import time
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from descargar_precios import http_get  # noqa: E402  (la misma descarga que los precios diarios)
+from descargar_precios import UA, http_get  # noqa: E402  (la misma descarga que los precios diarios)
 
 
 def bajar(url: str) -> str:
@@ -98,30 +100,48 @@ def tormentas() -> dict:
     return out
 
 
-FONDOS = {
-    "msci-world": ("251882/ishares-msci-world-ucits-etf-acc-fund", "IWDA", "iShares Core MSCI World"),
-    "emergentes": ("251858/ishares-msci-emerging-markets-ucits-etf-acc-fund", "SEMA", "iShares MSCI EM"),
+# Fichas mensuales de MSCI: diez mayores empresas, sectores y países de los índices que siguen tus fondos
+FICHAS = {
+    "msci-world": ["msci-world-index-usd-net.pdf", "msci-world-index-eur-net.pdf", "msci-world-index-gbp-net.pdf", "msci-world-index-net.pdf", "msci-world-index.pdf"],
+    "emergentes": ["msci-emerging-markets-index-usd-net.pdf", "msci-emerging-markets-index-net.pdf", "msci-emerging-markets-index-eur-net.pdf", "msci-emerging-markets-index-usd-gross.pdf", "msci-emerging-markets-index.pdf"],
 }
+SECTORES = "Info Tech|Comm Srvcs|Cons Discr|Cons Staples|Health Care|Financials|Industrials|Energy|Materials|Utilities|Real Estate"
+MESES_EN = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+
+
+def leer_ficha(texto: str) -> dict:
+    m = re.search(r"([A-Z]{3}) (\d{1,2}), (\d{4}) Index Factsheet", texto)
+    fecha = f"{m[3]}-{MESES_EN.index(m[1]) + 1:02d}-{int(m[2]):02d}"
+    zona = texto[texto.index("TOP 10 CONSTITUENTS"):]
+    emp = [[n.strip(), pais or "", float(p), sec] for n, pais, _, p, sec in re.findall(rf"^\s*([A-Z0-9][^\n]*?)(?: ([A-Z]{{2}}))? ([\d,]+\.\d\d) (\d+\.\d+) ({SECTORES})\s*$", zona, re.M)][:10]
+    if len(emp) != 10:
+        raise RuntimeError(f"solo leo {len(emp)} empresas: {zona[:900]!r}")
+    pares = [(a.strip(), float(b)) for a, b in re.findall(r"([A-Z][A-Za-z&. ]+?) (\d+\.?\d*)%", zona)]
+    nsec = "Information Technology|Financials|Industrials|Consumer Discretionary|Health Care|Communication Services|Consumer Staples|Energy|Materials|Utilities|Real Estate".split("|")
+    sec = {a: b for a, b in pares if a in nsec}
+    paises = {a: b for a, b in pares if a not in nsec}
+    n = re.search(r"With ([\d,]+) *constituents", re.sub(r"\s+", " ", texto))
+    return {"fecha": fecha, "total": int(n[1].replace(",", "")) if n else None, "empresas": emp, "sectores": sorted(sec.items(), key=lambda x: -x[1]), "paises": sorted(paises.items(), key=lambda x: -x[1])}
 
 
 def composicion() -> dict:
+    from pypdf import PdfReader
     out = {}
-    for fid, (ruta, tk, nombre) in FONDOS.items():
-        t = bajar(f"https://www.ishares.com/uk/individual/en/products/{ruta}/1506575576011.ajax?fileType=csv&fileName={tk}_holdings&dataType=fund").lstrip("\ufeff")
-        lineas = t.splitlines()
-        i = next((k for k, x in enumerate(lineas) if x.startswith("Ticker,")), None)
-        if i is None:
-            raise RuntimeError(f"{tk}: no es la cartera, sino: {t[:300]!r}")
-        fecha = next((x for x in lineas[:i] if "as of" in x.lower()), "")
-        filas = [r for r in csv.DictReader(io.StringIO("\n".join(lineas[i:]))) if (r.get("Asset Class") or "") == "Equity"]
-        col = next(c for c in filas[0] if c.startswith("Weight"))
-        num = lambda r: float((r[col] or "0").replace(",", ""))  # noqa: E731
-        filas.sort(key=num, reverse=True)
-        suma = lambda c: sorted(((k, round(sum(num(r) for r in filas if r.get(c) == k), 2)) for k in {r.get(c) for r in filas}), key=lambda x: -x[1])  # noqa: E731
-        lugar = "Location" if "Location" in filas[0] else "Country"
-        out[fid] = {"fuente": nombre, "fecha": fecha.split(",", 1)[-1].strip('" ,'), "empresas_total": len(filas),
-                    "empresas": [[r["Ticker"], r["Name"].title(), round(num(r), 2), r.get("Sector"), r.get(lugar)] for r in filas[:40]], "sectores": suma("Sector"), "paises": suma(lugar)[:12]}
-        print(fid, out[fid]["fecha"], len(filas), out[fid]["empresas"][:5], out[fid]["paises"][:4], out[fid]["sectores"][:3])
+    for fid, archivos in FICHAS.items():
+        for a in archivos:
+            url = "https://www.msci.com/documents/10199/255599/" + a
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=40) as r:
+                    pdf = r.read()
+                d = leer_ficha("\n".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages))
+                if fid not in out or d["fecha"] > out[fid]["fecha"]:
+                    out[fid] = {**d, "url": url}
+                print(fid, a, d["fecha"], d["total"], d["empresas"], d["sectores"], d["paises"])
+                break
+            except Exception as e:  # noqa: BLE001
+                print(fid, a, type(e).__name__, str(e)[:1000])
+    if len(out) < len(FICHAS):
+        raise RuntimeError("falta alguna ficha")
     return out
 
 
