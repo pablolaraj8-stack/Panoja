@@ -16,23 +16,28 @@ import json
 import sys
 import time
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36", "Accept": "*/*"}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from descargar_precios import http_get  # noqa: E402  (la misma descarga que los precios diarios)
 
 
-def bajar(url: str) -> bytes:
+def bajar(url: str) -> str:
     err = None
     for k in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
-                return r.read()
+            return http_get(url, 40)
         except Exception as e:  # noqa: BLE001
             err = e
-            time.sleep(2 + 3 * k)
-    raise RuntimeError(f"{url[:90]}: {err}")
+            time.sleep(4 + 8 * k)
+    raise RuntimeError(f"{url[:110]}: {err}")
+
+
+def cambio_bce(a: str, b: str) -> dict[str, float]:
+    """Dólares por euro, del Banco Central Europeo."""
+    t = bajar(f"https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?startPeriod={a}&endPeriod={b}&format=csvdata")
+    return {r["TIME_PERIOD"]: float(r["OBS_VALUE"]) for r in csv.DictReader(io.StringIO(t)) if r.get("OBS_VALUE")}
 
 
 def yahoo(sim: str, a: str, b: str) -> dict[str, float]:
@@ -58,7 +63,7 @@ TORMENTAS = {
 def tormentas() -> dict:
     out = {}
     for tid, (a, b, activos) in TORMENTAS.items():
-        cambio = yahoo("EURUSD=X", a, b)
+        cambio = cambio_bce((dt.date.fromisoformat(a) - dt.timedelta(days=10)).isoformat(), b)
         series, usados = {}, {}
         for act, simbolos in activos.items():
             for sim, usd in simbolos:
@@ -102,9 +107,11 @@ FONDOS = {
 def composicion() -> dict:
     out = {}
     for fid, (ruta, tk, nombre) in FONDOS.items():
-        t = bajar(f"https://www.ishares.com/uk/individual/en/products/{ruta}/1506575576011.ajax?fileType=csv&fileName={tk}_holdings&dataType=fund").decode("utf-8-sig", "replace")
+        t = bajar(f"https://www.ishares.com/uk/individual/en/products/{ruta}/1506575576011.ajax?fileType=csv&fileName={tk}_holdings&dataType=fund").lstrip("\ufeff")
         lineas = t.splitlines()
-        i = next(k for k, x in enumerate(lineas) if x.startswith("Ticker,"))
+        i = next((k for k, x in enumerate(lineas) if x.startswith("Ticker,")), None)
+        if i is None:
+            raise RuntimeError(f"{tk}: no es la cartera, sino: {t[:300]!r}")
         fecha = next((x for x in lineas[:i] if "as of" in x.lower()), "")
         filas = [r for r in csv.DictReader(io.StringIO("\n".join(lineas[i:]))) if (r.get("Asset Class") or "") == "Equity"]
         col = next(c for c in filas[0] if c.startswith("Weight"))
