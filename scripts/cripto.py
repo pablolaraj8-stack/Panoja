@@ -27,9 +27,9 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from banco import nube_rpc, clave  # noqa: E402
+from nube import nube_rpc, clave  # noqa: E402
 
-UA = {"User-Agent": "Panoja/1.0"}
+UA = {"User-Agent": "Dinero/1.0"}
 EXPLORADORES = ["https://mempool.space/api", "https://blockstream.info/api"]
 HUECO = 20  # direcciones vacías seguidas para dar por terminada una cadena
 

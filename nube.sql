@@ -1,4 +1,4 @@
--- Panoja: guardar tus datos en Supabase para que el widget y otros dispositivos los lean.
+-- Dinero: guardar tus datos en Supabase para que el widget y otros dispositivos los lean.
 -- Ejecutar una sola vez en Supabase → SQL Editor → New query → Run.
 -- Nadie puede leer la tabla directamente: solo con las dos funciones y tu clave secreta (32+ caracteres).
 

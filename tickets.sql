@@ -1,4 +1,4 @@
--- Panoja: fotos de tickets y justificantes de tus ventas (para Hacienda).
+-- Dinero: fotos de tickets y justificantes de tus ventas (para Hacienda).
 -- Ejecutar una sola vez en Supabase → SQL Editor → New query → Run.
 -- Igual que tus datos: nadie puede leer la tabla directamente, solo estas funciones con tu clave secreta.
 

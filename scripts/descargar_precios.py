@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Descarga diaria de precios para Panoja.
+"""Descarga diaria de precios para Dinero.
 
 Lee config/activos.json y, para cada activo, guarda su historial en
 data/precios/<id>.json con el formato:

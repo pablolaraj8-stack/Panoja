@@ -1,4 +1,5 @@
--- Panoja: datos que llegan de fuera (banco por Open Banking y pagos con Apple Pay).
+-- Dinero: datos que llegan de fuera (saldo de Kraken y Ledger).
+-- Las funciones de banco y Apple Pay son de cuando la app leía Revolut; ya no se usan.
 -- Van en una tabla aparte para que la app nunca los pueda pisar al guardar.
 -- Ejecutar una vez en Supabase → SQL Editor → Run. Se puede volver a ejecutar sin problema.
 

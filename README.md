@@ -1,6 +1,8 @@
-# Panoja
+# Dinero
 
-Seguimiento personal de mi portfolio (fondos indexados + bitcoin).
+Lo que tengo: fondos indexados, bitcoin, ahorro y cartas. Sin gastos del día a día.
+
+El repositorio, la dirección web, el secreto `PANOJA_CLAVE` y las tablas de Supabase conservan el nombre antiguo (Panoja) para no romper la app instalada, el widget ni los datos.
 
 ## Precios
 

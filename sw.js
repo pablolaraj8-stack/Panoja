@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión con los últimos precios descargados.
-const CACHE = "panoja-v37";
+const CACHE = "panoja-v38";
 const APP = ["./", "index.html", "styles.css", "nucleo.js", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Panoja", {
+  e.waitUntil(self.registration.showNotification(d.title || "Dinero", {
     body: d.body || "", icon: "icons/icon-192.png?v=2", badge: "icons/icon-192.png?v=2", tag: d.tag, data: { url: d.url || "./" },
   }));
 });

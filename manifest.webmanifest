@@ -1,7 +1,7 @@
 {
-  "name": "Panoja",
-  "short_name": "Panoja",
-  "description": "Seguimiento personal del portfolio",
+  "name": "Dinero",
+  "short_name": "Dinero",
+  "description": "Lo que tienes: inversiones, ahorro y bitcoin",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
