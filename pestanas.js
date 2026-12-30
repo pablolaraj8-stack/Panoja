@@ -183,7 +183,8 @@ function pintarEstados() {
   sumTxt("sum-a-ini", ini ? `${ini} apunte${ini === 1 ? "" : "s"}` : ""); sumTxt("sum-a-cuentas", eur0.format(liquidez())); sumTxt("sum-a-otros", otros.length ? eur0.format(valorOtros()) : "Ninguno"); sumTxt("sum-a-9b", NB9 ? eur0.format(NB9.valor) : "Sin conectar");
   sumTxt("sum-a-plan", mes ? `${eur0.format(mes)}/mes` : "Sin plan"); sumTxt("sum-a-obj", obj ? `${obj} objetivo${obj === 1 ? "" : "s"}` : "Ninguno"); sumTxt("sum-a-nube", nube ? `<span class="pos">Activada</span>` : "Apagada"); sumTxt("sum-a-avisos", push ? `<span class="pos">Activados</span>` : "Apagados");
   sumTxt("sum-a-antes", ganadoAntes() ? signo(ganadoAntes(), eur0) : "Nada"); { const i = $("#f-antes").antes; if (document.activeElement !== i) i.value = ganadoAntes() ? ganadoAntes().toLocaleString("es-ES", { useGrouping: false }) : ""; }
-  const T = [];
+  const T = [], orden = operaciones().filter((o) => o.estimada && diasEntre(o.fecha, h) <= 45);
+  if (orden.length) T.push(["cometa", orden.length === 1 ? `Confirma tu compra de ${corto(orden[0].activo)}` : `Confirma ${orden.length} compras`, "Pon la fecha efectiva y las participaciones", "ordenes"]);
   if (saldos.length) T.push(["saldo", saldos.length === 1 ? `Actualiza el saldo de ${saldos[0].nombre}` : `Actualiza ${saldos.length} saldos`, saldos.length === 1 ? "Lleva más de un mes sin revisar" : "Llevan más de un mes sin revisar", "c-cuentas"]);
   if (val.length) T.push(["sube", `Actualiza el valor de ${val.length === 1 ? val[0].nombre : `${val.length} activos`}`, "Lo pones tú a mano", "c-otros"]);
   if (!nube) T.push(["nube", "Activa la nube", "Si pierdes el móvil, pierdes tus datos", "c-nube"]); else if (!push && PUSH_OK) T.push(["aviso", "Activa los avisos", "Aportaciones y caídas fuertes", "c-avisos"]);
@@ -200,5 +201,6 @@ document.addEventListener("click", (e) => {
   else if (d.corredor) { carreraSel = carreraSel === d.corredor ? null : d.corredor; pintarCarrera(cartera()); }
   else if (d.vtFiltro != null) { vtFiltro = d.vtFiltro || null; if (t.classList.contains("cat-fila")) $("#c-lista-ventas").scrollIntoView({ block: "start", behavior: "smooth" }); pintarVentas(); }
   else if (d.revisar === "ventas") { vtFiltro = "_ticket"; const y = (datos.ventas || []).filter(faltaTicket).map((v) => v.fecha.slice(0, 4)).sort().pop(); if (y) vtAno = y; ir("ventas"); $("#c-lista-ventas").scrollIntoView({ block: "start" }); }
+  else if (d.revisar === "ordenes") { const o = operaciones().filter((x) => x.estimada).pop(); ir("activos"); verTodosMovs = true; movAbierto = o && o.id; pintarMovs(cartera()); const el = $("#lista-movs .abierto"); if (el) el.scrollIntoView({ block: "center" }); }
   else if (d.revisar) { const x = $("#" + d.revisar); x.open = true; x.scrollIntoView({ block: "center", behavior: "smooth" }); }
 });

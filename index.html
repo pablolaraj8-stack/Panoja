@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="styles.css?v=53">
+<link rel="stylesheet" href="styles.css?v=54">
 </head>
 <body data-vista="resumen">
 <header class="top">
@@ -533,14 +533,15 @@
       <div class="hoja-cab"><h3>Nuevo movimiento</h3><button type="button" class="x" data-cerrar>✕</button></div>
       <div class="fila">
         <label>Tipo<select name="tipo"><option value="compra">Compra</option><option value="venta">Venta</option></select></label>
-        <label>Fecha<input type="date" name="fecha" required></label>
+        <label><span id="mov-fecha">Fecha</span><input type="date" name="fecha" required></label>
       </div>
       <label>Activo<select name="activo" class="sel-activo"></select></label>
+      <label id="mov-ef">Fecha efectiva <span class="muted">(si ya la sabes)</span><input type="date" name="efectiva"></label>
       <div class="fila">
         <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
         <label>Unidades <span class="muted">(opcional)</span><input type="number" name="unidades" step="any" min="0" inputmode="decimal" placeholder="auto"></label>
       </div>
-      <p class="muted small">Si dejas las unidades vacías se calculan con el precio de ese día (o el siguiente disponible).</p>
+      <p class="muted small" id="mov-nota"></p>
       <button class="btn">Guardar</button>
     </form>
 </dialog>
@@ -587,32 +588,32 @@
 
 <dialog id="d-ajustar">
   <form method="dialog" class="form" id="f-ajustar">
-    <h3>Ajustar compra del plan</h3>
+    <h3>Datos de la orden</h3>
     <p class="muted small" id="aj-info"></p>
-    <label>Fecha real de ejecución<input type="date" name="fecha" required></label>
+    <label>Fecha efectiva (la del valor liquidativo)<input type="date" name="fecha" required></label>
     <div class="fila">
       <label>Importe (€)<input type="number" name="importe" step="0.01" min="0" inputmode="decimal" required></label>
       <label>Unidades<input type="number" name="unidades" step="any" min="0" inputmode="decimal" placeholder="auto"></label>
     </div>
-    <details class="info"><summary>Más info</summary><p class="muted small">Copia los datos de la confirmación de la orden. Si dejas las unidades vacías se calculan con el precio de esa fecha.</p></details>
+    <details class="info"><summary>Más info</summary><p class="muted small">Copia los datos de la orden ya ejecutada: la fecha del valor liquidativo, no la del día que la pediste, y las participaciones que te asignaron. Con ellas Dinero aprende cuánto tardan y estima mejor las siguientes. Si dejas las unidades vacías se calculan con el precio de esa fecha.</p></details>
     <div class="fila">
       <button class="btn btn-sec" value="cancelar" formnovalidate>Cancelar</button>
       <button class="btn" value="ok">Guardar</button>
     </div>
-    <button class="btn btn-peligro" value="reset" formnovalidate type="submit">Quitar ajuste</button>
+    <button class="btn btn-peligro" id="aj-reset" value="reset" formnovalidate type="submit">Quitar ajuste</button>
   </form>
 </dialog>
 
-<script src="iconos.js?v=53"></script>
-<script src="nucleo.js?v=53"></script>
-<script src="cosmos.js?v=53"></script>
-<script src="isla.js?v=53"></script>
-<script src="puerto.js?v=53"></script>
-<script src="vivo.js?v=53"></script>
-<script src="entender.js?v=53"></script>
-<script src="pestanas.js?v=53"></script>
-<script src="universo.js?v=53"></script>
-<script src="realidad.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script src="iconos.js?v=54"></script>
+<script src="nucleo.js?v=54"></script>
+<script src="cosmos.js?v=54"></script>
+<script src="isla.js?v=54"></script>
+<script src="puerto.js?v=54"></script>
+<script src="vivo.js?v=54"></script>
+<script src="entender.js?v=54"></script>
+<script src="pestanas.js?v=54"></script>
+<script src="universo.js?v=54"></script>
+<script src="realidad.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>

@@ -36,7 +36,7 @@ if (!Array.isArray(datos.movimientos)) datos.movimientos = [];
 const P = {};
 function idxHasta(p, f) { let lo = 0, hi = p.f.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (p.f[m] <= f) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
 function precioEn(id, f) { const p = P[id]; if (!p) return null; const i = idxHasta(p, f); return i < 0 ? null : p.v[i]; }
-function precioDesde(id, f) { const p = P[id]; if (!p) return null; const i = idxHasta(p, sumarDias(f, -1)) + 1; return i < p.f.length ? p.v[i] : null; }
+function precioDesde(id, f) { const p = P[id]; if (!p) return null; const i = idxHasta(p, sumarDias(f, -1)) + 1; return i < p.f.length ? { fecha: p.f[i], precio: p.v[i] } : null; }
 
 // ---- operaciones (misma lógica que la app)
 function operaciones() {
@@ -49,15 +49,14 @@ function operaciones() {
       if (f > h || (r.hasta && f > r.hasta)) break;
       if (f >= r.desde && !(r.omitidas || []).includes(f)) {
         const aj = (r.ajustes || {})[f];
-        ops.push({ fecha: aj ? aj.fecha : f, activo: r.activo, tipo: "compra", importe: aj ? aj.importe : r.importe, unidades: aj ? aj.unidades : null });
+        ops.push({ fecha: aj ? aj.fecha : f, solicitud: f, porConfirmar: !aj, activo: r.activo, tipo: "compra", importe: aj ? aj.importe : r.importe, unidades: aj ? aj.unidades : null });
       }
       if (++m > 12) { m = 1; y++; }
     }
   }
+  const ret = retardos();
   return ops.map((o) => {
-    let u = o.unidades, pend = false;
-    if (u == null || u === "") { const p = precioDesde(o.activo, o.fecha); if (p) u = o.importe / p; else { u = 0; pend = true; } }
-    return { ...o, u: Number(u), pend };
+    const x = resolverOrden(o, ret, precioDesde, h); return { ...x, pend: x.pendiente };
   }).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
 }
 // Estado por activo hasta una fecha: unidades, coste y lo pendiente de precio

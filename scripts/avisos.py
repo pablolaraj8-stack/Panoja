@@ -88,6 +88,51 @@ class Precios:
 
 # ---------------------------------------------------------------- cartera (misma lógica que la app)
 
+RETARDO_INICIAL = 1  # como en nucleo.js
+
+
+def a_habil(f: str) -> str:
+    while dt.date.fromisoformat(f).weekday() > 4:
+        f = sumar_dias(f, 1)
+    return f
+
+
+def sumar_habiles(f: str, n: int) -> str:
+    f = a_habil(f)
+    for _ in range(n):
+        f = a_habil(sumar_dias(f, 1))
+    return f
+
+
+def habiles_entre(a: str, b: str) -> int:
+    n, a = 0, a_habil(a)
+    while a < b and n < 60:
+        a, n = a_habil(sumar_dias(a, 1)), n + 1
+    return n
+
+
+def retardos(d: dict) -> dict[str, int]:
+    """Días hábiles entre pedir una compra y su fecha efectiva (mediana de las últimas 6 confirmadas)."""
+    m: dict[str, list] = {}
+
+    def pon(a, sol, ef):
+        if a != "btc" and ef >= sol and habiles_entre(sol, ef) <= 15:
+            m.setdefault(a, []).append((ef, habiles_entre(sol, ef)))
+
+    for r in d.get("plan") or []:
+        for f, aj in (r.get("ajustes") or {}).items():
+            if aj and aj.get("fecha") and aj.get("unidades"):
+                pon(r["activo"], f, aj["fecha"])
+    for o in d.get("movimientos") or []:
+        if o.get("solicitud") and not o.get("porConfirmar"):
+            pon(o["activo"], o["solicitud"], o["fecha"])
+    out = {}
+    for a, xs in m.items():
+        v = sorted(n for _, n in sorted(xs, key=lambda x: x[0], reverse=True)[:6])
+        out[a] = v[(len(v) - 1) // 2]
+    return out
+
+
 def operaciones(d: dict, P: Precios, hoy: str) -> list[dict]:
     ops = [dict(o) for o in d.get("movimientos") or []]
     for r in d.get("plan") or []:
@@ -102,14 +147,23 @@ def operaciones(d: dict, P: Precios, hoy: str) -> list[dict]:
                 aj = (r.get("ajustes") or {}).get(f)
                 ops.append({"fecha": aj["fecha"] if aj else f, "activo": r["activo"], "tipo": "compra",
                             "importe": aj["importe"] if aj else r["importe"], "unidades": aj.get("unidades") if aj else None,
-                            "plan": True, "fechaPlan": f, "ajustado": bool(aj)})
+                            "plan": True, "fechaPlan": f, "ajustado": bool(aj), "porConfirmar": not aj, "solicitud": f})
             m += 1
             if m > 12:
                 m, y = 1, y + 1
+    ret = retardos(d)
     for o in ops:
         u = o.get("unidades")
         o["pend"] = False
-        if u in (None, ""):
+        if o.get("porConfirmar") and o["tipo"] != "venta" and o["activo"] != "btc":
+            sol = o.get("solicitud") or o["fecha"]
+            prevista = sumar_habiles(sol, ret.get(o["activo"], RETARDO_INICIAL))
+            p = P.desde(o["activo"], prevista) if prevista <= hoy else None
+            if p:
+                o["fecha"], o["u"], o["fprecio"], o["precio"] = p[0], o["importe"] / p[1], p[0], p[1]
+            else:
+                o["fecha"], o["u"], o["pend"] = sol, 0.0, True
+        elif u in (None, ""):
             p = P.desde(o["activo"], o["fecha"])
             if p:
                 o["u"], o["fprecio"], o["precio"] = o["importe"] / p[1], p[0], p[1]
@@ -174,13 +228,13 @@ def decidir(d: dict, P: Precios, P_prev: Precios, nombres: dict, hoy: str) -> li
     if quiere("ejecutada"):
         nuevas = []
         for o in ops:
-            if o.get("plan") and not o.get("ajustado") and o.get("fprecio"):
+            if o.get("porConfirmar") and o.get("fprecio"):
                 nueva = o["fprecio"] not in (P_prev.h.get(o["activo"]) or {})
                 if nueva and o["fprecio"] >= sumar_dias(hoy, -10):
                     nuevas.append(o)
         if nuevas:
-            txt = "; ".join(f"{nombres.get(o['activo'], o['activo'])} del {fcorta(o['fechaPlan'])} a {eur(o['precio'], 3)}" for o in nuevas)
-            avisos.append({"title": "Ya hay precio de tu aportación", "body": txt + ". Si tu bróker te dio otras participaciones, toca Ajustar en Dinero.", "tag": "ejecutada"})
+            txt = "; ".join(f"{nombres.get(o['activo'], o['activo'])} del {fcorta(o.get('solicitud') or o['fecha'])} a {eur(o['precio'], 3)}" for o in nuevas)
+            avisos.append({"title": "Tu aportación ya debería ser efectiva", "body": txt + ". Mira la orden y pon en Dinero la fecha efectiva y las participaciones.", "tag": "ejecutada"})
 
     if quiere("caida"):
         s = serie(ops, P, hoy)

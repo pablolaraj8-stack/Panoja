@@ -152,7 +152,7 @@ function opsPlan() {
       if (f >= r.desde && !(r.omitidas || []).includes(f)) {
         const aj = (r.ajustes || {})[f];
         out.push({
-          id: `plan:${r.id}:${f}`, plan: r.id, fechaPlan: f, ajustado: !!aj,
+          id: `plan:${r.id}:${f}`, plan: r.id, fechaPlan: f, ajustado: !!aj, solicitud: seAplaza(r.activo) ? f : null, porConfirmar: !aj,
           fecha: aj ? aj.fecha : f, activo: r.activo, tipo: "compra",
           importe: aj ? aj.importe : r.importe, unidades: aj ? aj.unidades : null,
         });
@@ -164,14 +164,7 @@ function opsPlan() {
 }
 
 function operaciones() {
-  const ops = [...datos.movimientos, ...opsPlan()].map((o) => {
-    let u = o.unidades, precio = null, pendiente = false;
-    if (u == null || u === "") {
-      const p = precioDesde(o.activo, o.fecha);
-      if (p) { precio = p.precio; u = o.importe / p.precio; } else { pendiente = true; u = 0; }
-    } else { u = Number(u); precio = u ? o.importe / u : null; }
-    return { ...o, u, precio, pendiente };
-  });
+  const ret = retardos(), h = hoy(), ops = [...datos.movimientos, ...opsPlan()].map((o) => resolverOrden(o, ret, precioDesde, h));
   ops.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
   return ops;
 }
@@ -623,7 +616,7 @@ function datosActivo(c, x) {
         <div><span>Invertido</span>${eur.format(x.coste)}</div>
         <div><span>Ganancia total</span><em class="${claseSigno(x.gan)}">${signo(x.gan)}</em></div>
         ${t != null && anosDesde(ops) >= 0.25 ? `<div><span>TIR anual</span><em class="${claseSigno(t)}">${signo(t, pct)}</em></div>` : ""}
-        ${x.pend ? `<div><span>Pendiente de precio</span>${eur.format(x.pend)}</div>` : ""}
+        ${x.pend ? `<div><span>En camino</span>${eur.format(x.pend)}</div>` : ""}
         ${["msci-world", "emergentes"].includes(x.id) ? `<div style="grid-column:1/-1"><button class="btn btn-sec" type="button" data-ent="rayos" data-f="${x.id}">De qué está hecho</button></div>` : ""}
       </div>`;
 }
@@ -655,18 +648,19 @@ function pintarMovs(c) {
     <div class="mov mov-inv${movAbierto === o.id ? " abierto" : ""}" data-mov-abrir="${esc(o.id)}">
       <span class="ico-mov" style="--c:${colorAct(o.activo)}">${o.tipo === "venta" ? "↑" : "↓"}</span>
       <div class="izq">
-        <div class="t">${esc(corto(o.activo))}${o.tipo === "venta" ? '<span class="tag neg-tag">venta</span>' : ""}${o.pendiente ? '<span class="tag">sin precio</span>' : ""}</div>
-        <div class="muted small">${fechaCorta(o.fecha)}${movAbierto !== o.id || o.pendiente ? "" : ` · ${num.format(Math.round(o.u * 100) / 100)} u.${o.precio ? ` a ${eur.format(o.precio)}` : ""}`}</div>
+        <div class="t">${esc(corto(o.activo))}${o.tipo === "venta" ? '<span class="tag neg-tag">venta</span>' : ""}${o.camino ? '<span class="tag tag-camino">en camino</span>' : o.pendiente ? '<span class="tag">sin precio</span>' : o.estimada && diasEntre(o.fecha, c.h) <= 45 ? '<span class="tag">por confirmar</span>' : ""}</div>
+        <div class="muted small">${o.camino ? `Pedida el ${fechaCorta(o.solicitud)} · efectiva hacia el ${fechaCorta(o.prevista)}` : fechaCorta(o.fecha)}${movAbierto !== o.id || o.pendiente ? "" : ` · ${num.format(Math.round(o.u * 100) / 100)} u.${o.precio ? ` a ${eur.format(o.precio)}` : ""}${o.solicitud && o.solicitud !== o.fecha ? `<br>Pedida el ${fechaCorta(o.solicitud)}` : ""}${o.estimada ? "<br>Fecha y participaciones estimadas" : ""}`}</div>
       </div>
       <b class="${o.tipo === "venta" ? "pos" : ""}">${o.tipo === "venta" ? "+" : ""}${eur.format(o.importe)}</b>
     </div>
-    ${movAbierto === o.id ? `<div class="mov-acciones">${o.plan ? `<button class="btn btn-sec" type="button" data-ajustar="${esc(o.id)}">Ajustar a la orden</button>` : ""}<button class="btn btn-sec btn-borrar" type="button" data-borrar="${esc(o.id)}">${o.plan ? "Omitir este mes" : "Borrar"}</button></div>` : ""}`).join("")}${todos.length > 4 ? `<button class="ver-mas" type="button" data-ver-movs>${verTodosMovs ? "Ver menos" : `Ver los ${todos.length}`}</button>` : ""}</div>` : `<p class="muted small" style="text-align:center">Aún no hay movimientos.</p>`;
+    ${movAbierto === o.id ? `<div class="mov-acciones">${o.tipo !== "venta" && !o.inicial ? `<button class="btn btn-sec" type="button" data-ajustar="${esc(o.id)}">Datos de la orden</button>` : ""}<button class="btn btn-sec btn-borrar" type="button" data-borrar="${esc(o.id)}">${o.plan ? "Omitir este mes" : "Borrar"}</button></div>` : ""}`).join("")}${todos.length > 4 ? `<button class="ver-mas" type="button" data-ver-movs>${verTodosMovs ? "Ver menos" : `Ver los ${todos.length}`}</button>` : ""}</div>` : `<p class="muted small" style="text-align:center">Aún no hay movimientos.</p>`;
 }
 
 function pintarAjustes() {
+  const ret = retardos(), tarda = (id) => { if (!seAplaza(id)) return ""; const n = retardoDe(ret, id), t = n ? `${n} día${n === 1 ? "" : "s"} hábil${n === 1 ? "" : "es"} después` : "el mismo día"; return `<br>${ret[id] ? "Se hace efectiva" : "Efectiva (estimado)"} ${t}`; };
   $("#lista-plan").innerHTML = datos.plan.map((r) => `
     <div class="mov"><div class="izq"><div class="t">${eur.format(r.importe)}/mes · ${esc(corto(r.activo))}</div>
-    <div class="muted small">Día ${r.dia} · desde ${fechaCorta(r.desde)}${r.hasta ? " hasta " + fechaCorta(r.hasta) : ""}${(r.omitidas || []).length ? ` · ${r.omitidas.length} omitido(s)` : ""}</div></div>
+    <div class="muted small">Día ${r.dia} · desde ${fechaCorta(r.desde)}${r.hasta ? " hasta " + fechaCorta(r.hasta) : ""}${(r.omitidas || []).length ? ` · ${r.omitidas.length} omitido(s)` : ""}${tarda(r.activo)}</div></div>
     <button class="x" data-quitar-plan="${esc(r.id)}" title="Quitar">✕</button></div>`).join("");
   const on = !!(NUBE && datos.nube);
   $("#nube-on").classList.toggle("hidden", !on);
@@ -738,32 +732,34 @@ document.addEventListener("click", (e) => {
   }
 });
 
-// ---- ajustar una compra del plan con los datos reales de la orden
+// ---- poner los datos reales de la orden (compra del plan o apuntada a mano)
 let AJ = null;
 function abrirAjuste(id) {
-  const [, rid, fPlan] = id.split(":");
-  const r = datos.plan.find((x) => x.id === rid);
-  if (!r) return;
-  const aj = (r.ajustes || {})[fPlan];
-  AJ = { r, fPlan };
-  const f = $("#f-ajustar");
-  $("#aj-info").textContent = `${corto(r.activo)} · aportación del plan del ${fechaCorta(fPlan)}`;
-  f.fecha.value = aj ? aj.fecha : fPlan;
-  f.importe.value = aj ? aj.importe : r.importe;
-  f.unidades.value = aj && aj.unidades != null ? aj.unidades : "";
-  $("#d-ajustar").showModal();
+  const o = operaciones().find((x) => x.id === id); if (!o) return;
+  const r = o.plan && datos.plan.find((x) => x.id === o.plan), m = !r && datos.movimientos.find((x) => x.id === id);
+  if (!r && !m) return;
+  AJ = { r, m, fPlan: o.fechaPlan };
+  const f = $("#f-ajustar"), sol = o.solicitud;
+  $("#aj-info").textContent = `${corto(o.activo)} · ${sol ? `pedida el ${fechaCorta(sol)}` : `apuntada el ${fechaCorta(o.fecha)}`}${o.camino || o.estimada ? ". La fecha que ves es estimada." : ""}`;
+  f.fecha.value = o.camino ? o.prevista : o.fecha;
+  f.importe.value = o.importe;
+  f.unidades.value = o.unidades != null ? o.unidades : "";
+  $("#aj-reset").classList.toggle("hidden", !(r ? o.ajustado : m.solicitud && !m.porConfirmar));
+  $("#d-ajustar").returnValue = ""; $("#d-ajustar").showModal();
 }
 $("#d-ajustar")?.addEventListener("close", () => {
   const d = $("#d-ajustar"), f = $("#f-ajustar");
   if (!AJ) return;
-  const { r, fPlan } = AJ; AJ = null;
+  const { r, m, fPlan } = AJ; AJ = null;
   if (d.returnValue === "ok") {
-    const importe = leerNum(f.importe.value);
-    if (!importe || !f.fecha.value) return;
-    (r.ajustes = r.ajustes || {})[fPlan] = { fecha: f.fecha.value, importe, unidades: leerNum(f.unidades.value) };
+    const importe = leerNum(f.importe.value), unidades = leerNum(f.unidades.value), fecha = f.fecha.value;
+    if (!importe || !fecha) return;
+    if (r) (r.ajustes = r.ajustes || {})[fPlan] = { fecha, importe, unidades };
+    else { Object.assign(m, { fecha, importe, unidades }); delete m.porConfirmar; }
     guardar();
   } else if (d.returnValue === "reset") {
-    if (r.ajustes) { delete r.ajustes[fPlan]; guardar(); }
+    if (r) { if (r.ajustes) delete r.ajustes[fPlan]; } else Object.assign(m, { fecha: m.solicitud, unidades: null, porConfirmar: true });
+    guardar();
   }
 });
 
@@ -863,7 +859,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // ---- hojas (formularios que salen desde abajo)
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-abrir]");
-  if (a) { const d = document.getElementById(a.dataset.abrir); d.showModal(); const i = d.querySelector('input[name="importe"]'); if (i) setTimeout(() => i.focus(), 50); return; }
+  if (a) { const d = document.getElementById(a.dataset.abrir); if (d.id === "d-mov") camposMov(); d.showModal(); const i = d.querySelector('input[name="importe"]'); if (i) setTimeout(() => i.focus(), 50); return; }
   const c = e.target.closest("[data-cerrar]");
   if (c) { c.closest("dialog").close(); return; }
   if (e.target.matches("dialog.hoja")) e.target.close(); // tocar fuera cierra
@@ -911,11 +907,26 @@ $("#f-mov")?.addEventListener("submit", (e) => {
   const f = e.target;
   const importe = leerNum(f.importe.value), unidades = leerNum(f.unidades.value);
   if (!importe) return;
-  datos.movimientos.push({ id: uid(), fecha: f.fecha.value, activo: f.activo.value, tipo: f.tipo.value, importe, unidades });
-  f.importe.value = ""; f.unidades.value = "";
+  const m = { id: uid(), fecha: f.fecha.value, activo: f.activo.value, tipo: f.tipo.value, importe, unidades };
+  if (m.tipo === "compra" && seAplaza(m.activo)) {
+    const ef = f.efectiva.value;
+    if (ef && ef < m.fecha) { alert("La fecha efectiva no puede ser anterior al día en que la pediste."); return; }
+    if (ef) Object.assign(m, { solicitud: m.fecha, fecha: ef });
+    else if (!unidades) Object.assign(m, { solicitud: m.fecha, porConfirmar: true });
+  }
+  datos.movimientos.push(m);
+  f.importe.value = ""; f.unidades.value = ""; f.efectiva.value = "";
   $("#d-mov").close();
   guardar();
 });
+
+// La fecha efectiva solo se pide en compras de fondos
+function camposMov() {
+  const f = $("#f-mov"), on = f.tipo.value === "compra" && seAplaza(f.activo.value);
+  $("#mov-ef").classList.toggle("hidden", !on); $("#mov-fecha").textContent = on ? "Día que la pides" : "Fecha";
+  $("#mov-nota").textContent = on ? "Si aún no se ha ejecutado, deja vacías la fecha efectiva y las participaciones: queda en camino y luego la completas." : "Si dejas las unidades vacías se calculan con el precio de ese día (o el siguiente disponible).";
+}
+$("#f-mov")?.addEventListener("change", camposMov);
 
 $("#f-antes").addEventListener("submit", (e) => { e.preventDefault(); const v = e.target.antes.value.trim(); datos.ganadoAntes = v ? leerNum(v) || 0 : 0; e.target.antes.blur(); guardar(); });
 
@@ -1985,7 +1996,7 @@ async function getJSON(url) {
 
 async function iniciar() {
   prepararCosmos(); // la entrada empieza mientras llegan los datos
-  $$('input[type="date"]').forEach((i) => { if (i.name !== "hasta") i.value = hoy(); });
+  $$('input[type="date"]').forEach((i) => { if (i.name !== "hasta" && i.name !== "efectiva") i.value = hoy(); });
   try {
     ACTIVOS = (await getJSON("config/activos.json")).activos;
   } catch (e) {

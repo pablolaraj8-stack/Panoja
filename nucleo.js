@@ -55,3 +55,41 @@ const cartasSuman = () => datos.cartasSuman === true;
 
 // ---- otros activos que apuntas a mano (Trade Republic, acciones, un depósito…): valor actual
 function valorOtros() { return (datos.otros || []).reduce((t, x) => t + (Number(x.valor) || 0), 0); }
+
+// ---- fecha efectiva de las compras de fondos
+// Pides la compra un día (solicitud) pero cuenta con el precio de otro (fecha efectiva, la del valor liquidativo).
+// Hasta que pones los datos de la orden, la fecha efectiva se estima con los días hábiles que tardaron tus otras compras.
+// scripts/avisos.py repite esta lógica en Python.
+const RETARDO_INICIAL = 1;
+const seAplaza = (id) => id !== "btc";
+function esHabil(f) { const d = new Date(f + "T12:00:00Z").getUTCDay(); return d !== 0 && d !== 6; }
+function aHabil(f) { while (!esHabil(f)) f = sumarDias(f, 1); return f; }
+function sumarHabiles(f, n) { f = aHabil(f); while (n > 0) { f = aHabil(sumarDias(f, 1)); n--; } return f; }
+function habilesEntre(a, b) { let n = 0; a = aHabil(a); while (a < b && n < 60) { a = aHabil(sumarDias(a, 1)); n++; } return n; }
+// Por activo: días hábiles (mediana de las últimas 6 órdenes confirmadas) y en cuántas se basa
+function retardos() {
+  const m = {}, pon = (id, sol, ef) => { if (seAplaza(id) && ef >= sol) { const n = habilesEntre(sol, ef); if (n <= 15) (m[id] ||= []).push([ef, n]); } };
+  for (const r of datos.plan || []) for (const [f, a] of Object.entries(r.ajustes || {})) if (a && a.fecha && a.unidades) pon(r.activo, f, a.fecha);
+  for (const o of datos.movimientos || []) if (o.solicitud && !o.porConfirmar) pon(o.activo, o.solicitud, o.fecha);
+  const out = {};
+  for (const [id, xs] of Object.entries(m)) {
+    const v = xs.sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 6).map((x) => x[1]).sort((a, b) => a - b);
+    out[id] = { dias: v[(v.length - 1) >> 1], n: v.length };
+  }
+  return out;
+}
+const retardoDe = (ret, id) => (seAplaza(id) ? (ret[id] ? ret[id].dias : RETARDO_INICIAL) : 0);
+// Pone precio, participaciones y estado a una compra o venta. desde(id, f) da el primer precio { fecha, precio } a partir de f.
+//   camino: pedida pero aún sin ejecutar · estimada: ya cuenta, con fecha y participaciones estimadas
+function resolverOrden(o, ret, desde, h) {
+  if (o.porConfirmar && o.tipo !== "venta" && seAplaza(o.activo)) {
+    const sol = o.solicitud || o.fecha, prevista = sumarHabiles(sol, retardoDe(ret, o.activo)), p = prevista <= h ? desde(o.activo, prevista) : null;
+    if (!p) return { ...o, solicitud: sol, fecha: sol, prevista, u: 0, precio: null, pendiente: true, camino: true };
+    return { ...o, solicitud: sol, fecha: p.fecha, u: o.importe / p.precio, precio: p.precio, pendiente: false, estimada: true };
+  }
+  if (o.unidades == null || o.unidades === "") {
+    const p = desde(o.activo, o.fecha);
+    return p ? { ...o, u: o.importe / p.precio, precio: p.precio, pendiente: false } : { ...o, u: 0, precio: null, pendiente: true };
+  }
+  const u = Number(o.unidades); return { ...o, u, precio: u ? o.importe / u : null, pendiente: false };
+}
