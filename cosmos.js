@@ -9,6 +9,7 @@ const Cosmos = (() => {
   let alComparar = () => {}, alCometa = () => {}, llevo = null, pellizco = null, escala = 0, fx = [], zUlt = 3, torm = 0, tormQ = 0, rayo = 0, incl = { x: 0, y: 0, tx: 0, ty: 0 };
   let enViaje = false, giro = 0.6, vel = 0, arr = null, visible = true, raf = 0, antes = 0;
   const cam = { x: 0, y: 0, z: 1 };
+  let anim = 0, animQ = 0, sombra = 0, sombraQ = 0; // ánimo del mercado (−1 a 1) y silueta del tamaño de siempre
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const porId = new Map();
 
@@ -159,7 +160,7 @@ const Cosmos = (() => {
     raf = 0; if (!visible || !W) return;
     const dt = Math.min(0.05, (ms - antes) / 1000 || 0.016); antes = ms; const t = ms / 1000;
     const k = quieto ? 1 : 1 - Math.exp(-dt * 5);
-    if (!arr) { vel *= Math.exp(-dt * 2.2); if (!foco && !quieto) giro += (0.035 + vel) * dt; }
+    if (!arr) { vel *= Math.exp(-dt * 2.2); if (!foco && !quieto) giro += (0.035 * (1 + 0.65 * anim) + vel) * dt; } anim += (animQ - anim) * k * 0.4; sombra += (sombraQ - sombra) * k;
     const vivos = planetas.filter((p) => p.v > 0.001 || p.meta > 0), hoyMayor = Math.max(1, ...planetas.map((p) => p.tope)), quiere = Math.max(hoyMayor, Math.max(0, ...planetas.map((p) => p.meta)) / 1.5);
     escala = escala ? escala + (quiere - escala) * k : quiere; const mayor = escala; incl.x += (incl.tx - incl.x) * k; incl.y += (incl.ty - incl.y) * k;
     const n = planetas.length, a0 = Math.min(74, W * 0.19), a1 = Math.min(W / 2 - 50, H * 0.275);
@@ -177,7 +178,7 @@ const Cosmos = (() => {
     const pf = foco && porId.get(foco), obj = pf ? { x: pf.x, y: pf.y + H * 0.29 / Math.max(1, 86 / Math.max(pf.r, 8)), z: 86 / Math.max(pf.r, 8) } : { x: 0, y: 0, z: 1 };
     if (pellizco) { const o = pellizco.p, zf = 86 / Math.max(o.r, 8), z = Math.max(1, Math.min(zf, pellizco.z)), f = zf > 1 ? (z - 1) / (zf - 1) : 0; pellizco.f = f; obj.z = z; obj.x = o.x * f; obj.y = (o.y + H * 0.29 / zf) * f; }
     for (const q of ["x", "y", "z"]) cam[q] += (obj[q] - cam[q]) * (pellizco ? 0.45 : 1) * (quieto ? 1 : 1 - Math.exp(-dt * 4.2));
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); fondo(t);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); fondo(t); if (Math.abs(anim) > 0.02) clima();
     const cercaZ = foco || pellizco ? 86 / Math.max((pf || pellizco.p).r, 8) : 0; if (cercaZ) zUlt = cercaZ;
     const lejos = Math.max(0, 1 - (cam.z - 1) / Math.max(0.15, (zUlt - 1) * 0.6));
     // órbitas
@@ -188,8 +189,8 @@ const Cosmos = (() => {
     const sol = () => {
       if (lejos <= 0) return; cx.globalAlpha = lejos;
       if (sx < -sr * 6 || sx > W + sr * 6 || sy < -sr * 6 || sy > H + sr * 6) return;
-      const lat = quieto ? 1 : 1 + 0.05 * Math.sin(t * 1.7), R = sr * 4.2 * lat; const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R);
-      g.addColorStop(0, "rgba(255,250,225,1)"); g.addColorStop(0.2, "rgba(255,226,140,.95)"); g.addColorStop(0.27, "rgba(240,180,80,.42)"); g.addColorStop(0.55, "rgba(233,150,80,.12)"); g.addColorStop(1, "rgba(233,150,80,0)");
+      const lat = quieto ? 1 : 1 + 0.05 * Math.sin(t * 1.7), R = sr * 4.2 * lat * (1 + 0.3 * anim), fr = Math.max(0, -anim), tinte = (a, b) => a.map((q, i) => Math.round(mez(q, b[i], fr))); const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R);
+      g.addColorStop(0, "rgba(255,250,225,1)"); g.addColorStop(0.2, `rgba(${tinte([255, 226, 140], [205, 222, 255])},.95)`); g.addColorStop(0.27, `rgba(${tinte([240, 180, 80], [120, 160, 235])},.42)`); g.addColorStop(0.55, `rgba(${tinte([233, 150, 80], [90, 130, 220])},${(0.12 + 0.1 * Math.max(0, anim)).toFixed(3)})`); g.addColorStop(1, "rgba(233,150,80,0)");
       cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, R, 0, TAU); cx.fill(); cx.globalAlpha = 1;
     };
     torm += (tormQ - torm) * k; let solHecho = false;
@@ -199,6 +200,7 @@ const Cosmos = (() => {
       if (r < 0.5 || x < -r * 2.2 || x > W + r * 2.2 || y < -r * 2.2 || y > H + r * 2.2) continue;
       const d = Math.hypot(p.x, p.y) || 1; cx.globalAlpha = p.id === foco || (pellizco && pellizco.p === p) ? 1 : lejos;
       if (cx.globalAlpha > 0.01) esfera(p, x, y, r, [-p.x / d, -p.y / d], t);
+      if (sombra > 0.02 && p.v > 0.5) { const rs = r * Math.sqrt(p.tope / p.v); if (rs > r + 0.8) { cx.globalAlpha = sombra * lejos; cx.strokeStyle = "rgba(255,227,163,.85)"; cx.lineWidth = 1.2; cx.setLineDash([2, 4]); cx.beginPath(); cx.arc(x, y, rs, 0, TAU); cx.stroke(); cx.setLineDash([]); } }
       cx.globalAlpha = 1;
     }
     if (!solHecho) sol();
@@ -241,6 +243,11 @@ const Cosmos = (() => {
       for (const s of f.ch || []) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.985; s.vy *= 0.985; const a = Math.max(0, 1 - (f.t - (f.vuelo || 0)) / (f.dura - (f.vuelo || 0))); cx.globalAlpha = a; cx.fillStyle = s.c; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, TAU); cx.fill(); }
       cx.globalAlpha = 1;
     }
+  }
+  // El ánimo del día: frío y azul si tus inversiones caen, cálido si suben
+  function clima() {
+    const c = anim < 0 ? "70,120,215" : "240,170,80", a = Math.abs(anim) * (anim < 0 ? 0.24 : 0.15), y = centroY(), g = cx.createRadialGradient(W / 2, y, 0, W / 2, y, H * 0.5);
+    g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
   }
   // La tormenta: nubes oscuras, viento y relámpagos suaves (como mucho uno cada par de segundos)
   function temporal(t, dt) {
@@ -318,6 +325,7 @@ const Cosmos = (() => {
   }
   return {
     impacto: (id, alDar, espera = 0) => { if (quieto) { if (alDar) alDar(); return; } fx.push({ tipo: "cometa", id, t: -espera, vuelo: 1.15, dura: 2.6, alDar }); mover(); },
+    animo: (k) => { animQ = Math.max(-1, Math.min(1, k)); mover(); }, sombra: (on) => { sombraQ = on ? 1 : 0; mover(); },
     tormenta: (k) => { tormQ = k; mover(); },
     supernova: () => { if (!quieto) { fx.push({ tipo: "nova", t: 0, dura: 3.4 }); mover(); } },
     inclinar: (x, y) => { if (!quieto) { incl.tx = Math.max(-1, Math.min(1, x)); incl.ty = Math.max(-1, Math.min(1, y)); } },

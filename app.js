@@ -367,7 +367,7 @@ function pintarCabecera(c) {
   $("#total-tit").textContent = "Patrimonio total";
   const liq = liquidez();
   const cartas = NB9 ? NB9.valor : 0;
-  $("#total").textContent = eur.format(c.valor + liq + (cartasSuman() ? cartas : 0));
+  rodar($("#total"), eur.format(c.valor + liq + (cartasSuman() ? cartas : 0)));
   const antes = c.coste ? ganadoAntes() : 0, g = c.valor - c.coste + antes, puesto = c.coste - antes;
   $("#ganancia").className = "ganancia " + claseSigno(g);
   $("#ganancia").innerHTML = c.coste ? `${signo(g)}${puesto > 0 ? ` (${signo(g / puesto, pct)})` : ""} en total` : "";
@@ -559,7 +559,8 @@ function pintarCosmos(c) {
   if (!cosmosListo) { cosmosListo = true; Cosmos.iniciar($("#cosmos"), enfocarPlaneta); Cosmos.gestos(abrirComparar, verCometa); }
   retratar(planetasDe(c), () => pintar());
   if (futuro) pintarFuturo(); else if (!viajando) Cosmos.datos(planetasDe(c), proximaAportacion());
-  pintarInvitacion(c);
+  pintarInvitacion(c); $("#b-verdad").classList.toggle("hidden", !INE || !c.ops.length);
+  { const d = c.filas.reduce((t, x) => t + x.cambio, 0), a = c.valor - d; Cosmos.animo(a > 0 ? d / a / 0.015 : 0); }
   if (cosmosFoco) pintarFicha(c);
 }
 function enfocarPlaneta(id) {
@@ -679,10 +680,11 @@ function pintarAjustes() {
 // ------------------------------------------------------------ eventos
 
 function ir(v) {
+  const ant = document.body.dataset.vista; if (v !== "resumen" && verdad) abrirVerdad(false);
   document.body.dataset.vista = v;
   $$(".vista").forEach((s) => s.classList.toggle("activa", s.id === "v-" + v));
   $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.ir === v));
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); viajaPestana(v, ant);
   if (v !== "resumen" && cosmosFoco) enfocarPlaneta(null);
   if (v !== "resumen" && futuro) abrirFuturo(false);
   if (v !== "resumen" && tor) abrirTormenta(false);
@@ -1232,7 +1234,7 @@ let islaLista = false, islaSel = null, islaTxt = {};
 function pintarIsla(c, E, mejor, pp) {
   if (!islaLista) { islaLista = true; Isla.iniciar($("#isla"), elegirIsla); }
   const e = E.find((x) => x.id === datos.pisoPlan) || mejor, p = Math.max(0, Math.min(1, pp.ahorro / e.aportar)), falta = Math.max(0, e.aportar - pp.ahorro);
-  const planta = Math.min(5, Math.floor(p * 5 + 1e-9) + 1), meses = falta && pp.ahorroMes ? Math.ceil(falta / pp.ahorroMes) : null;
+  const planta = Math.min(5, Math.floor(p * 5 + 1e-9) + 1), meses = falta ? mesesPiso(e.aportar, pp) : null;
   $("#isla-tit").textContent = p >= 1 ? "Edificio terminado" : `Construyendo la planta ${planta} de 5`;
   $("#isla-pct").textContent = `${Math.floor(p * 100)} %`;
   $("#isla-sub").innerHTML = p >= 1 ? `Ya tienes los <b>${eur0.format(e.aportar)}</b> que necesitas` : `<b>${eur0.format(pp.ahorro)}</b> de ${eur0.format(e.aportar)}${meses ? ` · ≈ ${meses} ${meses === 1 ? "mes" : "meses"}` : ""}`;
@@ -1250,7 +1252,7 @@ function pintarIsla(c, E, mejor, pp) {
   islaTxt._ = pc <= -0.005 ? `${mo.est === "invierno" ? "Nieva" : "Llueve"}: tus inversiones bajaron un ${pct.format(-pc)}` : pc >= 0.005 ? `Hay ${mo.fase === "dia" ? "arcoíris" : "aurora"}: tus inversiones subieron un ${pct.format(pc)}` : `${rato}: tus inversiones casi no se movieron`;
   Isla.datos({ p, valores: { bosque: msci, volcan: v("btc"), cristal: v("emergentes"), lago: liq, cofre: cartas }, arboles, otros: otros.map((x) => x.id), cambio: pc });
   pisoAhora = { ahorro: pp.ahorro, mes: Math.round(pp.ahorroMes || 0), meta: e.aportar };
-  pintarCuenta(c, pp);
+  pintarCuenta(c, pp, e);
   elegirIsla(islaTxt[islaSel] ? islaSel : null);
   if (pisoFut) pintarPisoFuturo();
 }
@@ -1283,7 +1285,7 @@ function pintarPiso(c) {
   if (document.activeElement !== rp) { rp.max = Math.max(500000, pp.precio); rp.value = pp.precio; } $("#piso-precio-t").textContent = eur0.format(pp.precio);
   $("#piso-res").innerHTML = [elegido].map((e) => {
     const falta = Math.max(0, e.aportar - pp.ahorro);
-    const meses = falta && pp.ahorroMes ? Math.ceil(falta / pp.ahorroMes) : null;
+    const meses = falta ? mesesPiso(e.aportar, pp) : null;
     const ratioTxt = e.ratio == null ? "" : `<span class="${e.ratio > 0.35 ? "neg" : e.ratio > 0.3 ? "" : "pos"}">${pct.format(e.ratio)} de tu sueldo neto</span>`;
     return `<div class="card esc">
       <div class="cab"><div><h3>${e.nombre}${e === mejor ? ' <span class="estado-tag vigor">la que mejor encaja</span>' : ""}</h3>${e.sub ? `<div class="muted small">${e.sub}</div>` : ""}</div>
@@ -1990,6 +1992,7 @@ async function iniciar() {
     $("#estado-precios").textContent = `Precios ${d.toLocaleDateString("es-ES", { day: "numeric", month: "short" })}${fallos.length ? " · fallo: " + fallos.join(", ") : ""}`;
   } catch (e) { /* opcional */ }
   try { NUBE = await getJSON("config/nube.json"); } catch (e) { NUBE = null; }
+  try { INE = await getJSON("data/ine.json"); } catch (e) { INE = null; }
   try { EXPLICA = await getJSON("data/explicacion.json"); } catch (e) { EXPLICA = null; }
   await cargar9b();
   pintar();

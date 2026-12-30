@@ -79,7 +79,7 @@ document.addEventListener("click", () => { if (memo.get("inclinar")) activarIncl
 let futuro = null; // { anos, mes, r }
 const planVigente = () => { const h = hoy(); return datos.plan.filter((r) => !r.hasta || r.hasta >= h); };
 function abrirFuturo(on) {
-  if (tor) abrirTormenta(false);
+  if (tor) abrirTormenta(false); if (verdad) abrirVerdad(false);
   if (cosmosFoco) enfocarPlaneta(null);
   const base = Math.round(planVigente().reduce((t, r) => t + Number(r.importe), 0)), r0 = datos.proy && datos.proy.r != null ? datos.proy.r : 7;
   futuro = on ? { anos: 5, mes: base, base, r: r0, r0 } : null; viajando = on;
@@ -121,11 +121,11 @@ function abrirPisoFuturo(on) {
 }
 function pintarPisoFuturo() {
   if (!pisoFut || !pisoAhora) return;
-  const mes = Number($("#ysi-piso-mes").value), n = Number($("#ysi-piso-n").value), { ahorro, meta } = pisoAhora, x = ahorro + mes * n, p = Math.min(1, x / meta), faltan = Math.max(0, meta - ahorro), llega = !faltan ? 0 : mes ? Math.ceil(faltan / mes) : null, antes = pisoAhora.mes ? Math.ceil(faltan / pisoAhora.mes) : null;
+  const mes = Number($("#ysi-piso-mes").value), n = Number($("#ysi-piso-n").value), { ahorro } = pisoAhora, meta = metaEn(pisoAhora.meta, n * DIAS_MES), x = ahorro + mes * n, p = Math.min(1, x / meta), faltan = Math.max(0, pisoAhora.meta - ahorro), llega = !faltan ? 0 : mesesPiso(pisoAhora.meta, { ahorro, ahorroMes: mes }), antes = mesesPiso(pisoAhora.meta, { ahorro, ahorroMes: pisoAhora.mes });
   Isla.datos({ p });
   $("#isla-tit").textContent = `¿Y si…? · ${n ? mayus(fechaEnMeses(n)) : "Hoy"}`; $("#isla-pct").textContent = `${Math.floor(p * 100)} %`; $("#isla-sub").innerHTML = `<b>${eur0.format(x)}</b> de ${eur0.format(meta)}`;
   $("#ysi-piso-mes-t").textContent = `${eur0.format(mes)}/mes`; $("#ysi-piso-n-t").textContent = n ? (n % 12 ? `${n} mes${n === 1 ? "" : "es"}` : `${n / 12} año${n === 12 ? "" : "s"}`) : "hoy";
-  $("#ysi-piso-txt").innerHTML = !faltan ? "Ya tienes lo que necesitas." : llega == null ? "Sin apartar nada no llegarías." : `Terminarías el edificio en <b>${fechaEnMeses(llega)}</b>${antes && antes !== llega ? `, ${Math.abs(antes - llega)} ${Math.abs(antes - llega) === 1 ? "mes" : "meses"} ${llega < antes ? "antes" : "después"} que con tu ritmo` : ""}.`;
+  $("#ysi-piso-txt").innerHTML = !faltan ? "Ya tienes lo que necesitas." : llega == null ? "Así no llegarías." : `Terminarías el edificio en <b>${fechaEnMeses(llega)}</b>${antes && antes !== llega ? `, ${Math.abs(antes - llega)} ${Math.abs(antes - llega) === 1 ? "mes" : "meses"} ${llega < antes ? "antes" : "después"} que con tu ritmo` : ""}.`;
 }
 
 document.addEventListener("click", (e) => {

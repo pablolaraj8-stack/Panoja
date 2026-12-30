@@ -179,7 +179,7 @@ const Isla = (() => {
   }
   let firma = "";
   return {
-    momento: () => (M = momento()), simular: (d) => { ahora = d; construir(); mover(); },
+    momento: () => (M = momento()), hora: momento, simular: (d) => { ahora = d; construir(); mover(); },
     iniciar, elegir: (id) => { elegido = id; mover(); }, reiniciar: () => { p0 = 0; construir(); mover(); },
     // { p: 0–1, valores: { bosque, volcan, cristal, lago, cofre }, arboles, otros: [ids], cambio }
     datos: (d) => { const f = JSON.stringify([d.valores, d.arboles, d.otros]); E = { ...(E || {}), ...d }; if (f !== firma) { firma = f; construir(); } mover(); },

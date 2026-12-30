@@ -6,12 +6,12 @@
 
 let atId = null, atDias = 0, atSel = null, atVista = null;
 const comprasDe = (c, id) => c.ops.filter((o) => o.activo === id && o.u > 0 && o.importe > 0).map((o) => ({ ...o, p: o.importe / o.u }));
-function aterrizar(id) {
+function aterrizar(id, el) {
   const c = cartera(), x = c.filas.find((f) => f.id === id), pl = planetasDe(c).find((p) => p.id === id); if (!x) return;
   atId = id; atDias = 0; atSel = null; const d = $("#d-planeta"); d.style.setProperty("--c", colorAct(id));
   let img = RETRATOS[id]; try { if (pl) img = Cosmos.retrato(pl, 440); } catch (e) {}
   $("#at-planeta").innerHTML = img ? `<img src="${img}" alt="">` : planeta(id, colorAct(id));
-  pintarAterrizaje(); if (!d.open) d.showModal(); d.scrollTop = 0;
+  pintarAterrizaje(); if (!d.open) d.showModal(); d.scrollTop = 0; crecePlaneta(d, el && el.classList.contains("fila-act") ? el : null);
 }
 function pintarAterrizaje() {
   const c = cartera(), x = c.filas.find((f) => f.id === atId); if (!x) return;
@@ -74,22 +74,30 @@ function pintarTuyo(c, s) {
 // ------------------------------------------------------------ la cuenta atrás del piso
 
 const DIAS_MES = 30.44, enDias = (n) => `${Math.round(n).toLocaleString("es-ES")} día${Math.round(n) === 1 ? "" : "s"}`;
-// La fecha sale de lo que falta entre lo que apartas al mes; sin contar con que las inversiones suban
-function cuentaPiso() { const q = pisoAhora; if (!q || !q.meta) return null; const falta = Math.max(0, q.meta - q.ahorro); return { ...q, falta, dias: !falta ? 0 : q.mes > 0 ? falta / q.mes * DIAS_MES : null }; }
+// La fecha sale de lo que apartas al mes y de lo que sube la vivienda; sin contar con que tus inversiones suban
+function cuentaPiso() { const q = pisoAhora; if (!q || !q.meta) return null; const falta = Math.max(0, q.meta - q.ahorro); return { ...q, falta, dias: q.mes > 0 || !falta ? diasPiso(q.meta, q.ahorro, q.mes) : null }; }
 const fechaLarga = (dias) => new Date(Date.now() + dias * 864e5).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
-function pintarCuenta(c, pp) {
-  const q = cuentaPiso(), el = $("#cuenta"), inv = $("#c-cuenta-res"); if (!q) return;
-  el.classList.toggle("hidden", !q.falta); inv.classList.toggle("hidden", !q.falta || q.dias == null || !(datos.piso || datos.pisoPlan)); if (!q.falta) return;
-  if (q.dias == null) { el.innerHTML = `<h3>Cuenta atrás</h3><p class="muted">Pon cuánto apartas al mes en «Tus datos» y verás la fecha en la que tendrás la entrada.</p>`; return; }
-  const porEuro = DIAS_MES / q.mes, filas = [], ap = c.ops.filter((o) => o.tipo !== "venta" && !o.inicial), ult = ap.length ? ap[ap.length - 1].fecha : null;
-  if (ult && diasEntre(ult, c.h) <= 45) { const imp = ap.filter((o) => o.fecha === ult).reduce((t, o) => t + Number(o.importe), 0); filas.push([`Tu aportación de ${eur0.format(imp)}`, fechaCorta(ult), imp * porEuro]); }
-  const dMes = Math.min(30, ult ? diasEntre(c.ops[0].fecha, c.h) : 0); if (dMes >= 7) { const a = carreraDias; carreraDias = dMes; let g; try { g = gananciaPeriodo(c).G; } finally { carreraDias = a; } if (Math.abs(g * porEuro) >= 0.5) filas.push(["El mercado", `${signo(g, eur0)} en el último mes`, g * porEuro]); }
+function pintarCuenta(c, pp, e) {
+  const q = cuentaPiso(), inv = $("#c-cuenta-res"), s = subePiso(), rg = $("#piso-sube"); if (!q) return;
+  $("#cuenta").classList.toggle("hidden", !q.falta); inv.classList.toggle("hidden", !q.falta || q.dias == null || !(datos.piso || datos.pisoPlan)); if (!q.falta) return;
+  if (document.activeElement !== rg) rg.value = s; $("#piso-sube-t").textContent = `${s.toLocaleString("es-ES")} % al año`;
+  const vi = INE && INE.vivienda; $("#piso-ref").innerHTML = vi ? `En la Comunidad de Madrid subió un ${vi.madrid.toLocaleString("es-ES")} % en un año (INE, ${esc(vi.cuando)}). ${Math.abs(s - vi.madrid) > 0.05 ? `<button type="button" data-sube="${vi.madrid}">Probar con ese dato</button>` : `<button type="button" data-sube="5">Volver al 5 %</button>`}` : "";
+  $("#cuenta-g").innerHTML = q.mes > 0 ? graficaPiso(q) : "";
+  if (!(q.mes > 0)) { $("#cuenta-n").innerHTML = `<h3>Cuenta atrás</h3><p class="muted">Pon cuánto apartas al mes en «Tus datos» y verás la fecha en la que tendrás la entrada.</p>`; $("#cuenta-f").innerHTML = ""; return; }
+  if (q.dias == null) { $("#cuenta-n").innerHTML = `<h3>A este ritmo no lo alcanzas</h3><p class="muted">Lo que pide el piso crece más deprisa que tu ahorro. Para tenerlo en 5 años harían falta unos <b>${eur0.format(Math.max(0, metaEn(q.meta, 1826) - q.ahorro) / 60)} al mes</b>, o un piso más barato.</p>`; $("#cuenta-f").innerHTML = ""; return; }
+  // cuántos días mueve la fecha cada cosa: la misma cuenta con y sin ella
+  const sin = (eu) => { const d = diasPiso(q.meta, q.ahorro - eu, q.mes); return d == null ? null : d - q.dias; }, filas = [], ap = c.ops.filter((o) => o.tipo !== "venta" && !o.inicial), ult = ap.length ? ap[ap.length - 1].fecha : null;
+  if (ult && diasEntre(ult, c.h) <= 45) { const imp = ap.filter((o) => o.fecha === ult).reduce((t, o) => t + Number(o.importe), 0); filas.push([`Tu aportación de ${eur0.format(imp)}`, fechaCorta(ult), sin(imp)]); }
+  const dMes = Math.min(30, ult ? diasEntre(c.ops[0].fecha, c.h) : 0); if (dMes >= 7) { const a = carreraDias; carreraDias = dMes; let g; try { g = gananciaPeriodo(c).G; } finally { carreraDias = a; } filas.push(["El mercado", `${signo(g, eur0)} en el último mes`, sin(g)]); }
+  const plano = diasPiso(q.meta, q.ahorro, q.mes, 0), llega = pp.precio * Math.pow(1 + s / 100, q.dias / 365); if (s > 0 && plano != null) filas.push(["El precio del piso", `pasaría de ${eur0.format(pp.precio)} a ${eur0.format(llega)}`, plano - q.dias]);
+  const mas = q.dias - (diasPiso(q.meta, q.ahorro + 100, q.mes) ?? q.dias); filas.push(["Cada 100 € extra", "", mas]);
   const F = datos.fotos || {}, mes = Object.keys(F).filter((k) => k < c.h.slice(0, 7)).sort().pop(), f0 = mes && F[mes]; let mov = "";
-  if (f0 && f0.ts && pp.ahorro === Math.round(c.valor + liquidez()) && mes === mesMas(c.h.slice(0, 7), -1)) { const a0 = f0.inv + f0.liq, pasados = (Date.now() - f0.ts) / 864e5, ade = (q.ahorro - a0) * porEuro - pasados; if (a0 < q.meta && Math.abs(ade) >= 1) mov = `<p class="cuenta-m">Desde ${mesTexto(mes).split(" ")[0]} la fecha se ha <b class="${ade > 0 ? "pos" : "neg"}">${ade > 0 ? "adelantado" : "retrasado"} ${enDias(Math.abs(ade))}</b>: tu ahorro ha pasado de ${eur0.format(a0)} a ${eur0.format(q.ahorro)}.</p>`; }
-  el.innerHTML = `<div class="cuenta-n"><b>${Math.ceil(q.dias).toLocaleString("es-ES")}</b><span>${Math.ceil(q.dias) === 1 ? "día" : "días"} para tener la entrada</span><small>${mayus(fechaLarga(q.dias))}</small></div>${mov}
-    ${filas.map(([n, d, v]) => `<div class="cuenta-f"><span>${esc(n)}<small>${esc(d)}</small></span><b class="${claseSigno(v)}">${v > 0 ? "te acercó" : "te alejó"} ${enDias(Math.abs(v))}</b></div>`).join("")}
-    <div class="cuenta-f"><span>Cada 100 € extra</span><b class="pos">te acercan ${enDias(100 * porEuro)}</b></div><p class="nota">Apartando ${eur0.format(q.mes)} al mes y sin contar con que tus inversiones suban. Si bajan, la fecha se retrasa.</p>`;
-  inv.innerHTML = `<button type="button" data-ir="piso"><i aria-hidden="true">${icono("casa")}</i><span><b>Tu piso, en ${esc(fechaLarga(q.dias))}</b><small>Quedan ${enDias(Math.ceil(q.dias))} para tener la entrada</small></span><em aria-hidden="true">›</em></button>`;
+  if (f0 && f0.ts && pp.ahorro === Math.round(c.valor + liquidez()) && mes === mesMas(c.h.slice(0, 7), -1)) { const a0 = f0.inv + f0.liq, pasados = (Date.now() - f0.ts) / 864e5, d0 = diasPiso(metaEn(q.meta, -pasados), a0, q.mes), ade = d0 == null ? 0 : d0 - pasados - q.dias; if (d0 && Math.abs(ade) >= 1) mov = `<p class="cuenta-m">Desde ${mesTexto(mes).split(" ")[0]} la fecha se ha <b class="${ade > 0 ? "pos" : "neg"}">${ade > 0 ? "adelantado" : "retrasado"} ${enDias(Math.abs(ade))}</b>: tu ahorro ha pasado de ${eur0.format(a0)} a ${eur0.format(q.ahorro)}.</p>`; }
+  const tope = e && { mpv: PISO.mpv.precioMax, ico: PISO.ico.precioMax }[e.id], pasa = tope && pp.precio <= tope && llega > tope;
+  if (!$("#cuenta-num")) $("#cuenta-n").innerHTML = `<b id="cuenta-num"></b><span id="cuenta-que"></span><small id="cuenta-cuando"></small>`;
+  const nu = $("#cuenta-num"), tx = q.dias.toLocaleString("es-ES"); if (document.activeElement === rg) nu.textContent = tx; else rodar(nu, tx); $("#cuenta-que").textContent = `${q.dias === 1 ? "día" : "días"} para tener la entrada`; $("#cuenta-cuando").textContent = mayus(fechaLarga(q.dias));
+  $("#cuenta-f").innerHTML = `${pasa ? `<p class="cuenta-m neg">Ojo: para entonces el piso pasaría de ${eur0.format(tope)}, el máximo de este plan.</p>` : ""}${mov}${filas.filter((x) => x[2] != null && Math.abs(x[2]) >= 1).map(([n, d, v]) => `<div class="cuenta-f"><span>${esc(n)}${d ? `<small>${esc(d)}</small>` : ""}</span><b class="${claseSigno(v)}">${v > 0 ? "te acerca" : "te aleja"} ${enDias(Math.abs(v))}</b></div>`).join("")}<p class="nota">Apartando ${eur0.format(q.mes)} al mes y sin contar con que tus inversiones suban. La subida de la vivienda es una suposición: muévela para ver cómo cambia.</p>`;
+  inv.innerHTML = `<button type="button" data-ir="piso"><i aria-hidden="true">${icono("casa")}</i><span><b>Tu piso, en ${esc(fechaLarga(q.dias))}</b><small>Quedan ${enDias(q.dias)} para la entrada, si la vivienda sube un ${s.toLocaleString("es-ES")} %</small></span><em aria-hidden="true">›</em></button>`;
 }
 
 // ------------------------------------------------------------ la constelación: cada logro enciende una estrella y ya no se apaga
@@ -123,7 +131,7 @@ function estrellasNuevas() {
 
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-aterriza],[data-at],[data-at-paso],[data-logro]"); if (!t) return; const d = t.dataset;
-  if (d.aterriza) aterrizar(d.aterriza);
+  if (d.aterriza) aterrizar(d.aterriza, t);
   else if (d.at != null) { atDias = Number(d.at); atSel = null; const c = cartera(); pintarCompras(c, c.filas.find((f) => f.id === atId)); }
   else if (d.atPaso && atVista && atVista.pt.length) { const p = atVista.pt, i = atSel ? p.findIndex((q) => q.o.id === atSel.id && q.o.fecha === atSel.fecha) : -1, j = i < 0 ? (d.atPaso === "1" ? 0 : p.length - 1) : (i + Number(d.atPaso) + p.length) % p.length; atSel = p[j].o; const c = cartera(); pintarCompras(c, c.filas.find((f) => f.id === atId)); }
   else if (d.logro) { logroSel = logroSel === d.logro ? null : d.logro; const c = cartera(); pintarLogros(c, serie(c.ops)); }

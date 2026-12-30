@@ -1,0 +1,32 @@
+name: Inflación y vivienda (INE)
+
+# El IPC sale a mediados de mes; el precio de la vivienda, cada trimestre
+on:
+  schedule:
+    - cron: "43 9 9,17 * *"
+  workflow_dispatch: {}
+  push:
+    paths: ["scripts/ine.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ine
+
+jobs:
+  ine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/ine.py
+      - name: Guardar en el repo
+        run: |
+          git config user.name "panoja-bot"
+          git config user.email "panoja-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || (git commit -m "INE $(date -u +%Y-%m-%d)" && git pull --rebase && git push)

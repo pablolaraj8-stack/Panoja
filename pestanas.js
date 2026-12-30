@@ -66,7 +66,7 @@ function pintarCarrera(c, anima) {
   const act = c.filas.filter((x) => !x.otro && x.valor > 0.5 && PRECIOS[x.id]), el = $("#carrera"), h = hoy(), N = 90, W = 390, H = 250, izq = 14, der = 118, arr = 16, aba = 22;
   const P = gananciaPeriodo(c), { G, base: C0 } = P, dias = diasCarrera(c), cuando = { 0: "todo este tiempo", 30: "el último mes", 91: "3 meses", 182: "6 meses", 365: "el último año" }[carreraDias];
   $("#carrera-tit").textContent = `${G < -0.5 ? "Has perdido" : "Has ganado"} en ${carreraDias ? cuando : "total"}`;
-  $("#carrera-tot").className = "total " + claseSigno(G); $("#carrera-tot").textContent = signo(G, eur0); $("#carrera-pct").textContent = C0 > 0 ? `${signo(G / C0, pct)} sobre ${carreraDias ? "lo que tenías y has aportado" : "lo invertido"}` : "";
+  $("#carrera-tot").className = "total " + claseSigno(G); if (anima) rodar($("#carrera-tot"), signo(G, eur0)); else { $("#carrera-tot")._va = null; $("#carrera-tot").textContent = signo(G, eur0); } $("#carrera-pct").textContent = C0 > 0 ? `${signo(G / C0, pct)} sobre ${carreraDias ? "lo que tenías y has aportado" : "lo invertido"}` : "";
   const extra = [P.antes ? `Incluye ${signo(P.antes, eur0)} de antes del traspaso` : "", !carreraDias && Math.abs(P.cobrado) >= 1 ? `Aparte, ${signo(P.cobrado, eur0)} ya cobrados en ventas` : "", P.fuera ? "Sin contar los activos que valoras a mano" : ""].filter(Boolean).join("\n"); $("#carrera-extra").textContent = extra; $("#carrera-extra").classList.toggle("hidden", !extra);
   $$("#carrera-rangos button").forEach((b) => { const on = Number(b.dataset.carrera) === carreraDias; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   const ini = sumarDias(h, -dias), S = act.map((x) => { const p0 = precioEn(x.id, ini) || (precioDesde(x.id, ini) || {}).precio; return p0 ? { id: x.id, n: corto(x.id), v: Array.from({ length: N + 1 }, (_, i) => { const p = precioEn(x.id, sumarDias(ini, Math.round(i / N * dias))); return p ? p / p0 - 1 : 0; }) } : null; }).filter(Boolean);
@@ -162,7 +162,7 @@ function tablaPlanes(E, sel, pp, viable) {
   const fila = (n, f) => `<div class="tp-n">${n}</div>${E.map((e) => `<div class="${e === sel ? "sel" : ""}">${f(e)}</div>`).join("")}`;
   return `<div class="card"><h3>Los tres, cara a cara</h3><div class="tabla-planes"><div></div>${E.map((e) => `<button type="button" data-plan-piso="${e.id}" class="${e === sel ? "sel" : ""}" aria-pressed="${e === sel}">${NOM_PLAN[e.id]}</button>`).join("")}
     ${fila("Ahorro que pide", (e) => `<b>${eur0.format(e.aportar)}</b>`)}
-    ${fila("Te faltan", (e) => { const f = Math.max(0, e.aportar - pp.ahorro), m = f && pp.ahorroMes ? Math.ceil(f / pp.ahorroMes) : 0; return f ? `<b>${eur0.format(f)}</b>${m ? `<small>${m} mes${m === 1 ? "" : "es"}</small>` : ""}` : `<b class="pos">Nada</b>`; })}
+    ${fila("Te faltan", (e) => { const f = Math.max(0, e.aportar - pp.ahorro), m = f ? mesesPiso(e.aportar, pp) : 0; return f ? `<b>${eur0.format(f)}</b>${m ? `<small>${m} mes${m === 1 ? "" : "es"}</small>` : ""}` : `<b class="pos">Nada</b>`; })}
     ${fila("Cuota al mes", (e) => `<b>${eur0.format(e.cuota)}</b>`)}
     ${fila("Parte del sueldo", (e) => (e.ratio == null ? "—" : `<b class="${e.ratio > 0.35 ? "neg" : e.ratio > 0.3 ? "" : "pos"}">${pct.format(e.ratio)}</b>`))}
     ${fila("¿Te vale?", (e) => `<span class="${viable(e) ? "pos" : "neg"}">${!e.ok ? "No cumples" : viable(e) ? "Sí" : "Cuota alta"}</span>`)}</div></div>`;
