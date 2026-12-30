@@ -1,6 +1,6 @@
 {
-  "generado": "2026-12-29T09:14:58Z",
-  "general": "Semana navideña con poco volumen: las bolsas siguen reflejando la última sesión del 23 (rebote tecnológico), mientras el bitcoin cedió algo más el lunes 28 en un diciembre muy débil para las criptomonedas.",
+  "generado": "2026-12-30T09:15:04Z",
+  "general": "Final de año con poco volumen y tono defensivo: las bolsas siguen reflejando la sesión del 23 (rebote tecnológico) y el bitcoin vuelve a caer tras el ataque de EE. UU. a Cuba, con un dólar fuerte y la Fed a la vista.",
   "activos": {
     "msci-world": {
       "fecha": "2026-12-23",
@@ -15,10 +15,10 @@
       "por_que": "Día casi plano con fuerzas opuestas. Taiwán se desplomó un 3,6 % (TSMC −3,7 %) por la ley de EE. UU. que limita la venta de chips de IA a China y el desplome previo de los chips en Wall Street, pero Corea subió un 1 % y compensó buena parte."
     },
     "btc": {
-      "fecha": "2026-12-28",
-      "previo": "2026-12-27",
-      "cambio_pct": -1.15,
-      "por_que": "Bajada moderada el lunes 28 sin una noticia concreta detrás, con la liquidez mínima de estas fechas. Prolonga el tono flojo de diciembre, marcado por las dudas sobre la computación cuántica y un 2026 en el que el bitcoin ha perdido cerca de la mitad de su valor."
+      "fecha": "2026-12-29",
+      "previo": "2026-12-28",
+      "cambio_pct": -2.01,
+      "por_que": "Bajada del 2 % que prolonga la presión del lunes: el ataque de EE. UU. a Cuba enfrió el apetito por riesgo, el dólar sigue cerca de máximos y el movimiento de bitcoins de Mt. Gox inquieta. Sin una noticia nueva clara el martes, con el mercado a la espera de las actas de la Fed."
     }
   },
   "fuentes": [
@@ -31,12 +31,16 @@
       "url": "https://abcnews.com/Business/wireStory/major-us-stock-indexes-fared-wednesday-12232026-139154854"
     },
     {
-      "titulo": "Benzinga: el lastre de la computación cuántica sobre el bitcoin (23/12/2026)",
-      "url": "https://www.benzinga.com/node/64420147"
+      "titulo": "Cointelegraph: el bitcoin aguanta los 48.000 $ tras el ataque a Cuba (28/12/2026)",
+      "url": "https://cointelegraph.com/markets/bitcoin-holds-48k-us-strikes-cuba-weigh-stocks"
     },
     {
-      "titulo": "Crypto Briefing: el bitcoin pierde casi la mitad de su valor en 2026",
-      "url": "https://cryptobriefing.com/bitcoin-loses-nearly-half-value-2026/"
+      "titulo": "GNcrypto: el bitcoin pierde los 48.000 $ antes de las actas de la Fed",
+      "url": "https://www.gncrypto.news/news/bitcoin-falls-below-48000-as-fed-minutes-jobs-data-loom/"
+    },
+    {
+      "titulo": "BBN Times: el bitcoin cae con el ataque a Cuba y los movimientos de Mt. Gox",
+      "url": "https://www.bbntimes.com/financial/bitcoin-price-today-btc-falls-to-48-000-as-us-strikes-cuba-and-mt-gox-moves-1-66-billion"
     }
   ]
 }
