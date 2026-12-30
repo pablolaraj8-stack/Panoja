@@ -613,3 +613,4 @@ body.privado .vd > b, body.privado .vd-liq b, body.privado .vd-liq span, body.pr
 .ficha-pie { gap: 0; } .ficha-volver { white-space: nowrap; padding: 10px 13px; }
 
 .tag-camino { background: rgba(233,196,106,.16); color: var(--oro); }
+.salto { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }

@@ -179,12 +179,20 @@ const Cosmos = (() => {
 
   // ---- estrellas de fondo
   const estrellas = Array.from({ length: 170 }, (_, i) => { const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12543.123, c = Math.sin(i * 39.425) * 9631.77; return { x: a - Math.floor(a), y: b - Math.floor(b), p: c - Math.floor(c) }; });
+  // La entrada va en un lienzo propio que ocupa toda la pantalla, por detrás de todo; solo existe mientras dura
+  let salto = null;
+  const rayos = Array.from({ length: 260 }, (_, i) => { const h = (k, m) => { const v = Math.sin((i + 1) * k) * m; return v - Math.floor(v); }; return { x: h(12.9898, 43758.5453), y: h(78.233, 12543.123), p: h(39.425, 9631.77) }; });
+  function quitarSalto() { if (salto) { salto.remove(); salto = null; } }
+  function pintarSalto() {
+    if (!ent || ent.w <= 0.01) return quitarSalto();
+    if (!salto) { salto = document.createElement("canvas"); salto.className = "salto"; salto.setAttribute("aria-hidden", "true"); document.body.appendChild(salto); }
+    const A = salto.clientWidth, B = salto.clientHeight, w = Math.round(A * dpr), h = Math.round(B * dpr); if (salto.width !== w || salto.height !== h) { salto.width = w; salto.height = h; }
+    const c = salto.getContext("2d"), v = ent.w, X = A / 2, Y = cv.getBoundingClientRect().top + centroY(), R = Math.hypot(X, Math.max(Y, B - Y));
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, A, B); c.lineCap = "round";
+    for (const e of rayos) { const a = e.x * TAU, q = (e.y + ent.t * (0.55 + e.p * 0.9)) % 1, d = q * q * R + 8, l = v * (10 + 120 * q * q), co = Math.cos(a), si = Math.sin(a); c.globalAlpha = v * Math.min(1, q * 2.4) * (0.35 + e.p * 0.6); c.strokeStyle = e.p > 0.8 ? "#FFE3A3" : e.p > 0.5 ? "#BFD4FF" : "#fff"; c.lineWidth = 0.5 + q * 1.5; c.beginPath(); c.moveTo(X + co * d, Y + si * d); c.lineTo(X + co * (d + l), Y + si * (d + l)); c.stroke(); }
+  }
   function fondo(t) {
-    if (ent && ent.w > 0.01) { // las estrellas pasan de largo
-      const w = ent.w, X = W / 2, Y = centroY(), R = Math.hypot(W, H) * 0.62; cx.lineCap = "round";
-      for (const e of estrellas) { const a = e.x * TAU * 7, q = (e.y + ent.t * (0.55 + e.p * 0.9)) % 1, d = q * q * R + 8, l = w * (10 + 120 * q * q), c = Math.cos(a), s = Math.sin(a); cx.globalAlpha = w * Math.min(1, q * 2.4) * (0.35 + e.p * 0.6); cx.strokeStyle = e.p > 0.8 ? "#FFE3A3" : e.p > 0.5 ? "#BFD4FF" : "#fff"; cx.lineWidth = 0.5 + q * 1.5; cx.beginPath(); cx.moveTo(X + c * d, Y + s * d); cx.lineTo(X + c * (d + l), Y + s * (d + l)); cx.stroke(); }
-      cx.globalAlpha = 1;
-    }
+    pintarSalto();
     const llega = ent ? 1 - ent.w : 1;
     for (const e of estrellas) {
       const f = 0.05 + e.p * 0.16; // paralaje
@@ -201,7 +209,7 @@ const Cosmos = (() => {
   const aPant = (x, y) => [W / 2 + (x - cam.x) * cam.z, centroY() + (y - cam.y) * cam.z];
 
   function cuadro(ms) {
-    raf = 0; if (!visible || !W) return;
+    raf = 0; if (!visible || !W) return quitarSalto();
     const dt = Math.min(0.05, (ms - antes) / 1000 || 0.016); antes = ms; const t = ms / 1000;
     const k = quieto ? 1 : 1 - Math.exp(-dt * 5);
     if (!arr) { vel *= Math.exp(-dt * 2.2); if (!foco && !quieto) giro += (0.035 * (1 + 0.65 * anim) + vel) * dt; } anim += (animQ - anim) * k * 0.4; sombra += (sombraQ - sombra) * k;
@@ -312,7 +320,7 @@ const Cosmos = (() => {
   function iniciar(el, tocar) {
     caja = el; alTocar = tocar; cv = el.querySelector("canvas"); cx = cv.getContext("2d"); etiquetas = el.querySelector(".etiquetas");
     new ResizeObserver(medir).observe(el);
-    new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting && !document.hidden; mover(); }).observe(el);
+    new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting && !document.hidden; if (!visible) quitarSalto(); mover(); }).observe(el);
     document.addEventListener("visibilitychange", () => { if (document.hidden) oculto = Date.now(); else if (oculto && Date.now() - oculto > 18e5) entrada(); visible = !document.hidden && el.clientWidth > 0; mover(); });
     let movido = 0, tCoger = 0;
     const pos = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
