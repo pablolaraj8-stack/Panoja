@@ -26,6 +26,7 @@ function revisarSucesos() {
   let espera = 600;
   if (nuevas.length) { setTimeout(() => choque(nuevas, "Tu aportación ha llegado"), espera); espera += 3600; }
   if (visto.hito != null && hito > visto.hito) setTimeout(() => { Cosmos.supernova(); rotulo(eur0.format(hito), "Has cruzado esta cifra por primera vez", 4200); }, espera);
+  else { const l = estrellasNuevas(); if (l) setTimeout(() => { Cosmos.supernova(); rotulo(l, "Nueva estrella en tu constelación", 4200); }, espera); }
 }
 function choque(ops, titulo) {
   if (cosmosFoco) enfocarPlaneta(null);

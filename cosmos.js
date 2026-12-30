@@ -132,9 +132,9 @@ const Cosmos = (() => {
   }
 
   // Un planeta suelto, quieto, para usarlo de icono fuera del cosmos
-  function retrato(d) {
-    const n = 128, el = document.createElement("canvas"), antes = cx, ya = porId.get(d.id); el.width = el.height = n; cx = el.getContext("2d");
-    try { esfera({ ...d, id: "retrato", cambio: 0, fase: 2, gira: 0, nivel: 1, tex: d.tipo === "cristal" ? null : (ya && ya.tipo === d.tipo && ya.tex) || pintarTextura(d) }, n / 2, n / 2, n * (d.anillo ? 0.26 : d.tipo === "lava" ? 0.29 : d.tipo === "hielo" ? 0.31 : 0.36), [-0.75, -0.65], 0); } finally { cx = antes; }
+  function retrato(d, n = 128) {
+    const el = document.createElement("canvas"), antes = cx, ya = porId.get(d.id); el.width = el.height = n; cx = el.getContext("2d");
+    try { esfera({ ...d, id: "retrato", cambio: 0, fase: 2, gira: 0, nivel: n > 200 ? 0 : 1, tex: d.tipo === "cristal" ? null : (ya && ya.tipo === d.tipo && ya.tex) || pintarTextura(d) }, n / 2, n / 2, n * (d.anillo ? 0.26 : d.tipo === "lava" ? 0.29 : d.tipo === "hielo" ? 0.31 : 0.36), [-0.75, -0.65], 0); } finally { cx = antes; }
     return el.toDataURL("image/png");
   }
 

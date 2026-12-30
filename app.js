@@ -341,7 +341,7 @@ function pintar() {
   const c = cartera();
   hacerFoto(c);
   pintarResumen(c);
-  { const s = serie(c.ops); pintarPatrimonio(c, s); pintarAno(c, s); }
+  { const s = serie(c.ops); pintarPatrimonio(c, s); pintarAno(c, s); pintarTuyo(c, s); }
   pintarConservar();
   pintarOtros();
   pintarPorque(c);
@@ -357,6 +357,7 @@ function pintar() {
   pintarBench(c);
   pintarMes(c);
   pintarPiso(c);
+  pintarLogros(c, serie(c.ops));
   pintarAjustes();
   pintarListaObjetivos();
   pintarAvisos();
@@ -580,7 +581,7 @@ function pintarFicha(c) {
   else if (liquidezComun()) ds.push(dato("Ahorro en común", eur0.format(liquidezComun())));
   const ex = EXPLICA && EXPLICA.activos && Date.now() - Date.parse(EXPLICA.generado) < 5 * 864e5 && EXPLICA.activos[p.id];
   $("#ficha").innerHTML = `<div class="ficha-cab"><button type="button" data-planeta="-1" aria-label="Anterior">‹</button><div><h2>${esc(p.nombre)}</h2><div class="ficha-valor">${eur.format(p.valor)}</div></div><button type="button" data-planeta="1" aria-label="Siguiente">›</button></div>
-    <div class="ficha-datos">${ds.join("")}</div>${ex && ex.por_que ? `<p>${esc(ex.por_que)}</p>` : ""}<div class="ficha-pie">${["msci-world", "emergentes"].includes(p.id) ? `<button type="button" class="ficha-volver" data-ent="rayos" data-f="${p.id}">Rayos X</button>` : ""}<button type="button" class="ficha-volver" data-comparar>Comparar</button><button type="button" class="ficha-volver" data-planeta="0">Volver</button></div>`;
+    <div class="ficha-datos">${ds.join("")}</div>${ex && ex.por_que ? `<p>${esc(ex.por_que)}</p>` : ""}<div class="ficha-pie">${x && !x.otro ? `<button type="button" class="ficha-volver" data-aterriza="${p.id}">Aterrizar</button>` : ""}${["msci-world", "emergentes"].includes(p.id) ? `<button type="button" class="ficha-volver" data-ent="rayos" data-f="${p.id}">Rayos X</button>` : ""}<button type="button" class="ficha-volver" data-comparar>Comparar</button><button type="button" class="ficha-volver" data-planeta="0">Volver</button></div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-planeta]"); if (!b) return;
@@ -607,16 +608,10 @@ function viajar(f) {
   $("#total-tit").textContent = `Tus inversiones el ${fechaCorta(f)}`; $("#total").textContent = eur0.format(tot);
 }
 
-function pintarActivos(c) {
-  const P = gananciaPeriodo(c).por, dias = diasCarrera(c);
-  const enPlan = new Set(datos.plan.map((r) => r.activo));
-  const filas = c.filas.filter((x) => !x.otro && (x.u > 1e-9 || x.pend || x.coste || enPlan.has(x.id))).map((x) => {
-    const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
-    const q = P[x.id], gp = `${signo(q.g, eur0)}${q.base > 0.5 ? ` · ${signo(q.g / q.base, pct)}` : ""}`;
-    const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h);
-    return `<details class="fila-act"><summary><div class="con-punto">${planeta(x.id, colorAct(x.id), "grande")}<div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div></div></div>${chispa(x.id, dias)}
-      <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(q.g)}">${gp}</span></div></summary>
-      <div class="grid">
+function datosActivo(c, x) {
+  const pr = x.ul ? `${eur.format(x.ul.precio)} <small class="muted">${fechaCorta(x.ul.fecha)}</small>` : "sin precio";
+  const ops = c.ops.filter((o) => o.activo === x.id), t = tir(ops, x.valor, c.h);
+  return `<div class="grid">
         <div><span>Unidades</span>${num.format(x.u)}</div>
         ${x.real ? `<div style="grid-column:1/-1"><span>Saldo real · ${esc(fechaCorta(x.real.fecha))}</span>${x.real.fuentes.map(([k, v]) => `${NOMBRE_FUENTE[k] || esc(k)} ${num.format(v.btc)}${v.error ? ' <em class="neg">(sin actualizar)</em>' : ""}`).join(" · ")}${x.real.eur ? ` · ${eur.format(x.real.eur)} en euros en Kraken` : ""}
           ${Math.abs(x.uCalc - x.u) > Math.max(1e-8, x.u * 0.01) ? `<div class="muted small" style="margin-top:4px">Según tus compras tendrías ${num.format(x.uCalc)}. Dinero usa el saldo real; la diferencia suelen ser comisiones de retirada o recompensas.</div>` : ""}</div>` : ""}
@@ -627,7 +622,15 @@ function pintarActivos(c) {
         ${t != null && anosDesde(ops) >= 0.25 ? `<div><span>TIR anual</span><em class="${claseSigno(t)}">${signo(t, pct)}</em></div>` : ""}
         ${x.pend ? `<div><span>Pendiente de precio</span>${eur.format(x.pend)}</div>` : ""}
         ${["msci-world", "emergentes"].includes(x.id) ? `<div style="grid-column:1/-1"><button class="btn btn-sec" type="button" data-ent="rayos" data-f="${x.id}">De qué está hecho</button></div>` : ""}
-      </div></details>`;
+      </div>`;
+}
+function pintarActivos(c) {
+  const P = gananciaPeriodo(c).por, dias = diasCarrera(c);
+  const enPlan = new Set(datos.plan.map((r) => r.activo));
+  const filas = c.filas.filter((x) => !x.otro && (x.u > 1e-9 || x.pend || x.coste || enPlan.has(x.id))).map((x) => {
+    const q = P[x.id], gp = `${signo(q.g, eur0)}${q.base > 0.5 ? ` · ${signo(q.g / q.base, pct)}` : ""}`;
+    return `<button type="button" class="fila-act" data-aterriza="${x.id}"><div class="con-punto">${planeta(x.id, colorAct(x.id), "grande")}<div><div class="t" style="font-weight:600">${esc(x.corto || x.nombre)}</div></div></div>${chispa(x.id, dias)}
+      <div class="der"><b>${eur0.format(x.valor)}</b><span class="small ${claseSigno(q.g)}">${gp}</span></div></button>`;
   });
   for (const x of c.filas.filter((f) => f.otro)) {
     const o = x.otro, dias = diasEntre(o.act || o.fecha || hoy(), hoy());
@@ -1247,6 +1250,7 @@ function pintarIsla(c, E, mejor, pp) {
   islaTxt._ = pc <= -0.005 ? `${mo.est === "invierno" ? "Nieva" : "Llueve"}: tus inversiones bajaron un ${pct.format(-pc)}` : pc >= 0.005 ? `Hay ${mo.fase === "dia" ? "arcoíris" : "aurora"}: tus inversiones subieron un ${pct.format(pc)}` : `${rato}: tus inversiones casi no se movieron`;
   Isla.datos({ p, valores: { bosque: msci, volcan: v("btc"), cristal: v("emergentes"), lago: liq, cofre: cartas }, arboles, otros: otros.map((x) => x.id), cambio: pc });
   pisoAhora = { ahorro: pp.ahorro, mes: Math.round(pp.ahorroMes || 0), meta: e.aportar };
+  pintarCuenta(c, pp);
   elegirIsla(islaTxt[islaSel] ? islaSel : null);
   if (pisoFut) pintarPisoFuturo();
 }

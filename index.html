@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="styles.css?v=49">
+<link rel="stylesheet" href="styles.css?v=50">
 </head>
 <body data-vista="resumen">
 <header class="top">
@@ -86,10 +86,16 @@
       <button class="btn btn-sec" type="button" data-conservar-fin style="margin-top:10px">No conservar ninguna más</button>
     </div>
 
+    <div class="invita piso hidden" id="c-cuenta-res"></div>
+
+    <div class="card hidden" id="c-tuyo"></div>
+
     <div class="card">
       <h3>Reparto</h3>
       <div id="reparto"></div>
     </div>
+
+    <div class="card hidden" id="c-logros"></div>
 
     <div class="card" id="c-objetivos">
       <h3>Objetivos</h3>
@@ -208,6 +214,7 @@
     <div class="ysi" id="c-precio">
       <label><span>Precio del piso <b id="piso-precio-t"></b></span><input type="range" id="piso-precio" min="80000" max="500000" step="5000"></label>
     </div>
+    <div class="card cuenta" id="cuenta"></div>
     <button type="button" class="btn-ysi" id="b-ysi-piso" data-ysi="piso">¿Y si ahorro más? Adelanta la obra</button>
     <div class="ysi hidden" id="ysi-piso">
       <div class="ysi-cab"><b>¿Y si…?</b><button type="button" data-ysi="piso-no">Volver a hoy</button></div>
@@ -422,6 +429,7 @@
       <label class="check"><input type="checkbox" data-aviso="aportacion" checked> El día de tu aportación mensual</label>
       <label class="check"><input type="checkbox" data-aviso="ejecutada" checked> Cuando ya hay precio de tu aportación (para Ajustar)</label>
       <label class="check"><input type="checkbox" data-aviso="caida" checked> Si tu cartera cae un 10 % o más desde máximos</label>
+      <label class="check"><input type="checkbox" data-aviso="domingo" checked> Los domingos, cómo te ha ido la semana en una frase</label>
       <label class="check"><input type="checkbox" data-aviso="resumen" checked> Resumen el día 1 (y recordatorio de revisar tus saldos)</label>
       <div class="fila" style="margin-top:6px">
         <button id="b-avisos" class="btn" type="button">Activar avisos</button>
@@ -524,6 +532,19 @@
     </form>
 </dialog>
 
+<dialog id="d-planeta" class="aterriza" aria-label="Detalle del activo">
+  <button type="button" class="x at-x" data-cerrar aria-label="Cerrar">✕</button>
+  <div class="at-planeta" id="at-planeta" aria-hidden="true"></div>
+  <div class="at-cab" id="at-cab"></div>
+  <div id="at-hist">
+    <div class="at-graf" id="at-graf"></div>
+    <div class="tuyo-l at-ley" id="at-ley"></div>
+    <div class="at-sel" id="at-sel" aria-live="polite"></div>
+    <div class="rangos" id="at-rangos"><button type="button" data-at="91">3M</button><button type="button" data-at="182">6M</button><button type="button" data-at="365">1A</button><button type="button" data-at="0">Todo</button></div>
+  </div>
+  <div class="card" id="at-datos"></div>
+</dialog>
+
 <dialog id="d-rayos" class="hoja">
   <div class="hoja-cab"><h3>Rayos X</h3><button type="button" class="x" data-cerrar aria-label="Cerrar">✕</button></div>
   <div class="rangos" id="rx-fondos"></div>
@@ -569,14 +590,15 @@
   </form>
 </dialog>
 
-<script src="iconos.js?v=49"></script>
-<script src="nucleo.js?v=49"></script>
-<script src="cosmos.js?v=49"></script>
-<script src="isla.js?v=49"></script>
-<script src="puerto.js?v=49"></script>
-<script src="vivo.js?v=49"></script>
-<script src="entender.js?v=49"></script>
-<script src="pestanas.js?v=49"></script>
-<script src="app.js?v=49"></script>
+<script src="iconos.js?v=50"></script>
+<script src="nucleo.js?v=50"></script>
+<script src="cosmos.js?v=50"></script>
+<script src="isla.js?v=50"></script>
+<script src="puerto.js?v=50"></script>
+<script src="vivo.js?v=50"></script>
+<script src="entender.js?v=50"></script>
+<script src="pestanas.js?v=50"></script>
+<script src="universo.js?v=50"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>

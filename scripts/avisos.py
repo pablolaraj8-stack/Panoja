@@ -5,6 +5,7 @@ Lee tus datos de Supabase con tu clave (secreto PANOJA_CLAVE) y, según tus pref
   - aportacion: hoy toca tu aportación mensual
   - ejecutada:  ya hay precio del día de una aportación (para Ajustar con las participaciones reales)
   - caida:      tu cartera cruza un -10 %, -20 % o -30 % desde máximos (sin contar aportaciones)
+  - domingo:    cada domingo, cómo ha ido la semana en una frase (sin contar aportaciones)
   - resumen:    el día 1, resumen del mes anterior y recordatorio de revisar saldos
 
 No guarda estado: cada aviso se decide comparando hoy con ayer, así que no se repite.
@@ -192,6 +193,22 @@ def decidir(d: dict, P: Precios, P_prev: Precios, nombres: dict, hoy: str) -> li
                                    "body": "Es normal: caídas del 10 % ocurren casi un año de cada dos y suelen recuperarse. Vender ahora haría la pérdida definitiva.",
                                    "tag": "caida"})
                     break
+
+    if quiere("domingo") and dt.date.fromisoformat(hoy).weekday() == 6 and hoy[8:10] != "01":
+        por = {}
+        for a in sorted({o["activo"] for o in ops}):
+            s = serie([o for o in ops if o["activo"] == a], P, hoy)
+            if len(s) > 7:
+                por[a] = s[-1]["valor"] - s[-8]["valor"] - (s[-1]["neto"] - s[-8]["neto"])
+        if por:
+            g = sum(por.values())
+            top = max(por, key=lambda a: por[a] if g >= 0 else -por[a])
+            if abs(g) < 1:
+                txt = "Semana plana: tus inversiones están casi igual que el domingo pasado."
+            else:
+                quien = "El que más tira" if g > 0 else "El que más pesa"
+                txt = f"{'+' if g > 0 else ''}{eur(g)} esta semana." + (f" {quien}: {nombres.get(top, top)}." if len(por) > 1 else "")
+            avisos.append({"title": "Tu semana en Dinero", "body": txt, "tag": "domingo"})
 
     if quiere("resumen") and hoy[8:10] == "01":
         ayer = sumar_dias(hoy, -1)
