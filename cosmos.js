@@ -9,6 +9,7 @@ const Cosmos = (() => {
   let alComparar = () => {}, alCometa = () => {}, llevo = null, pellizco = null, escala = 0, fx = [], zUlt = 3, torm = 0, tormQ = 0, rayo = 0, incl = { x: 0, y: 0, tx: 0, ty: 0 };
   let enViaje = false, giro = 0.6, vel = 0, arr = null, visible = true, raf = 0, antes = 0;
   const cam = { x: 0, y: 0, z: 1 };
+  let ent = null, oculto = 0; // la entrada: { w: velocidad de las estrellas, s: cuánto han llegado los planetas, t, hay }
   let anim = 0, animQ = 0, sombra = 0, sombraQ = 0; // ánimo del mercado (−1 a 1) y silueta del tamaño de siempre
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const porId = new Map();
@@ -88,7 +89,7 @@ const Cosmos = (() => {
     g.addColorStop(0, p.color + Math.round(al * 255).toString(16).padStart(2, "0")); g.addColorStop(1, p.color + "00");
     cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, hr, 0, TAU); cx.fill();
     if (p.tipo === "cristal") return gema(p, x, y, r, luz, vuelta);
-    if (p.tipo === "lava") corona(p, x, y, r, t);
+    if (p.tipo === "lava") { corona(p, x, y, r, t); erupcion(p, x, y, r, t); }
     if (p.anillo) anillo(p, x, y, r, true);
     if (p.tipo === "hielo") aro(x, y, r, true);
     cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.clip();
@@ -96,16 +97,51 @@ const Cosmos = (() => {
     g = cx.createRadialGradient(x + luz[0] * r * 0.55, y + luz[1] * r * 0.55, r * 0.15, x + luz[0] * r * 0.4, y + luz[1] * r * 0.4, r * 1.45);
     g.addColorStop(0, "rgba(255,240,210,.16)"); g.addColorStop(0.35, "rgba(5,6,18,0)"); g.addColorStop(1, "rgba(5,6,18,.82)");
     cx.fillStyle = g; cx.fillRect(x - r, y - r, r * 2, r * 2); cx.restore();
+    if (p.tipo === "mundo" && !p.icono) luces(p, x, y, r, luz, vuelta, t);
     if (p.anillo) anillo(p, x, y, r, false);
     if (p.tipo === "hielo") aro(x, y, r, false);
     if (p.tipo === "mundo") { const a = quieto ? 0.8 : t * 0.5 + 0.8, lx = x + Math.cos(a) * r * 1.42, ly = y + Math.sin(a) * r * 0.4, lr = r * 0.13; if (Math.sin(a) > 0 || Math.hypot(lx - x, ly - y) > r + lr) { const q = cx.createRadialGradient(lx + luz[0] * lr * 0.5, ly + luz[1] * lr * 0.5, 0, lx, ly, lr); q.addColorStop(0, "#F4F1E6"); q.addColorStop(1, "#7C7A8C"); cx.fillStyle = q; cx.beginPath(); cx.arc(lx, ly, lr, 0, TAU); cx.fill(); } }
   }
+  // MSCI World: una luz de ciudad por cada 100 € (hasta 160), en tierra firme; se ven en la cara de noche
+  let ciudades = null;
+  function urbes() {
+    if (ciudades) return ciudades; ciudades = []; let s = 11; const al = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 9000 && ciudades.length < 160; i++) {
+      const c = ciudades.length > 12 && al() < 0.62 ? ciudades[Math.floor(al() * ciudades.length)] : null, la = c ? c.la + (al() - 0.5) * 0.6 : Math.asin(al() * 1.7 - 0.85), lo = c ? c.lo + (al() - 0.5) * 0.75 : al() * TAU, cl = Math.cos(la), y = Math.sin(la);
+      if (Math.abs(y) < 0.9 && capas(cl * Math.sin(lo) * 3.5 + 58.1, y * 3.5 + 2.7, cl * Math.cos(lo) * 3.5) > 0.522) ciudades.push({ la, lo, cl, y, g: 0.6 + al() * 0.8, f: al() * TAU });
+    }
+    return ciudades;
+  }
+  function luces(p, x, y, r, luz, vuelta, t) {
+    const v = p.v ?? p.valor, n = Math.min(160, Math.round(v / 100)), ga = cx.globalAlpha, h = document.body.dataset.hora, k = h === "noche" ? 1 : h === "dia" ? 0.6 : 0.85, q = Math.hypot(luz[0], luz[1]) || 1; if (r < 9 || !n) return;
+    cx.save(); { const X = luz[0] / q, Y = luz[1] / q, g = cx.createLinearGradient(x + X * r * 0.25, y + Y * r * 0.25, x - X * r, y - Y * r); g.addColorStop(0, "rgba(4,7,24,0)"); g.addColorStop(0.55, `rgba(4,7,24,${0.62 * k})`); g.addColorStop(1, `rgba(4,7,24,${0.8 * k})`); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fill(); }
+    cx.globalCompositeOperation = "lighter";
+    for (const c of urbes().slice(0, n)) {
+      const lo = c.lo - vuelta * TAU, z = c.cl * Math.cos(lo); if (z < 0.08) continue; const sx = c.cl * Math.sin(lo), sy = c.y, noche = Math.max(0, Math.min(1, 0.55 - (sx * luz[0] + sy * luz[1]) / q * 1.3)); if (noche < 0.05) continue;
+      const a = ga * k * noche * Math.min(1, z * 2.5) * (quieto ? 1 : 0.85 + 0.15 * Math.sin(t * 2 + c.f)), R = Math.max(0.55, r * 0.0125 * c.g);
+      cx.globalAlpha = a * 0.3; cx.fillStyle = "#FFB347"; cx.beginPath(); cx.arc(x + sx * r, y + sy * r, R * 2.8, 0, TAU); cx.fill(); cx.globalAlpha = a; cx.fillStyle = "#FFE9B0"; cx.beginPath(); cx.arc(x + sx * r, y + sy * r, R, 0, TAU); cx.fill();
+    }
+    cx.restore();
+  }
+  // Bitcoin: arcos de fuego los días que se mueve mucho, suba o baje
+  const furia = (p) => Math.min(1, Math.abs(p.cambio || 0) / 0.05);
+  function erupcion(p, x, y, r, t) {
+    const f = furia(p), n = f < 0.25 ? 0 : Math.round(1 + f * 4), ga = cx.globalAlpha; if (!n || r < 6) return; cx.save(); cx.globalCompositeOperation = "lighter"; cx.lineCap = "round";
+    for (let i = 0; i < n; i++) {
+      const T = 3.2 + i * 0.7, q = quieto ? 0.5 : ((t + i * 1.9) % T) / T, vez = quieto ? i : Math.floor((t + i * 1.9) / T) * 2.4 + i * 1.7, gir = Math.sin(vez) > 0.45 ? Math.PI : 0, sube = Math.sin(q * Math.PI), alto = r * (0.22 + 0.34 * f) * sube, ab = 0.3 + 0.12 * (i % 3);
+      const P = (a, d) => [x + Math.cos(a + gir) * d, y + Math.sin(a + gir) * d], A = P(vez - ab, r * 0.97), B = P(vez + ab, r * 0.97), C = P(vez - ab * 0.9, r + alto * 1.35), D = P(vez + ab * 0.9, r + alto * 1.35);
+      for (const [w, c, a] of [[0.1, "255,110,25", 0.3], [0.03, "255,205,110", 0.85]]) { cx.globalAlpha = ga * a * sube; cx.strokeStyle = `rgb(${c})`; cx.lineWidth = Math.max(0.7, r * w); cx.beginPath(); cx.moveTo(...A); cx.bezierCurveTo(...C, ...D, ...B); cx.stroke(); }
+    }
+    cx.restore();
+  }
+  // Emergentes: un aro fino más por cada aportación (hasta 16); el último brilla una semana
+  const PASO = 0.036, bordeAnillo = (p) => 2 + Math.min(16, p.aport || 0) * PASO;
   // Bitcoin: llamaradas alrededor
   function corona(p, x, y, r, t) {
     const q = cx.createRadialGradient(x, y, r * 0.9, x, y, r * 1.7); q.addColorStop(0, "rgba(255,196,90,.75)"); q.addColorStop(0.3, "rgba(255,130,35,.42)"); q.addColorStop(1, "rgba(230,70,10,0)"); cx.fillStyle = q;
     for (const [k, f, v] of [[0.75, 7, 0.5], [0.55, 11, -0.7], [0.4, 17, 0.9]]) {
       cx.beginPath();
-      for (let i = 0; i <= 180; i++) { const a = i / 180 * TAU, R = r * (1.03 + k * Math.pow(0.5 + 0.5 * Math.sin(a * f + t * v + Math.sin(a * 3 - t * 0.6) * 1.4), 2)); cx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); }
+      for (let i = 0; i <= 180; i++) { const a = i / 180 * TAU, R = r * (1.03 + k * (0.7 + 0.75 * furia(p)) * Math.pow(0.5 + 0.5 * Math.sin(a * f + t * v + Math.sin(a * 3 - t * 0.6) * 1.4), 2)); cx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); }
       cx.fill();
     }
   }
@@ -129,24 +165,32 @@ const Cosmos = (() => {
   function anillo(p, x, y, r, detras) {
     cx.save(); cx.translate(x, y); cx.rotate(-0.32);
     for (const [k, w, a] of [[1.5, 0.1, "66"], [1.72, 0.16, "AA"], [1.95, 0.07, "55"]]) { cx.strokeStyle = p.color + a; cx.lineWidth = r * w; cx.beginPath(); cx.ellipse(0, 0, r * k, r * k * 0.3, 0, detras ? Math.PI : 0, detras ? TAU : Math.PI); cx.stroke(); }
+    for (let i = 0, n = Math.min(16, p.aport || 0); i < n; i++) { const k = 2.02 + i * PASO, nuevo = p.nuevo && i === n - 1; cx.strokeStyle = nuevo ? "#FFF3D0" : p.color + (i % 3 === 1 ? "44" : "88"); cx.lineWidth = Math.max(0.5, r * PASO * (nuevo ? 0.8 : 0.55)); cx.beginPath(); cx.ellipse(0, 0, r * k, r * k * 0.3, 0, detras ? Math.PI : 0, detras ? TAU : Math.PI); cx.stroke(); }
     cx.restore();
   }
 
   // Un planeta suelto, quieto, para usarlo de icono fuera del cosmos
   function retrato(d, n = 128) {
     const el = document.createElement("canvas"), antes = cx, ya = porId.get(d.id); el.width = el.height = n; cx = el.getContext("2d");
-    try { esfera({ ...d, id: "retrato", cambio: 0, fase: 2, gira: 0, nivel: n > 200 ? 0 : 1, tex: d.tipo === "cristal" ? null : (ya && ya.tipo === d.tipo && ya.tex) || pintarTextura(d) }, n / 2, n / 2, n * (d.anillo ? 0.26 : d.tipo === "lava" ? 0.29 : d.tipo === "hielo" ? 0.31 : 0.36), [-0.75, -0.65], 0); } finally { cx = antes; }
+    if (n <= 200) d = { ...d, aport: 0, icono: true, cambio: 0 };
+    try { esfera({ ...d, id: "retrato", fase: 2, gira: 0, nivel: n > 200 ? 0 : 1, tex: d.tipo === "cristal" ? null : (ya && ya.tipo === d.tipo && ya.tex) || pintarTextura(d) }, n / 2, n / 2, n * (d.anillo ? 0.52 / bordeAnillo(d) : d.tipo === "lava" ? 0.29 : d.tipo === "hielo" ? 0.31 : 0.36), [-0.75, -0.65], 0); } finally { cx = antes; }
     return el.toDataURL("image/png");
   }
 
   // ---- estrellas de fondo
   const estrellas = Array.from({ length: 170 }, (_, i) => { const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12543.123, c = Math.sin(i * 39.425) * 9631.77; return { x: a - Math.floor(a), y: b - Math.floor(b), p: c - Math.floor(c) }; });
   function fondo(t) {
+    if (ent && ent.w > 0.01) { // las estrellas pasan de largo
+      const w = ent.w, X = W / 2, Y = centroY(), R = Math.hypot(W, H) * 0.62; cx.lineCap = "round";
+      for (const e of estrellas) { const a = e.x * TAU * 7, q = (e.y + ent.t * (0.55 + e.p * 0.9)) % 1, d = q * q * R + 8, l = w * (10 + 120 * q * q), c = Math.cos(a), s = Math.sin(a); cx.globalAlpha = w * Math.min(1, q * 2.4) * (0.35 + e.p * 0.6); cx.strokeStyle = e.p > 0.8 ? "#FFE3A3" : e.p > 0.5 ? "#BFD4FF" : "#fff"; cx.lineWidth = 0.5 + q * 1.5; cx.beginPath(); cx.moveTo(X + c * d, Y + s * d); cx.lineTo(X + c * (d + l), Y + s * (d + l)); cx.stroke(); }
+      cx.globalAlpha = 1;
+    }
+    const llega = ent ? 1 - ent.w : 1;
     for (const e of estrellas) {
       const f = 0.05 + e.p * 0.16; // paralaje
       const x = (((e.x * W - cam.x * f - giro * 40 * f - incl.x * 90 * f) % W) + W) % W, y = (((e.y * H - cam.y * f - incl.y * 90 * f) % H) + H) % H;
       const borde = Math.min(1, y / 50, (H - y) / 60), tit = quieto ? 1 : 0.7 + 0.3 * Math.sin(t * (0.6 + e.p) + e.x * 40);
-      cx.globalAlpha = Math.max(0, borde) * tit * (0.25 + e.p * 0.65); cx.fillStyle = e.p > 0.85 ? "#FFE3A3" : e.p > 0.6 ? "#BFD4FF" : "#FFFFFF";
+      cx.globalAlpha = llega * Math.max(0, borde) * tit * (0.25 + e.p * 0.65); cx.fillStyle = e.p > 0.85 ? "#FFE3A3" : e.p > 0.6 ? "#BFD4FF" : "#FFFFFF";
       cx.beginPath(); cx.arc(x, y, 0.45 + e.p * 0.95, 0, TAU); cx.fill();
     }
     cx.globalAlpha = 1;
@@ -162,14 +206,16 @@ const Cosmos = (() => {
     const k = quieto ? 1 : 1 - Math.exp(-dt * 5);
     if (!arr) { vel *= Math.exp(-dt * 2.2); if (!foco && !quieto) giro += (0.035 * (1 + 0.65 * anim) + vel) * dt; } anim += (animQ - anim) * k * 0.4; sombra += (sombraQ - sombra) * k;
     const vivos = planetas.filter((p) => p.v > 0.001 || p.meta > 0), hoyMayor = Math.max(1, ...planetas.map((p) => p.tope)), quiere = Math.max(hoyMayor, Math.max(0, ...planetas.map((p) => p.meta)) / 1.5);
-    escala = escala ? escala + (quiere - escala) * k : quiere; const mayor = escala; incl.x += (incl.tx - incl.x) * k; incl.y += (incl.ty - incl.y) * k;
+    if (ent) { ent.t += dt; const ya = ent.hay && ent.t > 0.6 && (ent.t > 5 || planetas.every((p) => p.tex)); if (ya) { ent.w = Math.max(0, ent.w - dt * 2.4); ent.s = Math.min(1, ent.s + dt / 1.15); } if (ent.s >= 1) ent = null; }
+    const es = ent ? 1 - Math.pow(1 - ent.s, 3) : 1;
+    escala = !planetas.length ? 0 : escala ? escala + (quiere - escala) * k : quiere; const mayor = escala; incl.x += (incl.tx - incl.x) * k; incl.y += (incl.ty - incl.y) * k;
     const n = planetas.length, a0 = Math.min(74, W * 0.19), a1 = Math.min(W / 2 - 50, H * 0.275);
     planetas.forEach((p, i) => {
       if (p.tex) p.v += (p.meta - p.v) * k; // no aparece hasta tener su superficie
       const pa = n > 1 ? a0 + (a1 - a0) * (i / (n - 1)) : (a0 + a1) / 2; let pd = i * (TAU / Math.max(n, 1)) * (n > 3 ? 2 : 1) + (n > 3 && n % 2 === 0 ? (i >= n / 2 ? TAU / n : 0) : 0);
       if (p.a == null) { p.a = pa; p.d = pd; }
       pd = p.d + ((((pd - p.d) % TAU) + TAU * 1.5) % TAU) - Math.PI; p.a += (pa - p.a) * k * 0.4; p.d += (pd - p.d) * k * 0.4; p.th = giro + p.d;
-      [p.x, p.y] = orbita(p.a, p.th); p.prof = Math.sin(p.th); p.x += incl.x * (8 + 12 * p.prof); p.y += incl.y * (6 + 9 * p.prof); if (torm > 0.02 && !quieto) { p.x += Math.sin(t * 9 + i * 2) * torm * 2.2; p.y += Math.cos(t * 11 + i * 3) * torm * 1.8; }
+      [p.x, p.y] = orbita(p.a * (1 + (1 - es) * 3.2), p.th - (1 - es) * 1.5); p.prof = Math.sin(p.th); p.x += incl.x * (8 + 12 * p.prof); p.y += incl.y * (6 + 9 * p.prof); if (torm > 0.02 && !quieto) { p.x += Math.sin(t * 9 + i * 2) * torm * 2.2; p.y += Math.cos(t * 11 + i * 3) * torm * 1.8; }
       if (llevo && llevo.p === p) { p.x = (llevo.x - W / 2) / cam.z + cam.x; p.y = (llevo.y - centroY()) / cam.z + cam.y; }
       const RM = Math.min(46, W * 0.118), rt = RM * Math.sqrt(p.tope / mayor) * dpr;
       p.nivel = rt > 58 ? 0 : rt > 26 ? 1 : 2;
@@ -180,7 +226,7 @@ const Cosmos = (() => {
     for (const q of ["x", "y", "z"]) cam[q] += (obj[q] - cam[q]) * (pellizco ? 0.45 : 1) * (quieto ? 1 : 1 - Math.exp(-dt * 4.2));
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); fondo(t); if (Math.abs(anim) > 0.02) clima();
     const cercaZ = foco || pellizco ? 86 / Math.max((pf || pellizco.p).r, 8) : 0; if (cercaZ) zUlt = cercaZ;
-    const lejos = Math.max(0, 1 - (cam.z - 1) / Math.max(0.15, (zUlt - 1) * 0.6));
+    const lejos = Math.max(0, 1 - (cam.z - 1) / Math.max(0.15, (zUlt - 1) * 0.6)) * (ent ? Math.min(1, ent.s * 1.6) : 1);
     // órbitas
     cx.lineWidth = 1;
     for (const p of vivos) { cx.globalAlpha = lejos * Math.min(1, p.r / 8); cx.strokeStyle = p.aparte ? p.color + "66" : "rgba(160,170,230,.2)"; cx.setLineDash(p.aparte ? [3, 6] : []); const [ox, oy] = aPant(0, 0); cx.beginPath(); cx.ellipse(ox, oy, p.a * cam.z, p.a * INCL * cam.z, LADEO, 0, TAU); cx.stroke(); }
@@ -259,6 +305,7 @@ const Cosmos = (() => {
     if (rayo > 0) { const a = rayo / 0.42; cx.fillStyle = `rgba(200,190,255,${0.1 * a})`; cx.fillRect(0, 0, W, H); for (const [w, c] of [[7, `rgba(160,140,255,${0.25 * a})`], [1.8, `rgba(245,240,255,${0.95 * a})`]]) { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); temporal.p.forEach((q, i) => (i ? cx.lineTo(...q) : cx.moveTo(...q))); cx.stroke(); } }
   }
   const sobre = (x, y, menos) => planetas.filter((q) => q.r > 1 && q !== menos).map((q) => ({ q, d: Math.hypot(q.sx - x, q.sy - y) - Math.max(q.sr, 24) })).filter((o) => o.d < 0).sort((a, b) => a.d - b.d).map((o) => o.q)[0];
+  function entrada() { if (quieto || foco || enViaje) return; ent = { w: 1, s: 0, t: 0, hay: planetas.length > 0 }; }
   function mover() { if (!raf && visible) { antes = performance.now(); raf = requestAnimationFrame(cuadro); } }
   function medir() { if (!caja || !caja.clientWidth) return; W = caja.clientWidth; H = caja.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); const w = Math.round(W * dpr), h = Math.round(H * dpr); if (cv.width === w && cv.height === h) return mover(); cv.width = w; cv.height = h; if (raf) cancelAnimationFrame(raf); antes = performance.now(); cuadro(antes); }
 
@@ -266,7 +313,7 @@ const Cosmos = (() => {
     caja = el; alTocar = tocar; cv = el.querySelector("canvas"); cx = cv.getContext("2d"); etiquetas = el.querySelector(".etiquetas");
     new ResizeObserver(medir).observe(el);
     new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting && !document.hidden; mover(); }).observe(el);
-    document.addEventListener("visibilitychange", () => { visible = !document.hidden && el.clientWidth > 0; mover(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) oculto = Date.now(); else if (oculto && Date.now() - oculto > 18e5) entrada(); visible = !document.hidden && el.clientWidth > 0; mover(); });
     let movido = 0, tCoger = 0;
     const pos = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const fin = () => { arr = null; clearTimeout(tCoger); };
@@ -311,7 +358,7 @@ const Cosmos = (() => {
       return p;
     });
     for (const [id, p] of porId) if (!nuevos.includes(p)) { p.el.remove(); porId.delete(id); }
-    planetas = nuevos;
+    planetas = nuevos; if (ent) ent.hay = true;
     if (cometa) cometa.el.remove(); cometa = null;
     if (com) { const el = document.createElement("div"); el.className = "et et-cometa"; el.innerHTML = "<b></b><span></span>"; el.firstChild.textContent = com.texto; el.lastChild.textContent = com.cuando; etiquetas.appendChild(el); cometa = { dias: com.dias, el }; }
     if (foco && !porId.has(foco)) { foco = null; alTocar(null); }
@@ -325,7 +372,7 @@ const Cosmos = (() => {
   }
   return {
     impacto: (id, alDar, espera = 0) => { if (quieto) { if (alDar) alDar(); return; } fx.push({ tipo: "cometa", id, t: -espera, vuelo: 1.15, dura: 2.6, alDar }); mover(); },
-    animo: (k) => { animQ = Math.max(-1, Math.min(1, k)); mover(); }, sombra: (on) => { sombraQ = on ? 1 : 0; mover(); },
+    entrada, animo: (k) => { animQ = Math.max(-1, Math.min(1, k)); mover(); }, sombra: (on) => { sombraQ = on ? 1 : 0; mover(); },
     tormenta: (k) => { tormQ = k; mover(); },
     supernova: () => { if (!quieto) { fx.push({ tipo: "nova", t: 0, dura: 3.4 }); mover(); } },
     inclinar: (x, y) => { if (!quieto) { incl.tx = Math.max(-1, Math.min(1, x)); incl.ty = Math.max(-1, Math.min(1, y)); } },

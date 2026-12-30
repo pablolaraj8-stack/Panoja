@@ -610,3 +610,4 @@ body[data-hora="dia"]::after { opacity: .35; } body[data-hora="amanecer"]::after
 .aterriza[open] .at-planeta img { animation: none; }
 body.privado .vd > b, body.privado .vd-liq b, body.privado .vd-liq span, body.privado #cuenta-n p b { filter: blur(7px); }
 @media (prefers-reduced-motion: reduce) { .vd, .rd > i.rt { animation: none; } body::after { transition: none; } }
+.ficha-pie { gap: 0; } .ficha-volver { white-space: nowrap; padding: 10px 13px; }

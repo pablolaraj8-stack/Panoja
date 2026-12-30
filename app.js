@@ -532,9 +532,10 @@ function pintarGrafico(s) {
 const TIPO_PLANETA = { "msci-world": "mundo", emergentes: "gas", btc: "lava" };
 let cosmosFoco = null, cosmosListo = false, viajando = false;
 function planetasDe(c) {
+  const compras = c.ops.filter((o) => o.activo === "emergentes" && o.tipo !== "venta"), ultima = compras.length ? compras[compras.length - 1].fecha : null;
   const ps = c.filas.filter((x) => x.valor > 0.5).map((x) => {
     const previo = x.valor - x.cambio;
-    return { id: x.id, nombre: x.corto || x.nombre, valor: x.valor, color: colorAct(x.id), tipo: TIPO_PLANETA[x.id] || "gas", anillo: x.id === "emergentes", cambio: previo > 0 ? x.cambio / previo : 0, clase: claseSigno(x.cambio) };
+    return { id: x.id, nombre: x.corto || x.nombre, valor: x.valor, color: colorAct(x.id), tipo: TIPO_PLANETA[x.id] || "gas", anillo: x.id === "emergentes", aport: x.id === "emergentes" ? compras.length : 0, nuevo: x.id === "emergentes" && ultima && diasEntre(ultima, c.h) <= 7, cambio: previo > 0 ? x.cambio / previo : 0, clase: claseSigno(x.cambio) };
   });
   const liq = liquidez();
   if (liq > 0.5) ps.push({ id: "liq", nombre: "Liquidez", valor: liq, color: "#8FB8E8", tipo: "hielo", cambio: 0 });
@@ -555,8 +556,9 @@ function proximaAportacion() {
   const dias = diasEntre(h, mejor.f);
   return { dias, texto: `+${eur0.format(mejor.t)}`, cuando: dias === 1 ? "mañana" : `en ${dias} días` };
 }
+function prepararCosmos() { if (cosmosListo) return; cosmosListo = true; Cosmos.entrada(); Cosmos.iniciar($("#cosmos"), enfocarPlaneta); Cosmos.gestos(abrirComparar, verCometa); }
 function pintarCosmos(c) {
-  if (!cosmosListo) { cosmosListo = true; Cosmos.iniciar($("#cosmos"), enfocarPlaneta); Cosmos.gestos(abrirComparar, verCometa); }
+  prepararCosmos();
   retratar(planetasDe(c), () => pintar());
   if (futuro) pintarFuturo(); else if (!viajando) Cosmos.datos(planetasDe(c), proximaAportacion());
   pintarInvitacion(c); $("#b-verdad").classList.toggle("hidden", !INE || !c.ops.length);
@@ -1969,6 +1971,7 @@ async function getJSON(url) {
 }
 
 async function iniciar() {
+  prepararCosmos(); // la entrada empieza mientras llegan los datos
   $$('input[type="date"]').forEach((i) => { if (i.name !== "hasta") i.value = hoy(); });
   try {
     ACTIVOS = (await getJSON("config/activos.json")).activos;
