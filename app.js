@@ -681,6 +681,19 @@ function pintarAjustes() {
 
 // ------------------------------------------------------------ eventos
 
+// Los botones de abajo llevan siempre al principio de la pestaña, tal y como se abre, aunque ya estés en ella
+function tocarPestana(v) {
+  if (v === "resumen") {
+    if (cosmosFoco) enfocarPlaneta(null);
+    if (futuro) abrirFuturo(false); if (tor) abrirTormenta(false); if (verdad) abrirVerdad(false); if (viajeF) viajar(null);
+    rango = 0; $$("#rangos button").forEach((b) => b.classList.toggle("on", b.dataset.r === "0")); logroSel = null;
+  } else if (v === "activos") { carreraDias = 0; carreraSel = null; mesSel = null; verTodosMovs = false; movAbierto = null; const c = cartera(); pintarActivos(c); pintarMeses(c); pintarMovs(c); }
+  else if (v === "ventas") { vtAno = null; vtFiltro = null; vtBuscar = ""; $("#vt-buscar").value = ""; if (naveSel) elegirNave(null); }
+  else if (v === "piso") { if (pisoFut) abrirPisoFuturo(false); islaSel = null; }
+  $$(`#v-${v} details[open]`).forEach((d) => { d.open = false; });
+  // si la página aún se está deslizando, se para en seco (el iPhone ignora el salto arriba mientras se mueve)
+  const r = document.documentElement; r.style.overflow = "hidden"; ir(v); requestAnimationFrame(() => { r.style.overflow = ""; window.scrollTo(0, 0); });
+}
 function ir(v) {
   const ant = document.body.dataset.vista; if (v !== "resumen" && verdad) abrirVerdad(false);
   document.body.dataset.vista = v;
@@ -702,7 +715,7 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-ir],[data-r],[data-borrar],[data-quitar-plan],[data-ajustar]");
   if (!t) return;
   if (t.dataset.ajustar) abrirAjuste(t.dataset.ajustar);
-  else if (t.dataset.ir) ir(t.dataset.ir);
+  else if (t.dataset.ir) (t.closest(".tabs") ? tocarPestana : ir)(t.dataset.ir);
   else if (t.dataset.r != null) {
     rango = Number(t.dataset.r);
     $$("#rangos button").forEach((b) => b.classList.toggle("on", b === t));
