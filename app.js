@@ -2023,6 +2023,7 @@ async function iniciar() {
   try { INE = await getJSON("data/ine.json"); } catch (e) { INE = null; }
   try { EXPLICA = await getJSON("data/explicacion.json"); } catch (e) { EXPLICA = null; }
   try { PARTE = await getJSON("data/parte.json"); } catch (e) { PARTE = null; }
+  try { INTER = (await getJSON("data/interrogatorio.json")).preguntas; } catch (e) { INTER = null; }
   await cargar9b();
   pintar();
   if (NUBE && datos.nube) await bajar(); else if (!datos.nube) quitarRevolut();

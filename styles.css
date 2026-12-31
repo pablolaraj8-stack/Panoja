@@ -631,8 +631,8 @@ body.privado .vd > b, body.privado .vd-liq b, body.privado .vd-liq span, body.pr
 .pa-tit { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.25; } .pa-tit b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .pa-tit i { font-style: normal; color: var(--oro); font-size: 17px; line-height: .8; }
 .pt-pantalla { position: relative; aspect-ratio: 5 / 3; border-radius: 12px; overflow: hidden; background: #2A0508; }
 .pt-pantalla::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 100% at 50% 45%, transparent 55%, rgba(0,0,0,.5)); }
-.toma { position: absolute; inset: 0; animation: toma 16s ease-in-out infinite alternate; transform-origin: 50% 38%; } .toma img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .habla-foto { opacity: 0; }
-.habla .habla-foto { animation: habla-foto .62s step-end infinite; }
+.toma { position: absolute; inset: 0; } .toma video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .habla-foto { opacity: 0; }
+.habla .habla-foto { opacity: 1; }
 .ovacion { animation: temblor .16s linear infinite alternate; }
 .tv-vivo { position: absolute; left: 8px; top: 8px; z-index: 2; padding: 3px 8px; border-radius: 4px; background: #B3161C; color: #fff; font-size: 12px; font-weight: 600; }
 .confeti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .confeti i { position: absolute; top: -10px; width: 4px; height: 8px; animation: confeti 5s linear infinite; }
@@ -651,10 +651,22 @@ body.privado .vd > b, body.privado .vd-liq b, body.privado .vd-liq span, body.pr
 .pt-op { padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: rgba(38,42,72,.55); font-size: 14px; } .pt-op p { margin: 4px 0 0; }
 .pt-act { margin-bottom: 16px; }
 .pt-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 13.5px; font-weight: 600; } .pt-3 small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; line-height: 1.25; }
-@keyframes toma { to { transform: scale(1.09); } }
-@keyframes habla-foto { 0% { opacity: 1; } 22% { opacity: 0; } 38% { opacity: 1; } 55% { opacity: 0; } 70% { opacity: 1; } 88% { opacity: 0; } }
 @keyframes temblor { from { transform: translate(-1px, 1px); } to { transform: translate(1px, -1px); } }
 @keyframes confeti { to { transform: translateY(260px) rotate(500deg); } }
 @keyframes nieve { 0%, 45% { opacity: .9; } 100% { opacity: 0; } }
 @keyframes cinta { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .toma, .habla .habla-foto, .ovacion, .cinta > div, .enciende .nieve { animation: none; } .confeti { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ovacion, .cinta > div, .enciende .nieve { animation: none; } .confeti { display: none; } }
+.parte { position: relative; } .pa-aviso { position: absolute; left: 57px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--oro); border: 2px solid #3A0C14; }
+.pt-inter { display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0 4px; padding: 0 14px 0 0; border: 0; border-radius: 14px; overflow: hidden; background: #07070D; color: var(--texto); font: inherit; text-align: left; }
+.pt-inter img { width: 64px; height: 64px; object-fit: cover; object-position: 50% 62%; } .pt-inter span { flex: 1; min-width: 0; } .pt-inter b { display: block; font-size: 14.5px; } .pt-inter small { color: var(--muted); font-size: 12.5px; } .pt-inter i { font-style: normal; color: var(--oro); font-size: 20px; }
+#d-inter { background: #07070D; }
+.in-escena { position: relative; aspect-ratio: 5 / 3; margin: 0 -16px; overflow: hidden; background: #000; } .in-escena img, .in-escena video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
+.in-escena.sala { aspect-ratio: 5 / 4; } .in-escena.sala::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 62%, #07070D); }
+.in-escena.sala img { animation: flexo 7s linear infinite; }
+#in-cuerpo h2 { margin: 4px 0 14px; font-size: 20px; line-height: 1.25; } .in-pre { margin: 10px 0 0; }
+.in-ver { margin: 14px 0 8px; font-weight: 800; font-size: 15.5px; }
+.in-ops { display: grid; gap: 8px; } .in-ops button { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 50px; padding: 12px 14px; border: 1px solid #34364F; border-radius: 12px; background: #14152A; color: var(--texto); font: inherit; font-weight: 600; text-align: left; }
+.in-ops button:active { background: #262A48; } .in-ops button:disabled { opacity: 1; color: var(--muted); } .in-ops .bien { border-color: var(--verde); color: var(--texto) !important; background: rgba(76,195,138,.16); } .in-ops .mal { border-color: var(--rojo); background: rgba(242,118,107,.14); } .in-ops small { font-weight: 500; font-size: 12px; white-space: nowrap; }
+.in-exp { margin: 14px 0 10px; }
+@keyframes flexo { 0%, 61%, 64%, 100% { filter: none; } 62.5% { filter: brightness(.55); } }
+@media (prefers-reduced-motion: reduce) { .in-escena.sala img { animation: none; } }

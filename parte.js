@@ -26,8 +26,13 @@ function termometro(hasta = hoy()) {
 }
 
 // El presentador: el Gran Mariscal Saturnino, dictador inventado (render 3D propio). Su humor sale del indicador.
-const humorDe = (n) => (n < 40 ? "furia" : n < 60 ? "serio" : "gloria");
+// También se enfada si el indicador ha caído 8 puntos o más en una semana, esté donde esté.
+const humorDe = (n, d = 0) => (n < 40 || d <= -8 ? "furia" : n < 60 ? "serio" : "gloria");
+const cambioSemana = (T) => { const S = termometro(sumarDias(hoy(), -7)); return S ? T.n - S.n : 0; };
 const fotoMariscal = (h, x = "") => `img/mariscal-${h}${x}.webp`;
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const videoMariscal = (h, x, clase = "") => `<video class="${clase}" src="img/mariscal-${h}-${x}.mp4" poster="${fotoMariscal(h)}" muted playsinline loop ${QUIETO ? "" : "autoplay"} preload="auto" disablepictureinpicture aria-hidden="true"></video>`;
+const darVida = (el) => { if (!QUIETO) $$("video", el).forEach((v) => { v.muted = true; const p = v.play(); if (p) p.catch(() => {}); }); };
 const CONFETI = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${["#F0C860", "#D8403A", "#fff"][i % 3]};animation-delay:${-((i * 53) % 40) / 10}s"></i>`).join("");
 const CONSIGNAS = { gloria: ["El gráfico sube porque el Mariscal lo mira", "Aplaudir es obligatorio, sonreír también", "Holdear es patria", "Tu cartera es del pueblo y el mérito es del Mariscal"], serio: ["Ni sube ni baja: obedece", "La paciencia es obligatoria desde las 09:00", "El Mariscal ya lo sabía", "Prohibido mirar el gráfico sin uniforme"], furia: ["El mercado no cae: avanza hacia abajo", "Se busca al responsable del color rojo", "Vender con pánico requiere el formulario 27-B", "El Mariscal no se equivoca: se equivoca el gráfico"] };
 let aplausos = 0; try { aplausos = Number(localStorage.getItem("dinero:aplausos")) || 0; } catch (e) {}
@@ -58,16 +63,16 @@ const barraTermo = (n) => `<span class="termo" aria-hidden="true"><i style="left
 
 function pintarParte() {
   const el = $("#parte"), T = termometro(); el.classList.toggle("hidden", !T); if (!T) return;
-  const [, nombre, color] = tono(T.n), S = termometro(sumarDias(hoy(), -7)), d = S ? T.n - S.n : 0, hay = PARTE && diasParte() < 5;
-  const h = humorDe(T.n), tit = hay ? PARTE.titular : "El Mariscal no ha emitido hoy";
-  el.innerHTML = `<img class="pa-foto" src="${fotoMariscal(h, "-cara")}" alt="" width="58" height="58"><span class="pa-txt"><span class="pa-num"><b style="color:${color}">${T.n}</b><span class="pa-tono">${nombre}</span><span class="pa-d">${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)} en 7 días` : "igual que hace 7 días"}</span></span>
+  const [, nombre, color] = tono(T.n), d = cambioSemana(T), hay = PARTE && diasParte() < 5;
+  const h = humorDe(T.n, d), tit = hay ? PARTE.titular : "El Mariscal no ha emitido hoy";
+  el.innerHTML = `<img class="pa-foto" src="${fotoMariscal(h, "-cara")}" alt="" width="58" height="58">${interPendiente() ? `<i class="pa-aviso"></i>` : ""}<span class="pa-txt"><span class="pa-num"><b style="color:${color}">${T.n}</b><span class="pa-tono">${nombre}</span><span class="pa-d">${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)} en 7 días` : "igual que hace 7 días"}</span></span>
     ${barraTermo(T.n)}<span class="pa-tit"><b>${tx(tit)}</b><i aria-hidden="true">›</i></span></span>`;
   el.setAttribute("aria-label", `Mercado: ${T.n} de 100, ${nombre}. ${tit}. Ver la transmisión`);
   if ($("#d-parte").open) pintarEmision(T);
 }
 function pintarEmision(T = termometro()) {
-  const hay = PARTE && diasParte() < 5, [, nombre, color] = tono(T.n), h = humorDe(T.n);
-  $("#pt-pantalla").innerHTML = `<div class="toma"><img src="${fotoMariscal(h)}" alt="El Gran Mariscal Saturnino ante los micrófonos"><img class="habla-foto" src="${fotoMariscal(h, "-habla")}" alt=""></div>${h === "gloria" ? `<div class="confeti" aria-hidden="true">${CONFETI}</div>` : ""}<div class="nieve" aria-hidden="true"></div><span class="tv-vivo">En directo</span>`;
+  const hay = PARTE && diasParte() < 5, [, nombre, color] = tono(T.n), h = humorDe(T.n, cambioSemana(T));
+  $("#pt-pantalla").innerHTML = `<div class="toma" role="img" aria-label="El Gran Mariscal Saturnino ante los micrófonos">${videoMariscal(h, "quieto")}${videoMariscal(h, "habla", "habla-foto")}</div>${h === "gloria" ? `<div class="confeti" aria-hidden="true">${CONFETI}</div>` : ""}<div class="nieve" aria-hidden="true"></div><span class="tv-vivo">En directo</span>`; darVida($("#pt-pantalla")); pintarCitacion();
   const cs = [...(hay && PARTE.consigna ? [PARTE.consigna] : []), ...CONSIGNAS[h]].map((c) => `<span>${tx(c)}</span>`).join("");
   $("#pt-cinta").innerHTML = `<div>${cs}${cs}</div>`; $("#pt-titular").textContent = hay ? PARTE.titular : "Sin señal. Permanezcan en pie"; pintarLealtad();
   $("#pt-voz").classList.toggle("hidden", !hay || !("speechSynthesis" in window));
@@ -87,10 +92,51 @@ function hablarParte() {
   frases.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; if (voz) u.voice = voz; u.rate = 0.92; u.pitch = 0.6; if (i === frases.length - 1) u.onend = callarParte; speechSynthesis.speak(u); });
   $("#d-parte").classList.add("habla"); $("#pt-voz").textContent = "Que se calle";
 }
+
+// ---- interrogatorio: una pregunta de finanzas al día (data/interrogatorio.json). Se guarda con tus datos, así que va a la nube.
+let INTER = null;
+const numDia = (f = hoy()) => Math.round(Date.parse(f + "T12:00:00Z") / 864e5);
+const registro = () => datos.interrogatorio || { total: 0, aciertos: 0, racha: 0, dia: "" };
+const interPendiente = () => !!INTER && registro().dia !== hoy();
+function preguntaDeHoy() {
+  const n = numDia(), N = INTER.length, p = INTER[(n * 17) % N], ord = p.o.map((t, i) => ({ t, i, k: Math.sin(n * 12.9898 + i * 78.233) * 43758.5453 % 1 })).sort((a, b) => a.k - b.k);
+  return { ...p, ord };
+}
+const VEREDICTO = {
+  si: ["¡CORRECTO! El régimen te autoriza a cenar.", "¡CORRECTO! Se retira la lámpara. De momento.", "¡CORRECTO! Tu expediente ha perdido una página.", "¡CORRECTO! El Mariscal ya lo sabía, pero le alegra."],
+  no: ["¡MENTIRA! El atril no tenía la culpa.", "¡INCORRECTO! Se ha avisado a tu cuñado.", "¡FALSO! Repetirás curso con el becario.", "¡ERROR! Rellena el formulario 27-B y reflexiona."],
+};
+function pintarCitacion() {
+  const b = $("#pt-inter"); b.classList.toggle("hidden", !INTER); if (!INTER) return; const R = registro(), p = interPendiente();
+  b.innerHTML = `<img src="img/interrogatorio.webp" alt="" width="64" height="64"><span><b>${p ? "Tienes una pregunta pendiente" : "Interrogatorio superado por hoy"}</b><small>${p ? "El Mariscal te espera en la sala 4" : `${R.aciertos} de ${R.total} acertadas. Mañana, otra`}</small></span><i aria-hidden="true">›</i>`;
+}
+function abrirInterrogatorio() { callarParte(); pintarInterrogatorio(); const d = $("#d-inter"); d.showModal(); d.scrollTop = 0; }
+function pintarInterrogatorio(recien = false) {
+  const P = preguntaDeHoy(), R = registro(), hecho = R.dia === hoy(), bien = hecho && R.sel === 0;
+  $("#in-escena").innerHTML = hecho && recien ? videoMariscal(bien ? "gloria" : "furia", "habla") : `<img src="img/interrogatorio.webp" alt="El Mariscal te mira bajo la luz de un flexo">`; darVida($("#in-escena"));
+  $("#in-escena").classList.toggle("sala", !(hecho && recien));
+  const vs = VEREDICTO[bien ? "si" : "no"];
+  $("#in-cuerpo").innerHTML = `${hecho ? `<p class="in-ver ${bien ? "pos" : "neg"}" role="status">${vs[numDia() % vs.length]}</p>` : `<p class="muted small in-pre">Pregunta del día. Responde sin mirar a los lados.</p>`}
+    <h2>${tx(P.q)}</h2>
+    <div class="in-ops">${P.ord.map((o) => `<button type="button" data-inter="${o.i}" ${hecho ? "disabled" : ""} class="${hecho ? (o.i === 0 ? "bien" : o.i === R.sel ? "mal" : "") : ""}">${tx(o.t)}${hecho && o.i === 0 ? "<small>Correcta</small>" : hecho && o.i === R.sel ? "<small>Tu respuesta</small>" : ""}</button>`).join("")}</div>
+    ${hecho ? `<p class="in-exp">${tx(P.e)}</p><p class="muted small">${R.aciertos} de ${R.total} acertadas · ${R.racha === 1 ? "1 día seguido" : `${R.racha} días seguidos`} compareciendo</p>` : ""}`;
+}
+function golpeAtril() {
+  const a = audio(); if (!a) return;
+  for (const t of [0.67, 1.25]) { const t0 = a.currentTime + t, o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(45, t0 + 0.16); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.7, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.3); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + 0.32); }
+}
+function responder(sel) {
+  const R = registro(), h = hoy(); if (R.dia === h) return;
+  datos.interrogatorio = { total: R.total + 1, aciertos: R.aciertos + (sel === 0 ? 1 : 0), racha: R.dia === sumarDias(h, -1) ? R.racha + 1 : 1, dia: h, sel };
+  guardar(false); pintarParte(); pintarInterrogatorio(true); $("#d-inter").scrollTop = 0; if (sel === 0) fanfarria(); else golpeAtril();
+}
 // "$" se define en app.js, que carga después: por eso se escucha en el documento
 document.addEventListener("click", (e) => {
   if (e.target.closest("#parte")) { pintarEmision(); const d = $("#d-parte"); d.showModal(); d.scrollTop = 0; d.classList.remove("enciende"); void d.offsetWidth; d.classList.add("enciende"); fanfarria(); }
   else if (e.target.closest("#pt-aplauso")) aplaudir();
   else if (e.target.closest("#pt-voz")) hablarParte();
+  else if (e.target.closest("#pt-inter")) abrirInterrogatorio();
+  else if (e.target.closest("[data-inter]")) responder(Number(e.target.closest("[data-inter]").dataset.inter));
 });
-document.getElementById("d-parte").addEventListener("close", () => callarParte());
+document.getElementById("d-parte").addEventListener("close", () => { callarParte(); $("#pt-pantalla").innerHTML = ""; });
+document.getElementById("d-inter").addEventListener("close", () => { $("#in-escena").innerHTML = ""; pintarCitacion(); darVida($("#pt-pantalla")); });
