@@ -1,11 +1,11 @@
 {
-  "generado": "2026-12-31T16:30:00Z",
+  "generado": "2026-12-31T16:45:00Z",
   "fecha": "2026-12-31",
-  "titular": "¡El año cierra en verde y Wall Street pide la hora!",
+  "titular": "¡Victoria total! El año se rinde en verde",
   "mensaje": [
-    "¡Ciudadanos del cosmos! Os habla el Gran Mariscal Saturnino. El S&P 500 cedió ayer un 0,8 % y sus once sectores retrocedieron a la vez, en formación impecable. Nadie desfila hacia atrás con tanta disciplina.",
-    "La culpable es la Fed: sus actas apuntan a más subidas de tipos en 2027. El bono de EE. UU. a diez años ya paga más del 5 %, y con ese rival la bolsa suda dentro del uniforme. El petróleo sube y tampoco ayuda.",
-    "¡Pero que nadie llore sobre las medallas! El S&P 500 gana cerca de un 7 % en 2026, su año más flojo desde 2022. Y bitcoin ha vuelto a pasar de 51.000 dólares, aunque vale un 42 % menos que hace un año. De ese desfile no se harán sellos."
+    "¡Ciudadanos! ¡En pie! El S&P 500 cayó ayer un 0,8 % y sus once sectores retrocedieron a la vez. ¡Ni un desertor! No fue una derrota: fue un desfile hacia atrás, ensayado durante meses por orden mía.",
+    "El Ministerio de Culpables ya tiene nombre: la Fed. Sus actas apuntan a más subidas de tipos en 2027, y el bono de EE. UU. a diez años paga más del 5 %. El petróleo también sube, y lo hace sin haber pedido autorización.",
+    "¡Pero la victoria es nuestra! El S&P 500 gana cerca de un 7 % en 2026. Es su año más flojo desde 2022, dato que será leído en voz baja. Bitcoin pasa de 51.000 dólares y aún vale un 42 % menos que hace un año: ha sido enviado a reflexionar."
   ],
   "oportunidades": [
     {
@@ -26,10 +26,27 @@
   ],
   "vigilar": "Mañana la bolsa de Nueva York cierra por Año Nuevo. A la vuelta, ojo a los tipos de la Fed y al precio del petróleo.",
   "fuentes": [
-    { "titulo": "Yahoo Finance: el mercado, 31 dic 2026", "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-news-dec-31-072000614.html" },
-    { "titulo": "Stocks Today: Wall Street cierra 2026", "url": "https://stockstoday.com/wall-street-ends-2026-without-its-rally-as-rate-fears-bite/" },
-    { "titulo": "StockTitan: sesión del 31 dic 2026", "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026" },
-    { "titulo": "Fortune: precio del bitcoin", "url": "https://fortune.com/article/price-of-bitcoin-12-31-2026/" },
-    { "titulo": "CryptoTicker: cripto, 31 dic 2026", "url": "https://cryptoticker.io/en/crypto-market-december-31-2026/" }
-  ]
+    {
+      "titulo": "Yahoo Finance: el mercado, 31 dic 2026",
+      "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-news-dec-31-072000614.html"
+    },
+    {
+      "titulo": "Stocks Today: Wall Street cierra 2026",
+      "url": "https://stockstoday.com/wall-street-ends-2026-without-its-rally-as-rate-fears-bite/"
+    },
+    {
+      "titulo": "StockTitan: sesión del 31 dic 2026",
+      "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026"
+    },
+    {
+      "titulo": "Fortune: precio del bitcoin",
+      "url": "https://fortune.com/article/price-of-bitcoin-12-31-2026/"
+    },
+    {
+      "titulo": "CryptoTicker: cripto, 31 dic 2026",
+      "url": "https://cryptoticker.io/en/crypto-market-december-31-2026/"
+    }
+  ],
+  "consigna": "2026 ha terminado con permiso del Mariscal",
+  "decreto": "Queda prohibido decir «rally de fin de año» hasta que aparezca uno. Las uvas se tomarán en formación."
 }
