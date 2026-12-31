@@ -8,6 +8,7 @@ El repositorio, la dirección web, el secreto `PANOJA_CLAVE` y las tablas de Sup
 
 - `parte.js` — indicador de 0 a 100, calculado en el móvil con `data/precios/`.
 - `img/mariscal-*.webp` — renders 3D propios (Blender, con la malla base CC0 de MakeHuman). Personaje inventado.
+- `scripts/mariscal/` — código del modelo. `MH=<makehuman/makehuman/data>/ python escena.py mood=serio|gloria|furia [cuarto=1 | anim=quieto|habla|golpe n=30] w=720 h=432 s=16 out=...` con `bpy` 4.4 y `numpy<2`.
 - `data/parte.json` — transmisión diaria del Gran Mariscal Saturnino. La escribe la tarea programada de Claude «Dinero: por qué se ha movido».
 
 ## Precios
