@@ -1,6 +1,6 @@
 {
-  "generado": "2026-12-30T09:15:04Z",
-  "general": "Final de año con poco volumen y tono defensivo: las bolsas siguen reflejando la sesión del 23 (rebote tecnológico) y el bitcoin vuelve a caer tras el ataque de EE. UU. a Cuba, con un dólar fuerte y la Fed a la vista.",
+  "generado": "2026-12-31T09:14:42Z",
+  "general": "Cierre de año con poco volumen: los fondos siguen reflejando la sesión del 23 (rebote tecnológico) y el bitcoin recupera algo de terreno antes de unas actas de la Fed que apuntan a más subidas de tipos.",
   "activos": {
     "msci-world": {
       "fecha": "2026-12-23",
@@ -15,10 +15,10 @@
       "por_que": "Día casi plano con fuerzas opuestas. Taiwán se desplomó un 3,6 % (TSMC −3,7 %) por la ley de EE. UU. que limita la venta de chips de IA a China y el desplome previo de los chips en Wall Street, pero Corea subió un 1 % y compensó buena parte."
     },
     "btc": {
-      "fecha": "2026-12-29",
-      "previo": "2026-12-28",
-      "cambio_pct": -2.01,
-      "por_que": "Bajada del 2 % que prolonga la presión del lunes: el ataque de EE. UU. a Cuba enfrió el apetito por riesgo, el dólar sigue cerca de máximos y el movimiento de bitcoins de Mt. Gox inquieta. Sin una noticia nueva clara el martes, con el mercado a la espera de las actas de la Fed."
+      "fecha": "2026-12-30",
+      "previo": "2026-12-29",
+      "cambio_pct": 1.26,
+      "por_que": "Rebote moderado tras dos días de caídas: compras antes de las actas de la Fed y entradas continuadas en los ETF de bitcoin al contado. Las actas, que anticipan más subidas de tipos, apenas lo movieron; el dólar fuerte y la poca liquidez de fin de año limitan el avance."
     }
   },
   "fuentes": [
@@ -31,16 +31,16 @@
       "url": "https://abcnews.com/Business/wireStory/major-us-stock-indexes-fared-wednesday-12232026-139154854"
     },
     {
-      "titulo": "Cointelegraph: el bitcoin aguanta los 48.000 $ tras el ataque a Cuba (28/12/2026)",
-      "url": "https://cointelegraph.com/markets/bitcoin-holds-48k-us-strikes-cuba-weigh-stocks"
+      "titulo": "Cointelegraph: el bitcoin se acerca a 50.000 $ antes de las actas de la Fed (30/12/2026)",
+      "url": "https://cointelegraph.com/markets/bitcoin-price-tests-49k-as-markets-brace-for-fed-minutes"
     },
     {
-      "titulo": "GNcrypto: el bitcoin pierde los 48.000 $ antes de las actas de la Fed",
-      "url": "https://www.gncrypto.news/news/bitcoin-falls-below-48000-as-fed-minutes-jobs-data-loom/"
+      "titulo": "CoinMarketCap: las actas de la Fed apuntan a más subidas; el bitcoin, casi sin cambios",
+      "url": "https://coinmarketcap.com/academy/article/fed-minutes-more-rate-hikes-bitcoin-december-2026"
     },
     {
-      "titulo": "BBN Times: el bitcoin cae con el ataque a Cuba y los movimientos de Mt. Gox",
-      "url": "https://www.bbntimes.com/financial/bitcoin-price-today-btc-falls-to-48-000-as-us-strikes-cuba-and-mt-gox-moves-1-66-billion"
+      "titulo": "TradingNews: ETF de bitcoin con entradas, dólar y Mt. Gox (29/12/2026)",
+      "url": "https://www.tradingnews.com/news/bitcoin-price-forecast-btc-usd-holds-48311-51023-break-etfs-add-148m-55000-usd-targe"
     }
   ]
 }
