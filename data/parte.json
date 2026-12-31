@@ -1,0 +1,35 @@
+{
+  "generado": "2026-12-31T16:30:00Z",
+  "fecha": "2026-12-31",
+  "titular": "¡El año cierra en verde y Wall Street pide la hora!",
+  "mensaje": [
+    "¡Ciudadanos del cosmos! Os habla el Gran Mariscal Saturnino. El S&P 500 cedió ayer un 0,8 % y sus once sectores retrocedieron a la vez, en formación impecable. Nadie desfila hacia atrás con tanta disciplina.",
+    "La culpable es la Fed: sus actas apuntan a más subidas de tipos en 2027. El bono de EE. UU. a diez años ya paga más del 5 %, y con ese rival la bolsa suda dentro del uniforme. El petróleo sube y tampoco ayuda.",
+    "¡Pero que nadie llore sobre las medallas! El S&P 500 gana cerca de un 7 % en 2026, su año más flojo desde 2022. Y bitcoin ha vuelto a pasar de 51.000 dólares, aunque vale un 42 % menos que hace un año. De ese desfile no se harán sellos."
+  ],
+  "oportunidades": [
+    {
+      "titulo": "Emergentes, por debajo de su máximo",
+      "texto": "Con precios del 29 de diciembre, el fondo está cerca de un 12 % por debajo de su máximo del año y el MSCI World, en el suyo. Cada aportación compra más participaciones que en el pico.",
+      "pero": "Depende mucho de los chips de Taiwán y Corea, y EE. UU. está limitando su venta a China."
+    },
+    {
+      "titulo": "Los bonos vuelven a pagar",
+      "texto": "Con el bono de EE. UU. a diez años por encima del 5 %, la renta fija paga más que en ningún cierre de año desde 2001.",
+      "pero": "Si los tipos siguen subiendo, los bonos ya emitidos bajan de precio. Y al comprarlos en dólares, el cambio con el euro también cuenta."
+    },
+    {
+      "titulo": "Bitcoin, lejos de su máximo",
+      "texto": "Cotiza en euros un 43 % por debajo de su máximo del último año y lleva dos días subiendo.",
+      "pero": "La subida viene en parte de apuestas bajistas que se han cerrado a la fuerza, y eso puede durar poco. Estar barato no impide que baje más."
+    }
+  ],
+  "vigilar": "Mañana la bolsa de Nueva York cierra por Año Nuevo. A la vuelta, ojo a los tipos de la Fed y al precio del petróleo.",
+  "fuentes": [
+    { "titulo": "Yahoo Finance: el mercado, 31 dic 2026", "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-news-dec-31-072000614.html" },
+    { "titulo": "Stocks Today: Wall Street cierra 2026", "url": "https://stockstoday.com/wall-street-ends-2026-without-its-rally-as-rate-fears-bite/" },
+    { "titulo": "StockTitan: sesión del 31 dic 2026", "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026" },
+    { "titulo": "Fortune: precio del bitcoin", "url": "https://fortune.com/article/price-of-bitcoin-12-31-2026/" },
+    { "titulo": "CryptoTicker: cripto, 31 dic 2026", "url": "https://cryptoticker.io/en/crypto-market-december-31-2026/" }
+  ]
+}

@@ -614,3 +614,40 @@ body.privado .vd > b, body.privado .vd-liq b, body.privado .vd-liq span, body.pr
 
 .tag-camino { background: rgba(233,196,106,.16); color: var(--oro); }
 .salto { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
+
+/* ---- parte del mercado ---- */
+.parte { position: relative; z-index: 2; display: block; width: 100%; margin: 8px 0 0; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 20px; background: rgba(19,22,42,.82); color: var(--texto); font: inherit; text-align: left; }
+.parte:active { background: rgba(38,42,72,.9); }
+#parte:not(.hidden) ~ .cosmos { margin-top: 0; }
+#parte:not(.hidden) ~ .cosmos .hero { top: 8px; }
+.pa-num { display: flex; align-items: baseline; }
+.pa-num > b { font-size: 32px; line-height: 1; letter-spacing: -.03em; }
+.pa-num > small { color: var(--muted); font-size: 12.5px; margin: 0 10px 0 3px; }
+.pa-tono { font-weight: 700; }
+.pa-d { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+.termo { position: relative; display: block; height: 7px; margin: 9px 0 12px; border-radius: 6px; background: linear-gradient(90deg, #F2766B, #E9C46A 50%, #4CC38A); }
+.termo i { position: absolute; top: -4px; width: 7px; height: 15px; margin-left: -3.5px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px var(--card); }
+.pa-tv { display: flex; gap: 12px; align-items: flex-start; }
+.tv { position: relative; flex: 0 0 76px; height: 76px; border-radius: 14px; overflow: hidden; background: #7A1F24; box-shadow: inset 0 0 0 2px rgba(233,196,106,.55); }
+.tv svg, .pt-pantalla svg { display: block; width: 100%; height: 100%; }
+.sat-rayos { fill: rgba(233,196,106,.2); }
+.tv::after, .pt-pantalla::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); }
+.pa-txt { min-width: 0; font-size: 13.5px; line-height: 1.38; }
+.pa-txt > b { display: block; font-size: 15px; line-height: 1.25; margin: 1px 0 3px; }
+.pa-vivo { color: #FF9A8F; font-size: 12px; font-weight: 600; }
+.pa-ex { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: #C9CDE6; }
+.pa-txt em { display: block; margin-top: 4px; font-style: normal; font-weight: 600; color: var(--oro); }
+.pt-pantalla { position: relative; height: 210px; border-radius: 16px; overflow: hidden; background: #7A1F24; }
+.tv-rot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 9px 14px; background: rgba(14,10,24,.86); border-top: 2px solid var(--oro); line-height: 1.25; }
+.pt-pantalla svg { height: 164px; }
+.pt-pantalla .sat-cara { transform-origin: 60px 60px; animation: sat-meneo 3.2s ease-in-out infinite; }
+.habla .sat-boca { transform-box: fill-box; transform-origin: center; animation: sat-habla .22s ease-in-out infinite alternate; }
+@keyframes sat-meneo { 50% { transform: rotate(3deg) translateY(-1px); } }
+@keyframes sat-habla { from { transform: scaleY(.4); } to { transform: scaleY(1.9); } }
+#pt-voz { margin: 10px 0 4px; }
+.pt-fecha { margin: 8px 0; } .pt-msg p { margin: 0 0 10px; }
+#d-parte h3 { margin-top: 18px; } #d-parte .hoja-cab h3 { margin: 0; }
+.pt-op { padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; background: rgba(38,42,72,.55); font-size: 14px; } .pt-op p { margin: 4px 0 0; }
+.pt-act { margin-bottom: 16px; }
+.pt-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 13.5px; font-weight: 600; } .pt-3 small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; line-height: 1.25; }
+@media (prefers-reduced-motion: reduce) { .pt-pantalla .sat-cara, .habla .sat-boca { animation: none; } }

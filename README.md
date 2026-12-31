@@ -4,6 +4,11 @@ Lo que tengo: fondos indexados, bitcoin, ahorro y cartas. Sin gastos del día a 
 
 El repositorio, la dirección web, el secreto `PANOJA_CLAVE` y las tablas de Supabase conservan el nombre antiguo (Panoja) para no romper la app instalada, el widget ni los datos.
 
+## Parte del mercado
+
+- `parte.js` — indicador de 0 a 100, calculado en el móvil con `data/precios/`.
+- `data/parte.json` — transmisión diaria del Gran Mariscal Saturnino. La escribe la tarea programada de Claude «Dinero: por qué se ha movido».
+
 ## Precios
 
 - `config/activos.json` — qué activos se siguen y de dónde se sacan los precios.

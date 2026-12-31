@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" href="icons/icon-192.png?v=2">
-<link rel="stylesheet" href="styles.css?v=55">
+<link rel="stylesheet" href="styles.css?v=56">
 </head>
 <body data-vista="resumen">
 <header class="top">
@@ -23,6 +23,7 @@
 <main>
   <!-- RESUMEN -->
   <section id="v-resumen" class="vista activa">
+    <button type="button" class="parte hidden" id="parte" aria-haspopup="dialog"></button>
     <div id="vacio" class="card hidden">
       <h2>Empieza aquí</h2>
       <p class="muted">Apunta lo que tienes ahora en cada activo (participaciones y dinero invertido). Lo ves en MyInvestor, Kraken, etc. Después, configura tu aportación mensual en <b>Ajustes</b> y se irá sumando sola.</p>
@@ -559,6 +560,13 @@
   <div class="card" id="at-datos"></div>
 </dialog>
 
+<dialog id="d-parte" class="hoja" aria-label="Transmisión del mercado">
+  <div class="hoja-cab"><h3>Televisión Central del Cosmos</h3><button type="button" class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+  <div class="pt-pantalla" id="pt-pantalla"></div>
+  <button type="button" class="btn btn-sec" id="pt-voz">Escuchar al Mariscal</button>
+  <div id="pt-cuerpo"></div>
+</dialog>
+
 <dialog id="d-rayos" class="hoja">
   <div class="hoja-cab"><h3>Rayos X</h3><button type="button" class="x" data-cerrar aria-label="Cerrar">✕</button></div>
   <div class="rangos" id="rx-fondos"></div>
@@ -604,16 +612,17 @@
   </form>
 </dialog>
 
-<script src="iconos.js?v=55"></script>
-<script src="nucleo.js?v=55"></script>
-<script src="cosmos.js?v=55"></script>
-<script src="isla.js?v=55"></script>
-<script src="puerto.js?v=55"></script>
-<script src="vivo.js?v=55"></script>
-<script src="entender.js?v=55"></script>
-<script src="pestanas.js?v=55"></script>
-<script src="universo.js?v=55"></script>
-<script src="realidad.js?v=55"></script>
-<script src="app.js?v=55"></script>
+<script src="iconos.js?v=56"></script>
+<script src="nucleo.js?v=56"></script>
+<script src="cosmos.js?v=56"></script>
+<script src="isla.js?v=56"></script>
+<script src="puerto.js?v=56"></script>
+<script src="vivo.js?v=56"></script>
+<script src="entender.js?v=56"></script>
+<script src="pestanas.js?v=56"></script>
+<script src="universo.js?v=56"></script>
+<script src="realidad.js?v=56"></script>
+<script src="parte.js?v=56"></script>
+<script src="app.js?v=56"></script>
 </body>
 </html>

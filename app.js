@@ -333,6 +333,7 @@ function pintarPorque(c) {
 function pintar() {
   const c = cartera();
   hacerFoto(c);
+  pintarParte();
   pintarResumen(c);
   { const s = serie(c.ops); pintarPatrimonio(c, s); pintarAno(c, s); pintarTuyo(c, s); }
   pintarConservar();
@@ -2021,6 +2022,7 @@ async function iniciar() {
   try { NUBE = await getJSON("config/nube.json"); } catch (e) { NUBE = null; }
   try { INE = await getJSON("data/ine.json"); } catch (e) { INE = null; }
   try { EXPLICA = await getJSON("data/explicacion.json"); } catch (e) { EXPLICA = null; }
+  try { PARTE = await getJSON("data/parte.json"); } catch (e) { PARTE = null; }
   await cargar9b();
   pintar();
   if (NUBE && datos.nube) await bajar(); else if (!datos.nube) quitarRevolut();
