@@ -1,6 +1,6 @@
 // Service worker: la app funciona sin conexión con los últimos precios descargados.
-const CACHE = "panoja-v57";
-const APP = ["./", "index.html", "styles.css", "iconos.js", "nucleo.js", "cosmos.js", "isla.js", "puerto.js", "vivo.js", "entender.js", "pestanas.js", "universo.js", "realidad.js", "parte.js", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
+const CACHE = "panoja-v58";
+const APP = ["./", "index.html", "styles.css", "iconos.js", "nucleo.js", "cosmos.js", "isla.js", "puerto.js", "vivo.js", "entender.js", "pestanas.js", "universo.js", "realidad.js", "parte.js", "app.js", "manifest.webmanifest", "img/mariscal-gloria.webp", "img/mariscal-gloria-habla.webp", "img/mariscal-gloria-cara.webp", "img/mariscal-serio.webp", "img/mariscal-serio-habla.webp", "img/mariscal-serio-cara.webp", "img/mariscal-furia.webp", "img/mariscal-furia-habla.webp", "img/mariscal-furia-cara.webp", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));

@@ -7,6 +7,7 @@ El repositorio, la dirección web, el secreto `PANOJA_CLAVE` y las tablas de Sup
 ## Parte del mercado
 
 - `parte.js` — indicador de 0 a 100, calculado en el móvil con `data/precios/`.
+- `img/mariscal-*.webp` — renders 3D propios (Blender, con la malla base CC0 de MakeHuman). Personaje inventado.
 - `data/parte.json` — transmisión diaria del Gran Mariscal Saturnino. La escribe la tarea programada de Claude «Dinero: por qué se ha movido».
 
 ## Precios
