@@ -1,52 +1,47 @@
 {
-  "generado": "2026-12-31T16:45:00Z",
-  "fecha": "2026-12-31",
-  "titular": "¡Victoria total! El año se rinde en verde",
+  "generado": "2027-01-01T09:30:00Z",
+  "fecha": "2027-01-01",
+  "titular": "¡2027 arranca por decreto del Mariscal!",
+  "consigna": "Cuatro caídas seguidas, cuatro ensayos del desfile",
+  "decreto": "Queda aplazado el lunes 4 de enero hasta que la gráfica entregue su propósito de Año Nuevo, firmado y por triplicado.",
   "mensaje": [
-    "¡Ciudadanos! ¡En pie! El S&P 500 cayó ayer un 0,8 % y sus once sectores retrocedieron a la vez. ¡Ni un desertor! No fue una derrota: fue un desfile hacia atrás, ensayado durante meses por orden mía.",
-    "El Ministerio de Culpables ya tiene nombre: la Fed. Sus actas apuntan a más subidas de tipos en 2027, y el bono de EE. UU. a diez años paga más del 5 %. El petróleo también sube, y lo hace sin haber pedido autorización.",
-    "¡Pero la victoria es nuestra! El S&P 500 gana cerca de un 7 % en 2026. Es su año más flojo desde 2022, dato que será leído en voz baja. Bitcoin pasa de 51.000 dólares y aún vale un 42 % menos que hace un año: ha sido enviado a reflexionar."
+    "¡Ciudadanos! El S&P 500 despidió 2026 el día 31 con una caída del 0,9 %, la cuarta seguida, y el Nasdaq perdió un 1 %. ¡Pero el año acaba en positivo! El S&P gana un 6,1 % en 2026, su año más flojo desde 2022, y el Nasdaq un 5,3 %.",
+    "El Ministerio de Culpables ha abierto expediente al calendario por encadenar cuatro días en rojo. El bono de EE. UU. a diez años cerró el año en torno al 5,2 % y el dólar se revalorizó un 9 % en 2026. ¡Aplausos obligatorios!",
+    "El petróleo subió cerca de un 6 % el día 31 por informaciones sobre posibles nuevos ataques de EE. UU. a Irán. Bitcoin rondaba los 49.000 dólares al cierre y pierde más de un 40 % en el año. Hoy, 1 de enero, las bolsas están cerradas."
   ],
   "oportunidades": [
     {
-      "titulo": "Emergentes, por debajo de su máximo",
-      "texto": "Con precios del 29 de diciembre, el fondo está cerca de un 12 % por debajo de su máximo del año y el MSCI World, en el suyo. Cada aportación compra más participaciones que en el pico.",
-      "pero": "Depende mucho de los chips de Taiwán y Corea, y EE. UU. está limitando su venta a China."
+      "titulo": "El bono a 10 años sube al 5,2 %",
+      "texto": "El bono de EE. UU. a diez años pasó del 5,06 % del día 29 a cerca del 5,2 % al cierre del 31, así que la renta fija nueva paga algo más que hace una semana.",
+      "pero": "Con la Fed apuntando a subidas en 2027, los tipos pueden seguir subiendo y abaratar los bonos ya emitidos; en dólares, además, cuenta el cambio con el euro."
     },
     {
-      "titulo": "Los bonos vuelven a pagar",
-      "texto": "Con el bono de EE. UU. a diez años por encima del 5 %, la renta fija paga más que en ningún cierre de año desde 2001.",
-      "pero": "Si los tipos siguen subiendo, los bonos ya emitidos bajan de precio. Y al comprarlos en dólares, el cambio con el euro también cuenta."
-    },
-    {
-      "titulo": "Bitcoin, lejos de su máximo",
-      "texto": "Cotiza en euros un 43 % por debajo de su máximo del último año y lleva dos días subiendo.",
-      "pero": "La subida viene en parte de apuestas bajistas que se han cerrado a la fuerza, y eso puede durar poco. Estar barato no impide que baje más."
+      "titulo": "El euro, cerca de mínimos frente al dólar",
+      "texto": "El euro ronda 1,07 dólares, cerca de su mínimo en 21 meses, tras perder en torno a un 9 % en 2026. Lo que cotiza en euros sale más barato para quien piensa en dólares.",
+      "pero": "Si el euro se recupera, las inversiones en dólares valdrían menos en euros; el cambio puede moverse mucho con las decisiones del BCE y la Fed."
     }
   ],
-  "vigilar": "Mañana la bolsa de Nueva York cierra por Año Nuevo. A la vuelta, ojo a los tipos de la Fed y al precio del petróleo.",
+  "vigilar": "Wall Street reabre el lunes 4 de enero. Ojo a la tensión con Irán y el petróleo, al arancel del 15 % al cobre refinado que entra hoy en vigor y a la reunión de la Fed de finales de enero.",
   "fuentes": [
     {
-      "titulo": "Yahoo Finance: el mercado, 31 dic 2026",
-      "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-news-dec-31-072000614.html"
+      "titulo": "Yahoo Finance: cierre de 2026, 31 dic 2026",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-dow-sp-500-nasdaq-notch-single-digit-gains-in-2026-despite-late-year-slump-210149147.html"
     },
     {
-      "titulo": "Stocks Today: Wall Street cierra 2026",
-      "url": "https://stockstoday.com/wall-street-ends-2026-without-its-rally-as-rate-fears-bite/"
+      "titulo": "AP/Yahoo: índices de EE. UU. el 31/12/2026",
+      "url": "https://finance.yahoo.com/markets/world-indices/articles/major-us-stock-indexes-fared-220624000.html"
     },
     {
-      "titulo": "StockTitan: sesión del 31 dic 2026",
-      "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-31-2026"
+      "titulo": "OilPrice: Ormuz y el Brent, 29 dic 2026",
+      "url": "https://oilprice.com/Energy/Crude-Oil/Hormuz-Tensions-Keep-Brent-Above-90-Into-Year-End.html"
     },
     {
-      "titulo": "Fortune: precio del bitcoin",
-      "url": "https://fortune.com/article/price-of-bitcoin-12-31-2026/"
+      "titulo": "FXStreet: el euro frente al dólar, 21 dic 2026",
+      "url": "https://www.fxstreet.com/news//euro-recovers-half-of-fridays-loss-as-the-dollar-falls-202612212201"
     },
     {
-      "titulo": "CryptoTicker: cripto, 31 dic 2026",
-      "url": "https://cryptoticker.io/en/crypto-market-december-31-2026/"
+      "titulo": "BTC-Echo: ETF de bitcoin a fin de año, 30 dic 2026",
+      "url": "https://www.btc-echo.de/news/bitcoin-etfs-ziehen-zum-jahresende-nochmal-an-guter-start-fuer-2027-243168/"
     }
-  ],
-  "consigna": "2026 ha terminado con permiso del Mariscal",
-  "decreto": "Queda prohibido decir «rally de fin de año» hasta que aparezca uno. Las uvas se tomarán en formación."
+  ]
 }
