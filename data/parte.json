@@ -1,47 +1,47 @@
 {
-  "generado": "2027-01-01T09:30:00Z",
-  "fecha": "2027-01-01",
-  "titular": "¡2027 arranca por decreto del Mariscal!",
-  "consigna": "Cuatro caídas seguidas, cuatro ensayos del desfile",
-  "decreto": "Queda aplazado el lunes 4 de enero hasta que la gráfica entregue su propósito de Año Nuevo, firmado y por triplicado.",
+  "generado": "2027-01-02T09:35:00Z",
+  "fecha": "2027-01-02",
+  "titular": "¡Sábado de reposo decretado por el Mariscal!",
+  "consigna": "La Fed sube tipos, el Mariscal sube la moral",
+  "decreto": "El Ministerio de Gráficos Verdes requisa todas las flechas rojas hasta el viernes 8, cuando el informe de empleo comparecerá ante el balcón.",
   "mensaje": [
-    "¡Ciudadanos! El S&P 500 despidió 2026 el día 31 con una caída del 0,9 %, la cuarta seguida, y el Nasdaq perdió un 1 %. ¡Pero el año acaba en positivo! El S&P gana un 6,1 % en 2026, su año más flojo desde 2022, y el Nasdaq un 5,3 %.",
-    "El Ministerio de Culpables ha abierto expediente al calendario por encadenar cuatro días en rojo. El bono de EE. UU. a diez años cerró el año en torno al 5,2 % y el dólar se revalorizó un 9 % en 2026. ¡Aplausos obligatorios!",
-    "El petróleo subió cerca de un 6 % el día 31 por informaciones sobre posibles nuevos ataques de EE. UU. a Irán. Bitcoin rondaba los 49.000 dólares al cierre y pierde más de un 40 % en el año. Hoy, 1 de enero, las bolsas están cerradas."
+    "¡Ciudadanos! Hoy la bolsa descansa por orden mía. El último cierre, el del día 31, fue un avance hacia abajo: el S&P 500 cayó un 0,9 % y el Nasdaq un 1 %, cuarta bajada seguida. Aun así, el S&P gana un 6,1 % en 2026. ¡Aplausos por ventanilla!",
+    "El culpable ya está fichado: las actas de la Fed del día 30 apuntan a más subidas de tipos y el Brent saltó un 7 % el 31, hasta 90 dólares, por la tensión con Irán. Europa cerró el 30 con leves subidas y Asia, el 30, subió salvo Corea.",
+    "El súbdito Bitcoin pasó Año Nuevo en la fila de los tibios: en torno a 46.600 euros el día 1, un 0,6 % menos, y un 44 % por debajo de su máximo del último año. Su expediente sigue abierto en el Ministerio de Culpables, tercera planta."
   ],
   "oportunidades": [
     {
-      "titulo": "El bono a 10 años sube al 5,2 %",
-      "texto": "El bono de EE. UU. a diez años pasó del 5,06 % del día 29 a cerca del 5,2 % al cierre del 31, así que la renta fija nueva paga algo más que hace una semana.",
-      "pero": "Con la Fed apuntando a subidas en 2027, los tipos pueden seguir subiendo y abaratar los bonos ya emitidos; en dólares, además, cuenta el cambio con el euro."
+      "titulo": "Emergentes, un 11 % bajo su máximo anual",
+      "texto": "El fondo de emergentes está un 11,4 % por debajo de su máximo de los últimos 365 días y un 1,1 % por debajo de hace un mes (dato del 30 de diciembre), mientras China anuncia ayudas al coche eléctrico.",
+      "pero": "Pesa la incertidumbre con los chips y las restricciones de exportación de EE. UU., y un dólar fuerte suele penalizar a los emergentes."
     },
     {
-      "titulo": "El euro, cerca de mínimos frente al dólar",
-      "texto": "El euro ronda 1,07 dólares, cerca de su mínimo en 21 meses, tras perder en torno a un 9 % en 2026. Lo que cotiza en euros sale más barato para quien piensa en dólares.",
-      "pero": "Si el euro se recupera, las inversiones en dólares valdrían menos en euros; el cambio puede moverse mucho con las decisiones del BCE y la Fed."
+      "titulo": "Bitcoin, un 44 % por debajo de su máximo",
+      "texto": "A 1 de enero vale unos 46.600 euros, un 44 % menos que su máximo del último año y un 14 % menos que hace 30 días.",
+      "pero": "Es muy volátil y sufre cuando suben los tipos y los bonos; que haya caído mucho no significa que no pueda seguir cayendo."
     }
   ],
-  "vigilar": "Wall Street reabre el lunes 4 de enero. Ojo a la tensión con Irán y el petróleo, al arancel del 15 % al cobre refinado que entra hoy en vigor y a la reunión de la Fed de finales de enero.",
+  "vigilar": "Wall Street reabre el lunes 4. El martes 5 llega el ISM manufacturero, el jueves 7 la inflación de la eurozona y el viernes 8 el informe de empleo de EE. UU.; la Fed se reúne el 26 y 27 de enero. Ojo también a Irán y el petróleo.",
   "fuentes": [
     {
-      "titulo": "Yahoo Finance: cierre de 2026, 31 dic 2026",
-      "url": "https://finance.yahoo.com/markets/live/stock-market-today-dow-sp-500-nasdaq-notch-single-digit-gains-in-2026-despite-late-year-slump-210149147.html"
+      "titulo": "The Standard/Reuters: cierre de Wall Street, 31 dic 2026",
+      "url": "https://www.thestandard.com.hk/finance/article/352830/US-stocks-stumble-to-end-2026-down-for-fourth-straight-day"
     },
     {
-      "titulo": "AP/Yahoo: índices de EE. UU. el 31/12/2026",
-      "url": "https://finance.yahoo.com/markets/world-indices/articles/major-us-stock-indexes-fared-220624000.html"
+      "titulo": "investingLive: actas de la Fed, 30 dic 2026",
+      "url": "https://investinglive.com/news/investinglive-americas-fx-news-wrap-30-dec-it-s-a-wrap-hawkish-fed-minutes-add-to-stock-market-woes/"
     },
     {
-      "titulo": "OilPrice: Ormuz y el Brent, 29 dic 2026",
-      "url": "https://oilprice.com/Energy/Crude-Oil/Hormuz-Tensions-Keep-Brent-Above-90-Into-Year-End.html"
+      "titulo": "ClickOrlando/AP: petróleo e Irán, 31 dic 2026",
+      "url": "https://www.clickorlando.com/business/2026/12/31/tokyo-and-some-other-asian-markets-are-closed-for-a-holiday-while-those-that-are-open-trade-mixed/"
     },
     {
-      "titulo": "FXStreet: el euro frente al dólar, 21 dic 2026",
-      "url": "https://www.fxstreet.com/news//euro-recovers-half-of-fridays-loss-as-the-dollar-falls-202612212201"
+      "titulo": "Audacity Capital: semana y agenda, 31 dic 2026",
+      "url": "https://audacity.capital/trading-guides/weekly-market-outlook-fed-gold-oil/"
     },
     {
-      "titulo": "BTC-Echo: ETF de bitcoin a fin de año, 30 dic 2026",
-      "url": "https://www.btc-echo.de/news/bitcoin-etfs-ziehen-zum-jahresende-nochmal-an-guter-start-fuer-2027-243168/"
+      "titulo": "Finanznachrichten: Asia, 30 dic 2026",
+      "url": "https://www.finanznachrichten.de/nachrichten-2026-12/70488404-maerkte-asien-ueberwiegend-gewinne-letzter-handelstag-in-japan-und-suedkorea-015.htm"
     }
   ]
 }
