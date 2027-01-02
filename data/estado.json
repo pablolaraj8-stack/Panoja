@@ -1,5 +1,5 @@
 {
- "ejecutado": "2027-01-01T15:19:12+00:00",
+ "ejecutado": "2027-01-02T13:59:54+00:00",
  "activos": {
   "msci-world": {
    "ok": true,
@@ -9,15 +9,15 @@
   },
   "emergentes": {
    "ok": true,
-   "fuente": "yahoo",
+   "fuente": "ft",
    "fecha": "2026-12-30",
-   "precio": 13.076
+   "precio": 13.08
   },
   "btc": {
    "ok": true,
    "fuente": "kraken",
-   "fecha": "2027-01-01",
-   "precio": 46581.0
+   "fecha": "2027-01-02",
+   "precio": 44483.7
   }
  }
 }
